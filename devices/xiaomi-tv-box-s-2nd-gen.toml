@@ -1,0 +1,11 @@
+name = "TV Box S (2nd Gen)"
+maker = "Xiaomi"
+kind = "box"
+system = "Google TV. Xiaomi's pages do not give the Android version"
+processor = "4 × Cortex-A55"
+graphics = "Arm Mali-G31 MP2"
+memory = "2 GB"
+notes = [
+    "Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).",
+]
+sources = ["https://www.mi.com/global/product/xiaomi-tv-box-s-2nd-gen/specs"]

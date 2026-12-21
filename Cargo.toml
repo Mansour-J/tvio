@@ -1,0 +1,58 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+tvio-core = { path = "crates/tvio-core" }
+tvio-gl = { path = "crates/tvio-gl" }
+tvio-soft = { path = "crates/tvio-soft" }
+tvio-testkit = { path = "crates/tvio-testkit" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.18"
+lz4_flex = { version = "0.11", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+# Four bytes to a pixel, over and over: `chunks_exact(4)` says it best.
+chunks_exact_to_as_chunks = "allow"
+
+# The shipped library. One codegen unit and fat LTO because the whole hot path
+# (input -> layout -> quads -> GL) crosses crate boundaries every frame.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+# `cargo xtask tv run` uses this: quick to link, still fast enough to judge
+# smoothness on a real television.
+[profile.device]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
+strip = "debuginfo"
+
+# Tests rasterise full 720p frames in software, so a little optimisation pays for itself.
+[profile.dev]
+opt-level = 1
+[profile.dev.package."*"]
+opt-level = 3
+[profile.dev.package.tvio-core]
+opt-level = 3
+[profile.dev.package.tvio-soft]
+opt-level = 3
+[profile.dev.package.tvio-testkit]
+opt-level = 3

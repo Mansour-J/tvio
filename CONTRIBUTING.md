@@ -1,0 +1,65 @@
+# Contributing
+
+Thank you for helping. The most useful things right now, roughly in order:
+
+1. **A report from a real device.** Nothing has been run on real hardware yet.
+   [devices/README.md](devices/README.md) explains how: one command, then a pull request.
+2. **Problems you've found**, with the device and its software version.
+3. **Translations** of the interface.
+4. Fixes and features.
+
+## Reporting a problem
+
+Please say:
+
+- the device, and its software version (*Settings, System, About*);
+- Tvio's version (*Settings, About and diagnostics*);
+- what you did, what you expected, and what happened instead.
+
+If you can connect a computer, `cargo xtask tv log` shows Tvio's messages, and
+`cargo xtask tv shot problem.png` saves what's on screen.
+
+## Getting set up
+
+You need Rust (stable), and for the Android app also a Java development kit (17 or
+later), the Android SDK with build tools 36, platform 36 and NDK 27, and the four Android
+Rust targets. `cargo xtask doctor` checks all of it and says how to get what's missing.
+
+```sh
+cargo xtask sim      # try changes in a window
+cargo xtask check    # what every pull request must pass
+```
+
+[docs/TESTING.md](docs/TESTING.md) covers emulators and televisions, and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) how the code fits together.
+
+## Changes to code
+
+- Run `cargo xtask check` before sending a pull request. CI runs the same command.
+- Logic belongs in `tvio-core`, where it can be tested without a device. Add a scenario in
+  [scenarios/](scenarios) or a test in `crates/tvio-testkit/tests` for behaviour you
+  change.
+- If you change how something looks on purpose, run `cargo xtask accept` and check the
+  changed pictures in `scenarios/expected` before committing them.
+- Keep the Java small. It's there only for what native code can't reach.
+- Performance is a feature. If a change could affect it, run `cargo xtask tv bench` before
+  and after, and put both in the pull request.
+- Comments say why, in plain words.
+
+## Translations
+
+Interface text lives in [crates/tvio-core/i18n](crates/tvio-core/i18n), one file per
+language, named by its language tag in lower case (`de.txt`, `pt-br.txt`).
+
+1. Copy `en.txt` and translate the text after each ` = `. Keep it short: it's read from
+   across a room. A regional file, like `en-us.txt`, only needs the lines that differ.
+2. Add a line for the file to `FILES` at the top of
+   [strings.rs](crates/tvio-core/src/strings.rs).
+3. Look at it with `cargo xtask sim --locale de`, and run `cargo xtask check`: a test
+   makes sure every line matches one in `en.txt`, with the same blanks.
+
+## Licence
+
+Tvio is dual licensed under MIT or Apache-2.0. Unless you say otherwise, anything you
+contribute for inclusion in Tvio, as defined in the Apache-2.0 licence, is dual licensed
+the same way, without any additional terms or conditions.

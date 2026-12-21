@@ -1,0 +1,49 @@
+# Building and arranging the Favourites row.
+press down x2
+
+# Cabin is part of the television, so removing it is not on offer.
+expect focus "Cabin"
+hold ok
+expect panel "Cabin"
+expect no item "Uninstall"
+press back
+
+press right x4
+expect focus "Lantern"
+hold ok
+expect panel "Lantern"
+expect item "Uninstall"
+snap menu
+choose "Add to Favourites"
+expect screen home
+expect card "Favourites" "Lantern"
+
+# Focus stays on the card that was being worked on.
+expect row "Apps"
+expect focus "Lantern"
+press right
+hold ok
+choose "Add to Favourites"
+press down
+press menu
+choose "Add to Favourites"
+expect order "Favourites" "Lantern" "Longshore" "Paper Kite"
+
+# Pick up the first favourite and put it down at the end.
+press home
+expect row "Favourites"
+hold ok
+choose "Move"
+expect screen move
+snap moving
+press right x5
+press ok
+expect screen home
+expect order "Favourites" "Longshore" "Paper Kite" "Lantern"
+expect focus "Lantern"
+snap arranged
+
+hold ok
+choose "Remove from Favourites"
+expect no card "Favourites" "Lantern"
+expect card "Apps" "Lantern"

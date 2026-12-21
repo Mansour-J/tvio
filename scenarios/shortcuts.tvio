@@ -1,0 +1,25 @@
+# Giving an app its own button on the remote.
+press blue
+expect nothing asked
+press down x2
+hold ok
+expect item "Remote button" ""
+choose "Remote button"
+expect screen bind
+snap bind
+press blue
+expect screen home
+expect toast "That button now opens Cabin"
+press home
+press blue
+expect asked "launch cabin"
+
+# Changing your mind.
+press down x2
+hold ok
+expect item "Remote button" "blue"
+choose "Remote button"
+press back
+expect screen home
+press blue
+expect asked "launch cabin"

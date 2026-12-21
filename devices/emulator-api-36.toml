@@ -1,0 +1,13 @@
+name = "Google TV emulator, Android 16, 16 KB pages"
+maker = "Google"
+kind = "emulator"
+system = "Google's Google TV system image for x86-64 with 16 KB memory pages, Android 16"
+api = [36]
+graphics = "The computer's graphics card, through the emulator's OpenGL ES 3.1"
+notes = [
+    "16 KB memory pages, which Google Play requires TV apps to handle from August 2026.",
+]
+sources = [
+    "https://developer.android.com/training/tv/get-started/create#emulator",
+    "https://developer.android.com/guide/practices/page-sizes",
+]

@@ -1,0 +1,11 @@
+name = "Google TV emulator, Android 14"
+maker = "Google"
+kind = "emulator"
+system = "Google's Google TV system image for x86, Android 14"
+api = [34]
+graphics = "The computer's graphics card, through the emulator's OpenGL ES 3.1"
+notes = [
+    "Like a real Google TV, it keeps its own home screen. `cargo xtask tv home set --button` has Tvio answer the Home button.",
+    "TalkBack is installed, so this is where the screen reader was checked.",
+]
+sources = ["https://developer.android.com/training/tv/get-started/create#emulator"]

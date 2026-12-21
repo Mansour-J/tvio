@@ -1,0 +1,666 @@
+//! Paints the launcher's current state. The whole screen is rebuilt every time it changes:
+//! a couple of hundred quads costs less than working out which ones to keep.
+
+use crate::anim::Time;
+use crate::art::RIM;
+use crate::color::Rgb;
+use crate::config::{Labels, RingColor, RowKind, Wall};
+use crate::frame::{Backdrop, Frame, MESH_COLS, MESH_POINTS, MESH_ROWS};
+use crate::geom::Rect;
+use crate::icons::Icon;
+use crate::launcher::{After, At, BAR, Effect, FADE_IN, Launcher, Overlay, PAD, PinPad, Source, Texture};
+use crate::metrics::{Metrics, POP};
+use crate::model::{Tile, What, hash};
+use crate::paint::{HostText, Layer, Painter};
+use crate::panel::{Act, Panel};
+use crate::text::{Style, Weight};
+use std::collections::HashMap;
+
+/// The wall itself: near-black, slightly warm, so lit areas read as light and not as paint.
+const BASE: Rgb = Rgb(15, 14, 14);
+const SHEET: Rgb = Rgb(28, 27, 28);
+const BLANK: Rgb = Rgb(44, 42, 43);
+const PANEL_W: f32 = 660.0;
+const NOTE_PX: f32 = 23.0;
+/// Text on an accent-coloured background.
+const DARK: Rgb = Rgb(24, 20, 14);
+
+/// Text drawing that knows when to ask the host for help.
+struct Ink<'a> {
+    p: &'a mut Painter,
+    texts: &'a mut HashMap<u64, Option<HostText>>,
+    effects: &'a mut Vec<Effect>,
+}
+
+impl Ink<'_> {
+    fn host(&mut self, text: &str, style: Style, max: f32) -> Option<HostText> {
+        let bold = style.weight == Weight::Bold;
+        let max_width = max.clamp(1.0, 4096.0) as u32;
+        let id = hash(&[text])
+            ^ (style.px as u64 | (bold as u64) << 16 | (max_width as u64) << 32)
+                .wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        *self.texts.entry(id).or_insert_with(|| {
+            self.effects.push(Effect::NeedText { id, text: text.into(), px: style.px, bold, max_width });
+            None
+        })
+    }
+
+    fn width(&mut self, text: &str, style: Style, max: f32) -> f32 {
+        if self.p.fonts.covers(text) {
+            self.p.line(text, style, max).width
+        } else {
+            self.host(text, style, max).map_or(0.0, |t| t.w)
+        }
+    }
+
+    /// Draws one line with its baseline at `y`, returning its width. `align` is 0 for left,
+    /// 0.5 for centred and 1 for right.
+    #[allow(clippy::too_many_arguments)]
+    fn text(
+        &mut self,
+        layer: Layer,
+        text: &str,
+        style: Style,
+        (x, y): (f32, f32),
+        align: f32,
+        max: f32,
+        color: [u8; 4],
+    ) -> f32 {
+        if text.is_empty() {
+            return 0.0;
+        }
+        if self.p.fonts.covers(text) {
+            let run = self.p.line(text, style, max);
+            self.p.stamp(layer, &run, (x - run.width * align).round(), y.round(), color);
+            run.width
+        } else if let Some(t) = self.host(text, style, max) {
+            self.p.host_text(layer, t, x - t.w * align, y, color);
+            t.w
+        } else {
+            0.0
+        }
+    }
+}
+
+/// How one card should look right now.
+struct Card<'a> {
+    tile: &'a Tile,
+    rect: Rect,
+    /// 0 at rest, 1 when fully in focus.
+    pop: f32,
+    focused: bool,
+    fade: f32,
+    art: Option<&'a Texture>,
+    ring: Rgb,
+    locked: bool,
+    label: Option<&'a str>,
+    labels: Labels,
+}
+
+impl Launcher {
+    pub(crate) fn bar_center(&self, i: usize) -> (f32, f32) {
+        let m = &self.m;
+        let from_right = (BAR.len() - 1 - i) as f32 * m.px(76.0);
+        (m.w - m.margin_x - m.px(28.0) - from_right, m.margin_y + m.px(26.0))
+    }
+
+    /// Builds the picture for this instant.
+    pub fn frame(&mut self, now: Time) -> &Frame {
+        self.frames += 1;
+        self.tick(now);
+        // If the atlas fills up part way through it is emptied, which strands whatever was
+        // already painted. Painting again from a clean start always fits.
+        for _ in 0..3 {
+            let generation = self.p.atlas.generation();
+            self.paint(now);
+            if self.p.atlas.generation() == generation {
+                break;
+            }
+            self.p.discard();
+        }
+        self.p.finish(&mut self.frame.quads);
+        self.paint_wall(now);
+        self.shed();
+        &self.frame
+    }
+
+    /// The frame most recently built.
+    pub fn current(&self) -> &Frame {
+        &self.frame
+    }
+
+    /// Breaks a menu's explanation into lines that fit the panel.
+    pub(crate) fn wrap_note(&mut self, note: &str) -> Vec<String> {
+        let m = self.m;
+        let style = m.style(Weight::Regular, NOTE_PX);
+        let Self { p, texts, effects, .. } = self;
+        wrap(&mut Ink { p, texts, effects }, note, style, m.px(PANEL_W) - m.px(96.0))
+    }
+
+    fn paint(&mut self, now: Time) {
+        self.paint_rows(now);
+        self.paint_bar(now);
+        self.paint_overlays(now);
+    }
+
+    /// Keeps texture memory flat however many apps are installed.
+    fn shed(&mut self) {
+        let over = self.art.len().saturating_sub(self.art_limit());
+        if over > 0 {
+            let mut ages: Vec<u64> = self.art.values().map(|t| t.seen).collect();
+            ages.sort_unstable();
+            let cutoff = ages[over - 1].min(self.frames.saturating_sub(2));
+            self.evict(|t| t.seen <= cutoff);
+        }
+        if self.texts.len() > 240 {
+            self.forget_texts();
+        }
+    }
+
+    fn paint_wall(&mut self, now: Time) {
+        self.frame.backdrop = match (self.cfg.look.wall, self.wall) {
+            (Wall::Picture, Some(tex)) => return self.frame.backdrop = Backdrop::Picture(tex),
+            (Wall::Solid, _) => Backdrop::Solid([BASE.0, BASE.1, BASE.2]),
+            _ => {
+                let l = &self.light;
+                let center = (l.x.value(now), l.y.value(now));
+                let rgb = [0, 1, 2].map(|i| l.rgb[i].value(now));
+                // Reuse last frame's allocation.
+                let old = std::mem::replace(&mut self.frame.backdrop, Backdrop::Solid([0; 3]));
+                let mut mesh = match old {
+                    Backdrop::Light(m) => m,
+                    _ => Box::new([[0; 3]; MESH_POINTS]),
+                };
+                light(&mut mesh, &self.m, center, rgb);
+                Backdrop::Light(mesh)
+            }
+        };
+    }
+
+    fn paint_rows(&mut self, now: Time) {
+        let m = self.m;
+        let scroll = self.scroll_y.value(now);
+        let moving = matches!(self.overlays.last(), Some(Overlay::Moving { .. }));
+        let hint = self.s.get("move.hint");
+        let title_style = m.style(Weight::Bold, 27.0);
+        let mut near: Vec<(u64, u64, Source)> = Vec::new();
+        let limit = self.art_limit();
+        let Self { rows, p, texts, effects, art, pops, cfg, asked, frames, at, .. } = self;
+        let mut ink = Ink { p, texts, effects };
+        // Lines of cards dissolve as they pass under the clock.
+        let fade_at = |y: f32| (1.0 - (m.rows_top - y) / (m.line_h * 0.45)).clamp(0.0, 1.0);
+        let mut below = m.rows_top - scroll;
+        for (r, row) in rows.iter().enumerate() {
+            let top = below;
+            below += m.row_h(row.lines());
+            let in_focus = *at == At::Row(r);
+            // The name of a grid stays in view while its cards go past underneath. (Not
+            // `clamp`, which panics if rounding puts one limit a hair past the other.)
+            let y = m.rows_top.min(below - m.row_h(1)).max(top);
+            let fade = fade_at(y);
+            if y < m.h && fade > 0.0 {
+                let color = Rgb::WHITE.a(fade * if in_focus { 0.95 } else { 0.55 });
+                let at = (m.margin_x, y + m.px(27.0));
+                ink.text(Layer::Glow, &row.title, title_style, at, 0.0, m.content_w(), color);
+            }
+            let sx = row.scroll.value(now);
+            for line in 0..row.lines() {
+                let y = top + line as f32 * m.line_h;
+                let fade = fade_at(y);
+                let visible = y + m.title_h < m.h && fade > 0.0;
+                if !visible && (y > m.h + m.line_h || y < m.rows_top - 1.5 * m.line_h) {
+                    continue;
+                }
+                let cards = row.line(line);
+                let first = ((sx - m.margin_x - m.card_w) / m.step()).floor().max(0.0) as usize;
+                let last = (((sx + m.w) / m.step()).ceil().max(0.0) as usize).min(cards.len());
+                for column in first.saturating_sub(3)..(last + 3).min(cards.len()) {
+                    let i = cards.start + column;
+                    let tile = &row.tiles[i];
+                    let shown = visible && (first..last).contains(&column);
+                    if let Some(t) = art.get_mut(&tile.id) {
+                        t.seen = t.seen.max(if shown { *frames } else { *frames - 1 });
+                    } else if !asked.contains(&tile.id) {
+                        let source = match &tile.what {
+                            What::App(k) => Source::App(k.clone()),
+                            What::Program { poster, .. } => Source::Poster(poster.clone()),
+                            What::Input(_) => Source::Poster(String::new()),
+                        };
+                        if source == Source::Poster(String::new()) {
+                            // Nothing to fetch; the card shows its name.
+                            asked.insert(tile.id);
+                        } else if shown {
+                            asked.insert(tile.id);
+                            ink.effects.push(Effect::NeedArt { tile: tile.id, stamp: tile.stamp, source });
+                        } else {
+                            near.push((tile.id, tile.stamp, source));
+                        }
+                    }
+                    if !shown {
+                        continue;
+                    }
+                    let x = m.margin_x + column as f32 * m.step() - sx;
+                    let focused = in_focus && i == row.focus;
+                    let place = Self::place(row.uid, tile.id);
+                    let pop = pops.iter().find(|p| p.place == place).map_or(0.0, |p| p.s.value(now));
+                    let texture = art.get(&tile.id);
+                    let ring = match cfg.look.ring {
+                        RingColor::App => texture.map_or(cfg.look.accent, |t| t.tint).at_least(0.62),
+                        RingColor::Accent => cfg.look.accent,
+                    };
+                    let card = Card {
+                        tile,
+                        rect: Rect::new(x, y + m.title_h, m.card_w, m.card_h),
+                        pop: pop.clamp(0.0, 1.0),
+                        focused,
+                        fade,
+                        art: texture,
+                        ring,
+                        locked: tile.app_key().is_some_and(|k| cfg.locked.contains(k)),
+                        label: (focused && moving).then_some(hint),
+                        labels: cfg.look.labels,
+                    };
+                    card.paint(&mut ink, &m, now);
+                }
+            }
+        }
+        // Fetch what is just out of sight, but only into spare room: evicting art to make
+        // space for guesses would have it loading in circles.
+        let mut room = limit.saturating_sub(asked.len());
+        for (tile, stamp, source) in near {
+            if room == 0 {
+                break;
+            }
+            if asked.insert(tile) {
+                ink.effects.push(Effect::NeedArt { tile, stamp, source });
+                room -= 1;
+            }
+        }
+    }
+
+    fn paint_bar(&mut self, now: Time) {
+        let m = self.m;
+        let clock = m.style(Weight::Bold, 42.0);
+        let small = m.style(Weight::Regular, 25.0);
+        let centers: [(f32, f32); BAR.len()] = std::array::from_fn(|i| self.bar_center(i));
+        let names = [self.s.get("bar.search"), self.s.get("bar.settings")];
+        let offline = (!self.online).then(|| self.s.get("bar.offline"));
+        let tip = (!self.cfg.menu_found && matches!(self.at, At::Row(_)) && !self.rows.is_empty())
+            .then(|| self.s.get("bar.tip"));
+        let accent = self.cfg.look.accent;
+        let Self { p, texts, effects, pops, clock: time, date, .. } = self;
+        let mut ink = Ink { p, texts, effects };
+        let base = m.margin_y + m.px(41.0);
+        let w = ink.text(Layer::Base, time, clock, (m.margin_x, base), 0.0, m.w, Rgb::WHITE.a(0.95));
+        let after = m.margin_x + w + m.px(20.0);
+        ink.text(Layer::Base, date, small, (after, base), 0.0, m.w * 0.4, Rgb::WHITE.a(0.55));
+        for (i, (&(cx, cy), key)) in centers.iter().zip(BAR).enumerate() {
+            let place = Self::bar_place(i);
+            let pop = pops.iter().find(|p| p.place == place).map_or(0.0, |p| p.s.value(now)).clamp(0.0, 1.0);
+            let r = m.px(28.0) * (1.0 + 0.14 * pop);
+            let disc = Rect::new(cx - r, cy - r, 2.0 * r, 2.0 * r);
+            let radius = m.px(28.0) as u16;
+            ink.p.round(Layer::Base, disc, radius, Rgb::WHITE.a(0.09 * (1.0 - pop)));
+            ink.p.round(Layer::Base, disc, radius, accent.a(pop));
+            let icon = if key == crate::launcher::Key::Search { Icon::Search } else { Icon::Settings };
+            ink.p.icon(Layer::Base, icon, cx, cy, m.px(30.0), Rgb::WHITE.mix(DARK, pop).a(0.95));
+            if pop > 0.0 {
+                let at = (m.w - m.margin_x, cy + m.px(68.0));
+                ink.text(Layer::Base, names[i], small, at, 1.0, m.w, Rgb::WHITE.a(0.8 * pop));
+            }
+        }
+        let right = centers[0].0 - m.px(56.0);
+        if let Some(text) = offline {
+            let w = ink.text(Layer::Base, text, small, (right, base - m.px(6.0)), 1.0, m.w, accent.a(1.0));
+            let at = (right - w - m.px(26.0), centers[0].1);
+            ink.p.icon(Layer::Base, Icon::Offline, at.0, at.1, m.px(30.0), accent.a(1.0));
+        } else if let Some(text) = tip {
+            ink.text(Layer::Base, text, small, (right, base - m.px(6.0)), 1.0, m.w, Rgb::WHITE.a(0.55));
+        }
+    }
+
+    fn paint_overlays(&mut self, now: Time) {
+        let m = self.m;
+        let slide = self.slide.value(now).clamp(0.0, 1.0);
+        let accent = self.cfg.look.accent;
+        let bind_hint = self.s.get("bind.hint");
+        let wait = self.pin_wait(now);
+        let open = self.overlays.iter().rposition(|o| matches!(o, Overlay::Panel(_)));
+        let pin_title = match self.overlays.last() {
+            Some(Overlay::Pin(p)) => self.pin_title(p, wait),
+            _ => String::new(),
+        };
+        let Self { p, texts, effects, overlays, leaving, toast, .. } = self;
+        let mut ink = Ink { p, texts, effects };
+        let panel = match open.map(|i| &overlays[i]) {
+            Some(Overlay::Panel(p)) => Some(p),
+            _ => leaving.as_ref(),
+        };
+        if let Some(panel) = panel.filter(|_| slide > 0.0) {
+            ink.p.rect(Layer::Panel, m.screen(), Rgb::BLACK.a(0.5 * slide));
+            panel.paint(&mut ink, &m, now, slide, accent);
+        }
+        match overlays.last() {
+            Some(Overlay::Pin(pad)) => pad.paint(&mut ink, &m, now, accent, &pin_title),
+            Some(Overlay::Pattern(i)) => {
+                crate::patterns::draw(ink.p, &m, crate::patterns::ALL[*i]);
+            }
+            Some(Overlay::Bind { label, .. }) => {
+                ink.p.rect(Layer::Panel, m.screen(), Rgb::BLACK.a(0.5));
+                let title = m.style(Weight::Bold, 40.0);
+                let body = m.style(Weight::Regular, 27.0);
+                let (cx, cy) = ((m.w * 0.5).round(), (m.h * 0.5).round());
+                let text = ink.width(label, title, m.w * 0.7).max(ink.width(bind_hint, body, m.w * 0.8));
+                let half = (text * 0.5).round() + m.px(64.0);
+                let sheet = Rect::new(cx - half, cy - m.px(170.0), 2.0 * half, m.px(274.0));
+                ink.p.round(Layer::Panel, sheet, m.px(30.0) as u16, SHEET.a(1.0));
+                ink.p.icon(Layer::Panel, Icon::Key, cx, cy - m.px(90.0), m.px(72.0), accent.a(1.0));
+                ink.text(Layer::Panel, label, title, (cx, cy), 0.5, m.w * 0.7, Rgb::WHITE.a(1.0));
+                let at = (cx, cy + m.px(48.0));
+                ink.text(Layer::Panel, bind_hint, body, at, 0.5, m.w * 0.8, Rgb::WHITE.a(0.7));
+            }
+            _ => {}
+        }
+        // Calibration pictures must stay clean.
+        let pattern = matches!(overlays.last(), Some(Overlay::Pattern(_)));
+        if let Some((text, _)) = toast.as_ref().filter(|_| !pattern) {
+            let style = m.style(Weight::Regular, 26.0);
+            let w = (ink.width(text, style, m.w * 0.8) + m.px(72.0)).round();
+            let r = Rect::new(((m.w - w) * 0.5).round(), m.h - m.margin_y - m.px(76.0), w, m.px(68.0));
+            ink.p.round(Layer::Panel, r, m.px(34.0) as u16, SHEET.a(0.97));
+            let at = (m.w * 0.5, r.cy() + m.px(9.0));
+            ink.text(Layer::Panel, text, style, at, 0.5, m.w * 0.8, Rgb::WHITE.a(0.95));
+        }
+        if self.hud {
+            self.paint_hud();
+        }
+    }
+
+    fn pin_title(&self, p: &PinPad, wait: Option<u32>) -> String {
+        if let Some(left) = wait {
+            return self.s.with("pin.wait", &left.to_string());
+        }
+        let key = match (&p.after, p.wrong) {
+            (After::Choose, true) => "pin.mismatch",
+            (_, true) => "pin.wrong",
+            (After::Choose, _) => "pin.choose",
+            (After::Confirm(_), _) => "pin.again",
+            _ => "pin.enter",
+        };
+        self.s.get(key).into()
+    }
+
+    fn paint_hud(&mut self) {
+        let m = self.m;
+        let s = self.stats;
+        let style = m.style(Weight::Regular, 20.0);
+        let text = format!(
+            "{:.2} ms/frame  worst {:.2}  frames {}  missed {}  quads {}  draws {}  art {}",
+            s.cpu_ms,
+            s.worst_ms,
+            s.frames,
+            s.missed,
+            self.frame.quads.len(),
+            self.frame.batches() + 1,
+            self.art.len(),
+        );
+        let run = self.p.line(&text, style, m.w);
+        let r = Rect::new(m.margin_x, m.h - m.px(42.0), run.width + m.px(24.0), m.px(32.0));
+        self.p.rect(Layer::Panel, r, Rgb::BLACK.a(0.75));
+        self.p.stamp(Layer::Panel, &run, r.x + m.px(12.0), r.y + m.px(23.0), Rgb(140, 230, 160).a(1.0));
+    }
+}
+
+/// Fills the backdrop grid with light falling off from `center`.
+fn light(mesh: &mut [[u16; 3]; MESH_POINTS], m: &Metrics, center: (f32, f32), rgb: [f32; 3]) {
+    const STRENGTH: f32 = 0.30;
+    let (rx, ry) = (m.w * 0.62, m.h * 0.95);
+    let base = [BASE.0, BASE.1, BASE.2].map(|c| c as f32 * 257.0);
+    let tint = rgb.map(|c| c * 257.0 * STRENGTH);
+    for (j, row) in mesh.chunks_exact_mut(MESH_COLS + 1).enumerate() {
+        let dy = (j as f32 * m.h / MESH_ROWS as f32 - center.1) / ry;
+        for (i, out) in row.iter_mut().enumerate() {
+            let dx = (i as f32 * m.w / MESH_COLS as f32 - center.0) / rx;
+            let k = (1.0 - dx * dx - dy * dy).max(0.0);
+            let k = k * k;
+            for c in 0..3 {
+                out[c] = (base[c] + tint[c] * k) as u16;
+            }
+        }
+    }
+}
+
+impl Card<'_> {
+    fn paint(&self, ink: &mut Ink, m: &Metrics, now: Time) {
+        let r = self.rect.scale(1.0 + (POP - 1.0) * self.pop);
+        let grown = r.w / self.rect.w;
+        let radius = (m.radius as f32 * grown).round() as u16;
+        // A card stays above its own glow until it has finished shrinking, or the glow would
+        // shine on its face. A blank has no layer of its own there, so it goes in with the glow.
+        let (image, marks, blank) = if self.focused || self.pop > 0.0 {
+            (Layer::FocusCard, Layer::Top, Layer::Glow)
+        } else {
+            (Layer::Cards, Layer::Glow, Layer::Base)
+        };
+        if self.pop > 0.0 {
+            let blur = m.px(44.0) as u16;
+            let color = self.ring.a(0.34 * self.pop * self.fade);
+            ink.p.glow(Layer::Glow, r, radius, blur, color);
+        }
+        let shown = self.art.map_or(0.0, |t| ((now - t.born) / FADE_IN).clamp(0.0, 1.0) as f32);
+        if shown < 1.0 {
+            self.paint_blank(ink, m, r, radius, blank);
+        }
+        if let Some(t) = self.art {
+            let rim = RIM as f32 * r.w / m.art_w as f32;
+            ink.p.image(image, r.grow(rim), t.tex, self.fade * shown);
+        }
+        if let Some(done) = self.tile.progress {
+            let pad = m.px(12.0) * grown;
+            let bar = Rect::new(r.x + pad, r.bottom() - pad - m.px(6.0), r.w - 2.0 * pad, m.px(6.0));
+            let round = m.px(3.0) as u16;
+            ink.p.round(marks, bar, round, Rgb::BLACK.a(0.6 * self.fade));
+            let fill = Rect { w: (bar.w * done).max(bar.h), ..bar };
+            ink.p.round(marks, fill, round, Rgb::WHITE.a(self.fade));
+        }
+        if self.locked {
+            let (cx, cy) = (r.right() - m.px(26.0), r.y + m.px(26.0));
+            let s = m.px(17.0);
+            ink.p.round(
+                marks,
+                Rect::new(cx - s, cy - s, 2.0 * s, 2.0 * s),
+                s as u16,
+                Rgb::BLACK.a(0.65 * self.fade),
+            );
+            ink.p.icon(marks, Icon::Lock, cx, cy, m.px(20.0), Rgb::WHITE.a(self.fade));
+        }
+        if self.pop > 0.0 {
+            let gap = m.px(6.0);
+            let color = self.ring.a(self.pop * self.fade);
+            ink.p.ring(Layer::Top, r.grow(gap), radius + gap as u16, m.px(4.0).max(1.0), color);
+        }
+        self.paint_label(ink, m);
+    }
+
+    fn paint_blank(&self, ink: &mut Ink, m: &Metrics, r: Rect, radius: u16, layer: Layer) {
+        ink.p.round(layer, r, radius, BLANK.a(self.fade));
+        let style = m.style(Weight::Bold, 25.0);
+        let color = Rgb::WHITE.a(0.88 * self.fade);
+        let mut y = r.cy() + m.px(9.0);
+        if matches!(self.tile.what, What::Input(_)) {
+            ink.p.icon(layer, Icon::Input, r.cx(), r.cy() - m.px(20.0), m.px(48.0), color);
+            y = r.cy() + m.px(40.0);
+        }
+        ink.text(layer, &self.tile.label, style, (r.cx(), y), 0.5, r.w - m.px(28.0), color);
+    }
+
+    fn paint_label(&self, ink: &mut Ink, m: &Metrics) {
+        let y = self.rect.bottom() + m.px(43.0);
+        let strong = m.style(Weight::Bold, 26.0);
+        let quiet = m.style(Weight::Regular, 23.0);
+        let resting = 1.0 - self.pop;
+        if self.labels == Labels::Always && resting > 0.0 {
+            let color = Rgb::WHITE.a(0.6 * resting * self.fade);
+            let at = (self.rect.x, y);
+            ink.text(Layer::Base, &self.tile.label, quiet, at, 0.0, self.rect.w, color);
+        }
+        // An input's name is already on its card.
+        if self.pop <= 0.0 || matches!(self.tile.what, What::Input(_)) {
+            return;
+        }
+        let alpha = self.pop * self.fade;
+        let detail = self.label.unwrap_or(&self.tile.detail);
+        let max = m.w * 0.42;
+        let gap = m.px(14.0);
+        let name_w = ink.width(&self.tile.label, strong, max);
+        let detail_w = if detail.is_empty() { 0.0 } else { gap + ink.width(detail, quiet, max) };
+        // Starts under the card, but shifts left rather than run off the screen.
+        let left = self.rect.scale(POP).x.min(m.w - m.margin_x - name_w - detail_w).max(m.margin_x * 0.5);
+        ink.text(Layer::Top, &self.tile.label, strong, (left, y), 0.0, max, Rgb::WHITE.a(0.97 * alpha));
+        if !detail.is_empty() {
+            let at = (left + name_w + gap, y);
+            ink.text(Layer::Top, detail, quiet, at, 0.0, max, Rgb::WHITE.a(0.62 * alpha));
+        }
+    }
+}
+
+/// Breaks text into lines no wider than `max`, honouring existing line breaks.
+fn wrap(ink: &mut Ink, text: &str, style: Style, max: f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    for para in text.lines() {
+        let mut line = String::new();
+        for word in para.split(' ') {
+            let longer = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
+            if line.is_empty() || ink.width(&longer, style, f32::MAX) <= max {
+                line = longer;
+            } else {
+                lines.push(std::mem::replace(&mut line, word.to_string()));
+            }
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+impl Panel {
+    fn paint(&self, ink: &mut Ink, m: &Metrics, now: Time, slide: f32, accent: Rgb) {
+        const L: Layer = Layer::Panel;
+        let rows = Launcher::PANEL_ROWS;
+        let inset = m.px(28.0);
+        let w = m.px(PANEL_W);
+        let away = (1.0 - slide) * (w + inset);
+        let sheet = Rect::new(m.w - w - inset + away, inset, w, m.h - 2.0 * inset);
+        ink.p.round(L, sheet, m.px(30.0) as u16, SHEET.a(1.0));
+        let left = sheet.x + m.px(48.0);
+        let inner = w - m.px(96.0);
+        let title = m.style(Weight::Bold, 38.0);
+        let body = m.style(Weight::Regular, NOTE_PX);
+        let label = m.style(Weight::Regular, 28.0);
+        let mut y = sheet.y + m.px(78.0);
+        ink.text(L, &self.title, title, (left, y), 0.0, inner, Rgb::WHITE.a(1.0));
+        y += m.px(18.0);
+        for line in &self.note {
+            y += m.px(32.0);
+            ink.text(L, line, body, (left, y), 0.0, inner, Rgb::WHITE.a(0.62));
+        }
+        y += m.px(24.0);
+        let pitch = m.px(76.0);
+        // A long note leaves less room, so count what actually fits.
+        let room = ((sheet.bottom() - m.px(20.0) - y) / pitch).floor().max(1.0);
+        let fit = room.min(rows as f32);
+        let mut first = self.scroll.value(now);
+        if fit < rows as f32 {
+            let most = (self.items.len() as f32 - fit).max(0.0);
+            first = first.max(self.focus as f32 + 1.0 - fit).min(most);
+        }
+        for (i, item) in self.items.iter().enumerate() {
+            let slot = i as f32 - first;
+            // Items part way in or out of the list are faded, which avoids clipping.
+            let show = (slot + 1.0).min(fit - slot).clamp(0.0, 1.0);
+            if show <= 0.0 {
+                continue;
+            }
+            let focused = i == self.focus;
+            let r = Rect::new(sheet.x + m.px(20.0), y + slot * pitch, w - m.px(40.0), pitch - m.px(6.0));
+            if focused {
+                ink.p.round(L, r, m.px(20.0) as u16, accent.a(show));
+            }
+            let ink_color = if focused { DARK } else { Rgb::WHITE };
+            let strong = ink_color.a(show * if focused { 1.0 } else { 0.9 });
+            let quiet = ink_color.a(show * if focused { 0.8 } else { 0.55 });
+            let base = r.cy() + m.px(10.0);
+            let mut x = left;
+            if let Some(icon) = item.icon {
+                ink.p.icon(L, icon, x + m.px(15.0), r.cy(), m.px(32.0), strong);
+                x += m.px(50.0);
+            }
+            let mut right = r.right() - m.px(28.0);
+            let stepper = matches!(item.act, Act::Step(_));
+            let arrow = m.px(26.0);
+            if stepper {
+                ink.p.icon(L, Icon::Right, right - arrow * 0.5, r.cy(), arrow, quiet);
+                right -= arrow + m.px(6.0);
+            }
+            let value_w = ink.text(L, &item.value, label, (right, base), 1.0, inner * 0.6, quiet);
+            right -= value_w;
+            if stepper {
+                right -= m.px(6.0) + arrow;
+                ink.p.icon(L, Icon::Left, right + arrow * 0.5, r.cy(), arrow, quiet);
+            }
+            let max = (right - x - m.px(16.0)).max(1.0);
+            ink.text(L, &item.label, label, (x, base), 0.0, max, strong);
+        }
+        let end = y + fit * pitch - m.px(2.0);
+        if first + fit < self.items.len() as f32 - 0.01 {
+            ink.p.icon(L, Icon::Down, sheet.cx(), end, m.px(26.0), Rgb::WHITE.a(0.5));
+        }
+    }
+}
+
+impl PinPad {
+    fn paint(&self, ink: &mut Ink, m: &Metrics, now: Time, accent: Rgb, title: &str) {
+        const L: Layer = Layer::Panel;
+        ink.p.rect(L, m.screen(), Rgb::BLACK.a(0.5));
+        let cx = m.w * 0.5;
+        let top = m.h * 0.5 - m.px(290.0);
+        let sheet = Rect::new(cx - m.px(330.0), top - m.px(80.0), m.px(660.0), m.px(740.0));
+        ink.p.round(L, sheet, m.px(30.0) as u16, SHEET.a(1.0));
+        let head = m.style(Weight::Bold, 36.0);
+        ink.text(L, title, head, (cx, top), 0.5, sheet.w - m.px(48.0), Rgb::WHITE.a(1.0));
+        let dx = self.shake.value(now);
+        for i in 0..crate::config::Pin::LEN {
+            let x = cx + (i as f32 - 1.5) * m.px(44.0) + dx;
+            let r = m.px(11.0);
+            let dot = Rect::new(x - r, top + m.px(46.0), 2.0 * r, 2.0 * r);
+            let filled = i < self.digits.len();
+            ink.p.round(L, dot, r as u16, if filled { accent.a(1.0) } else { Rgb::WHITE.a(0.25) });
+        }
+        let digit = m.style(Weight::Bold, 40.0);
+        for (j, row) in PAD.iter().enumerate() {
+            for (i, d) in row.iter().enumerate() {
+                let Some(d) = d else { continue };
+                let (x, y) =
+                    (cx + (i as f32 - 1.0) * m.px(120.0), top + m.px(160.0) + j as f32 * m.px(120.0));
+                let r = m.px(50.0);
+                let focused = self.at == (i, j);
+                let color = if focused { accent.a(1.0) } else { Rgb::WHITE.a(0.10) };
+                ink.p.round(L, Rect::new(x - r, y - r, 2.0 * r, 2.0 * r), r as u16, color);
+                let ink_color = if focused { DARK } else { Rgb::WHITE }.a(0.95);
+                let base = y + m.px(14.0);
+                ink.text(L, &d.to_string(), digit, (x, base), 0.5, m.w, ink_color);
+            }
+        }
+    }
+}
+
+/// Rows whose cards the user arranges by hand; used by the state dump.
+pub(crate) fn kind_name(kind: RowKind) -> &'static str {
+    match kind {
+        RowKind::Favourites => "favourites",
+        RowKind::Continue => "continue",
+        RowKind::Apps => "apps",
+        RowKind::Phone => "phone",
+        RowKind::Inputs => "inputs",
+        RowKind::Custom => "custom",
+    }
+}

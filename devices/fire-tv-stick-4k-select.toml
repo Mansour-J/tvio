@@ -1,0 +1,10 @@
+name = "Fire TV Stick 4K Select"
+maker = "Amazon"
+kind = "stick"
+released = 2025
+system = "Vega OS, which is based on Linux, not Android"
+unsupported = "Vega OS cannot run Android apps. Amazon says the Fire TV Sticks after this one will run Vega OS too."
+sources = [
+    "https://www.aftvnews.com/amazon-launches-vega-os-for-fire-tv-heres-how-it-affects-new-old-fire-tvs-apps-and-sideloading/",
+    "https://www.aftvnews.com/amazon-confirms-all-future-fire-tv-sticks-will-run-vega-os-no-more-android-or-sideloading-on-new-models/",
+]

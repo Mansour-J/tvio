@@ -1,0 +1,264 @@
+//! One coverage texture holding every glyph, icon, rounded corner, ring and glow.
+//!
+//! Shapes are rasterised here once, on the CPU, at the exact size they are shown. Drawing
+//! a rounded rectangle is then nine quads sampling this texture, with no per-pixel maths
+//! on the GPU. That is what keeps rounded corners free on hardware where clipping or
+//! distance-field shaders are the difference between smooth and juddering.
+
+use crate::frame::{ATLAS_SIZE, Upload, Uv};
+use crate::icons::{self, Icon};
+use std::collections::HashMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Shape {
+    /// Filled rounded rectangle, radius in pixels.
+    Fill {
+        r: u16,
+    },
+    /// Outline drawn inside the edge. Thickness is in quarter pixels.
+    Ring {
+        r: u16,
+        t4: u16,
+    },
+    /// Soft light around a rounded rectangle, fading out over `blur` pixels.
+    Glow {
+        r: u16,
+        blur: u16,
+    },
+    Icon {
+        icon: Icon,
+        px: u16,
+    },
+}
+
+/// A packed shape.
+#[derive(Clone, Copy, Debug)]
+pub struct Sprite {
+    pub x: u32,
+    pub y: u32,
+    pub size: u32,
+    /// Nine-slice border in pixels; 0 means the shape is drawn whole.
+    pub inset: u32,
+    /// How far the bitmap extends beyond the box it represents. At least one transparent
+    /// pixel, so filtering keeps edges smooth when a shape sits between pixels.
+    pub rim: u32,
+}
+
+/// A rasterised shape on its way into the atlas.
+struct Tile {
+    size: u32,
+    inset: u32,
+    rim: u32,
+    coverage: Vec<u8>,
+}
+
+struct Shelf {
+    y: u32,
+    h: u32,
+    x: u32,
+}
+
+pub struct Atlas {
+    shelves: Vec<Shelf>,
+    next_y: u32,
+    shapes: HashMap<Shape, Sprite>,
+    pending: Vec<Upload>,
+    /// Bumped whenever the atlas is emptied, so cached coordinates can be recognised as stale.
+    generation: u32,
+}
+
+const WHITE: u32 = 4;
+
+impl Default for Atlas {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Atlas {
+    pub fn new() -> Self {
+        let mut a = Self {
+            shelves: Vec::new(),
+            next_y: 0,
+            shapes: HashMap::new(),
+            pending: Vec::new(),
+            generation: 0,
+        };
+        a.reserve_white();
+        a
+    }
+
+    /// A solid block at the origin, so plain rectangles are ordinary quads too.
+    fn reserve_white(&mut self) {
+        let at = self.add(WHITE, WHITE, vec![255; (WHITE * WHITE) as usize]);
+        debug_assert_eq!(at, Some((0, 0)));
+    }
+
+    /// Coordinates of a single solid texel, away from the block's edges.
+    pub fn white(&self) -> Uv {
+        Uv::from_px(WHITE / 2, WHITE / 2, 0, 0, ATLAS_SIZE)
+    }
+
+    pub fn generation(&self) -> u32 {
+        self.generation
+    }
+
+    /// Forgets everything. Used when the atlas fills up or the GL context is lost.
+    pub fn reset(&mut self) {
+        self.shelves.clear();
+        self.shapes.clear();
+        self.pending.clear();
+        self.next_y = 0;
+        self.generation += 1;
+        self.reserve_white();
+    }
+
+    pub fn take_uploads(&mut self, out: &mut Vec<Upload>) {
+        out.append(&mut self.pending);
+    }
+
+    /// Packs a bitmap and queues its upload. Returns `None` when there is no room left.
+    pub fn add(&mut self, w: u32, h: u32, coverage: Vec<u8>) -> Option<(u32, u32)> {
+        debug_assert_eq!(coverage.len(), (w * h) as usize);
+        // One texel of padding keeps bilinear sampling from picking up the neighbours.
+        let (pw, ph) = (w + 1, h + 1);
+        if pw > ATLAS_SIZE {
+            return None;
+        }
+        let shelf = self
+            .shelves
+            .iter_mut()
+            .filter(|s| s.h >= ph && s.h <= ph + ph / 2 + 4 && s.x + pw <= ATLAS_SIZE)
+            .min_by_key(|s| s.h);
+        let (x, y) = match shelf {
+            Some(s) => {
+                let at = (s.x, s.y);
+                s.x += pw;
+                at
+            }
+            None => {
+                if self.next_y + ph > ATLAS_SIZE {
+                    return None;
+                }
+                let y = self.next_y;
+                self.next_y += ph;
+                self.shelves.push(Shelf { y, h: ph, x: pw });
+                (0, y)
+            }
+        };
+        self.pending.push(Upload::Atlas { x, y, w, h, coverage });
+        Some((x, y))
+    }
+
+    /// Looks a shape up, rasterising it on first use. `None` means the atlas is full.
+    pub fn shape(&mut self, shape: Shape) -> Option<Sprite> {
+        if let Some(s) = self.shapes.get(&shape) {
+            return Some(*s);
+        }
+        let Tile { size, inset, rim, coverage } = rasterise(shape);
+        let (x, y) = self.add(size, size, coverage)?;
+        let sprite = Sprite { x, y, size, inset, rim };
+        self.shapes.insert(shape, sprite);
+        Some(sprite)
+    }
+}
+
+/// Signed distance from a point to a rounded square centred on the origin.
+fn rounded_box(px: f32, py: f32, half: f32, r: f32) -> f32 {
+    let qx = px.abs() - (half - r);
+    let qy = py.abs() - (half - r);
+    let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
+    outside + qx.max(qy).min(0.0) - r
+}
+
+fn rasterise(shape: Shape) -> Tile {
+    let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    match shape {
+        Shape::Fill { r } => nine_slice(r as u32, r as f32, 1, |d| byte(0.5 - d)),
+        Shape::Ring { r, t4 } => {
+            let t = t4 as f32 / 4.0;
+            let corner = (r as u32).max(t.ceil() as u32);
+            nine_slice(corner, r as f32, 1, |d| byte((0.5 - d).min(d + t + 0.5)))
+        }
+        Shape::Glow { r, blur } => nine_slice(r as u32, r as f32, blur as u32, |d| {
+            let k = (1.0 - d.max(0.0) / blur as f32).max(0.0);
+            byte(k * k * k)
+        }),
+        Shape::Icon { icon, px } => {
+            Tile { size: px as u32, inset: 0, rim: 0, coverage: icons::rasterise(icon, px as u32) }
+        }
+    }
+}
+
+/// Evaluates a coverage function over four corners and a one-texel middle that stretches.
+fn nine_slice(corner: u32, r: f32, rim: u32, cover: impl Fn(f32) -> u8) -> Tile {
+    // One spare column beyond the corner makes the stretched middle identical to its
+    // neighbour, so filtering across the join shows no seam.
+    let inset = corner + rim + 1;
+    let size = inset * 2 + 1;
+    let mid = size as f32 * 0.5;
+    let half = mid - rim as f32;
+    let mut coverage = Vec::with_capacity((size * size) as usize);
+    for y in 0..size {
+        for x in 0..size {
+            let d = rounded_box(x as f32 + 0.5 - mid, y as f32 + 0.5 - mid, half, r);
+            coverage.push(cover(d));
+        }
+    }
+    Tile { size, inset, rim, coverage }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packed_rectangles_never_overlap() {
+        let mut a = Atlas::new();
+        let mut placed: Vec<(u32, u32, u32, u32)> = vec![(0, 0, WHITE, WHITE)];
+        let mut n = 1u32;
+        loop {
+            n = n.wrapping_mul(1103515245).wrapping_add(12345);
+            let (w, h) = (4 + (n >> 8) % 60, 4 + (n >> 16) % 60);
+            let Some((x, y)) = a.add(w, h, vec![0; (w * h) as usize]) else { break };
+            assert!(x + w <= ATLAS_SIZE && y + h <= ATLAS_SIZE);
+            for &(ox, oy, ow, oh) in &placed {
+                assert!(x >= ox + ow || ox >= x + w || y >= oy + oh || oy >= y + h);
+            }
+            placed.push((x, y, w, h));
+        }
+        let used: u32 = placed.iter().map(|p| p.2 * p.3).sum();
+        assert!(used > ATLAS_SIZE * ATLAS_SIZE / 2, "packs poorly: {used} texels");
+    }
+
+    #[test]
+    fn a_filled_corner_is_empty_outside_and_solid_inside() {
+        let Tile { size, inset, coverage: px, .. } = rasterise(Shape::Fill { r: 12 });
+        assert_eq!(size, inset * 2 + 1);
+        assert_eq!(px[0], 0);
+        assert_eq!(px[(size * inset + inset) as usize], 255);
+        // The stretched middle column must match its neighbour or edges would show seams.
+        for y in 0..size {
+            let row = (y * size + inset) as usize;
+            assert_eq!(px[row], px[row - 1]);
+        }
+    }
+
+    #[test]
+    fn a_ring_is_hollow() {
+        let Tile { size, inset, coverage: px, .. } = rasterise(Shape::Ring { r: 12, t4: 12 });
+        assert_eq!(px[(size * inset + inset) as usize], 0);
+        assert!(px[(size * inset + 1) as usize] > 200);
+    }
+
+    #[test]
+    fn a_full_atlas_reports_it_and_reset_recovers() {
+        let mut a = Atlas::new();
+        while a.add(200, 200, vec![0; 40_000]).is_some() {}
+        assert!(a.add(200, 200, vec![0; 40_000]).is_none());
+        let before = a.generation();
+        a.reset();
+        assert_ne!(a.generation(), before);
+        assert!(a.add(200, 200, vec![0; 40_000]).is_some());
+    }
+}

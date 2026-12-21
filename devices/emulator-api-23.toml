@@ -1,0 +1,10 @@
+name = "Android TV emulator, Android 6.0"
+maker = "Google"
+kind = "emulator"
+system = "Google's Android TV system image for x86, Android 6.0. The oldest TV image that today's emulator can start"
+api = [23]
+graphics = "The computer's graphics card, through the emulator's OpenGL ES 2.0"
+notes = [
+    "Before Android 7 the home app cannot be chosen from a computer: `cargo xtask tv home set` says so, and `--button` works.",
+]
+sources = ["https://developer.android.com/training/tv/get-started/create#emulator"]

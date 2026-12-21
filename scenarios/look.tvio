@@ -1,0 +1,40 @@
+# Every appearance setting, seen working.
+press settings
+choose "Appearance"
+expect item "Card size" "Medium"
+press right
+expect item "Card size" "Large"
+press down
+press right
+expect item "Corners" "Round"
+press down
+press right
+expect item "App names" "Always"
+press down
+press right
+expect item "Background" "Picture"
+press down
+press right
+expect item "Colour" "Coral"
+press down
+press right
+expect item "Focus colour" "Match the theme"
+press down
+press right
+expect item "Screen margin" "None"
+press back
+press back
+expect screen home
+press down x3
+snap large-round-picture
+
+press settings
+choose "Appearance"
+press right
+expect item "Card size" "Small"
+press down
+press left x2
+expect item "Corners" "Square"
+press back
+press back
+snap small-square

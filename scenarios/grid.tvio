@@ -1,0 +1,69 @@
+# Apps are laid out as a grid, because there is no telling how many there will be.
+press down x2
+expect row "Apps"
+expect focus "Cabin"
+press right x9
+expect focus "Longshore"
+press left
+expect focus "Lantern"
+
+# Up and down keep to the column, even past a line too short to have it.
+press down x2
+expect focus "Static FM"
+snap middle
+press down
+expect focus "Zenith"
+press up
+expect focus "Static FM"
+
+# One step too far and back again.
+press down x2
+expect row "Phone apps"
+expect focus "Ledger"
+snap end
+press up
+expect focus "Zenith"
+
+# Channel up and down go from row to row, however long they are.
+press pagedown
+expect row "Phone apps"
+press pageup
+expect row "Apps"
+expect focus "Cabin"
+press down x2
+expect focus "Quarry"
+press pageup
+expect focus "Cabin"
+press pageup
+expect row "Inputs"
+press pagedown
+expect focus "Cabin"
+
+# Moving an app: down a line, then back past the end of the line above.
+hold ok
+choose "Move"
+press left
+press down
+snap moving
+press left
+press ok
+expect order "Apps" "Cartridge" "Fieldnotes" "Halfback" "Lantern" "Longshore" "Cabin" "Matinee"
+expect focus "Cabin"
+
+# The same row on one line, which scrolls sideways and stops at the end.
+press settings
+choose "Rows"
+choose "Apps"
+expect item "Layout" "Grid"
+choose "Layout"
+expect item "Layout" "One line"
+snap layout
+press back x3
+expect focus "Cabin"
+press right x30
+expect focus "Zenith"
+snap one-line
+press left x30
+expect focus "Cartridge"
+press down
+expect row "Phone apps"

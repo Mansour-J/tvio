@@ -1,0 +1,13 @@
+name = "Shield TV and Shield TV Pro (2019)"
+maker = "NVIDIA"
+kind = "box"
+released = 2019
+system = "Android TV, Android 9 at launch; Android 11 from the end of 2021"
+api = [28, 30]
+processor = "NVIDIA Tegra X1+"
+graphics = "NVIDIA, 256 cores"
+memory = "2 GB; 3 GB in the Pro"
+sources = [
+    "https://www.nvidia.com/en-us/shield/specs/",
+    "https://en.wikipedia.org/wiki/Nvidia_Shield_TV",
+]

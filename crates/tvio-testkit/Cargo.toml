@@ -1,0 +1,19 @@
+[package]
+name = "tvio-testkit"
+description = "Demo content, scripted scenarios and picture comparison, shared by every way of testing Tvio."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+lz4_flex = { workspace = true }
+png = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tvio-core = { workspace = true }
+tvio-soft = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+name = "Android TV emulator, Android 9"
+maker = "Google"
+kind = "emulator"
+system = "Google's Android TV system image for x86, Android 9"
+api = [28]
+graphics = "The computer's graphics card, through the emulator's OpenGL ES 2.0"
+notes = [
+    "The Android TV home screen keeps the Home button, as on many real televisions. `cargo xtask tv home set --button` has Tvio answer it.",
+    "Continue watching works: the system asks once for permission to read the programmes other apps publish.",
+]
+sources = ["https://developer.android.com/training/tv/get-started/create#emulator"]

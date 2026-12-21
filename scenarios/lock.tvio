@@ -1,0 +1,39 @@
+# A PIN that keeps apps and settings out of small hands.
+press down x2
+hold ok
+choose "Lock with PIN"
+expect panel "Lock"
+choose "Set a PIN"
+expect screen pin
+snap choose
+
+# Two entries that differ start over.
+press 1
+press 2
+press 3
+press 4
+press 1
+press 2
+press 3
+press 5
+expect screen pin
+press 1
+press 2
+press 3
+press 4
+press 1
+press 2
+press 3
+press 4
+expect screen panel
+expect item "Remove PIN"
+press back
+choose "Lock with PIN"
+expect item "Unlock"
+press back
+expect screen home
+snap locked
+
+# Still unlocked for whoever just set it.
+press ok
+expect asked "launch cabin"

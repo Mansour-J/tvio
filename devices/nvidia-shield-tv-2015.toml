@@ -1,0 +1,13 @@
+name = "Shield TV (2015 and 2017)"
+maker = "NVIDIA"
+kind = "box"
+released = 2015
+system = "Android TV, Android 5.1 at launch; Android 11 from the end of 2021"
+api = [22, 30]
+processor = "NVIDIA Tegra X1"
+graphics = "NVIDIA, 256 cores"
+memory = "3 GB"
+notes = [
+    "Units never updated past Android 5.1 are in the range nobody has tested, because today's emulator cannot start Android 5.",
+]
+sources = ["https://en.wikipedia.org/wiki/Nvidia_Shield_TV"]

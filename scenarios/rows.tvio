@@ -1,0 +1,65 @@
+# Making, filling, hiding and reordering rows.
+press down x2
+hold ok
+choose "Add to a row"
+expect panel "Add to a row"
+choose "New row"
+snap new-row
+choose "Kids"
+expect screen home
+expect card "Kids" "Cabin"
+
+press right
+hold ok
+choose "Add to a row"
+choose "Kids"
+expect order "Kids" "Cabin" "Cartridge"
+
+# A row cannot be made twice, and an app already in it is not offered again.
+hold ok
+choose "Add to a row"
+expect no item "Kids"
+press back
+press back
+expect screen home
+
+# Hiding an app, then getting it back.
+press right
+expect focus "Fieldnotes"
+hold ok
+choose "Hide"
+expect no card "Apps" "Fieldnotes"
+expect focus "Halfback"
+press settings
+choose "Rows"
+expect item "Hidden apps" "1"
+snap rows
+choose "Hidden apps"
+choose "Fieldnotes"
+press back
+expect no item "Hidden apps"
+
+# Hide a whole row.
+choose "Phone apps"
+choose "Hide this row"
+expect item "Show this row"
+press back
+expect item "Phone apps" "Hidden"
+
+# Move Kids below Continue watching, then delete it.
+choose "Kids"
+choose "Move down"
+press back
+press back
+press back
+expect screen home
+press home
+expect row "Continue watching"
+press down
+expect row "Kids"
+press settings
+choose "Rows"
+choose "Kids"
+choose "Delete this row"
+expect panel "Rows"
+expect no item "Kids"

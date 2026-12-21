@@ -1,0 +1,252 @@
+//! A made-up catalogue, so tests, screenshots and demos never depend on what is installed
+//! and never use anyone's trademarks. All artwork is generated.
+
+use tvio_core::art::{self, Art, Pixels};
+use tvio_core::color::Rgb;
+use tvio_core::config::{Config, RowKind, Shape};
+use tvio_core::metrics::Metrics;
+use tvio_core::model::{App, AppKind, Input, Program, hash};
+use tvio_core::text::{Fonts, Style, Weight};
+use tvio_core::{HostInfo, Launcher, WatchAccess};
+
+const TV: &[(&str, Rgb)] = &[
+    ("Lantern", Rgb(230, 120, 40)),
+    ("Orbital", Rgb(50, 70, 190)),
+    ("Tidepool", Rgb(20, 150, 160)),
+    ("Matinee", Rgb(170, 30, 50)),
+    ("Halfback", Rgb(40, 130, 60)),
+    ("Nightjar", Rgb(70, 50, 110)),
+    ("Sprout", Rgb(150, 190, 40)),
+    ("Static FM", Rgb(220, 70, 120)),
+    ("Cartridge", Rgb(200, 60, 40)),
+    ("Meridian News", Rgb(25, 60, 110)),
+    ("Fieldnotes", Rgb(120, 100, 60)),
+    ("Paper Kite", Rgb(90, 170, 230)),
+    ("Longshore", Rgb(20, 80, 100)),
+    ("Overtone", Rgb(140, 60, 170)),
+    ("Cabin", Rgb(110, 60, 35)),
+    ("Quarry", Rgb(100, 105, 115)),
+    ("Rooftop", Rgb(210, 150, 50)),
+    ("Saltbox", Rgb(60, 110, 140)),
+    ("Tandem", Rgb(30, 160, 110)),
+    ("Velvet Hour", Rgb(130, 20, 70)),
+    ("Weathervane", Rgb(70, 140, 200)),
+    ("Zenith", Rgb(240, 200, 60)),
+];
+
+const PHONE: &[(&str, Rgb)] =
+    &[("Ledger", Rgb(50, 120, 90)), ("Pocket Atlas", Rgb(200, 90, 60)), ("Scribble", Rgb(80, 90, 200))];
+
+pub fn apps() -> Vec<App> {
+    let make = |list: &[(&str, Rgb)], kind| -> Vec<App> {
+        list.iter()
+            .map(|(name, _)| App {
+                key: format!("demo.{}/.Main", name.to_lowercase().replace(' ', "")),
+                label: name.to_string(),
+                kind,
+                stamp: 1,
+                builtin: *name == "Cabin",
+            })
+            .collect()
+    };
+    [make(TV, AppKind::Tv), make(PHONE, AppKind::Phone)].concat()
+}
+
+pub fn inputs() -> Vec<Input> {
+    ["HDMI 1", "HDMI 2", "Antenna"].map(|n| Input { id: format!("demo/{n}"), label: n.into() }).to_vec()
+}
+
+pub fn programs() -> Vec<Program> {
+    let list = [
+        ("The Lighthouse Keepers", "S2 E4 · Matinee", 0.62, "demo.matinee"),
+        ("Slow Rivers", "42 min left · Fieldnotes", 0.35, "demo.fieldnotes"),
+        ("Harbour Nights", "S1 E1 · Lantern", 0.08, "demo.lantern"),
+    ];
+    list.iter()
+        .map(|(title, detail, done, package)| Program {
+            id: format!("demo/{title}"),
+            package: package.to_string(),
+            title: title.to_string(),
+            detail: detail.to_string(),
+            progress: Some(*done),
+            poster: format!("demo:{title}"),
+            intent: format!("demo-intent:{title}"),
+        })
+        .collect()
+}
+
+/// Gives a new launcher everything a scenario expects to find.
+pub fn fill(l: &mut Launcher, now: f64) {
+    l.set_host(HostInfo {
+        version: "Tvio (test)".into(),
+        device: "Test device".into(),
+        gpu: "Test renderer".into(),
+        picture_path: "wallpaper.png".into(),
+        art_bytes: 14 << 20,
+        watch: WatchAccess::Granted,
+        ..HostInfo::default()
+    });
+    l.set_clock("19:30", "Thu 4 June");
+    l.set_apps(now, apps());
+    l.set_programs(now, programs());
+    l.set_inputs(now, inputs());
+}
+
+/// Settings with all the apps on one long line, for measuring sideways scrolling.
+pub fn one_line() -> Config {
+    let mut cfg = Config::default();
+    cfg.rows.iter_mut().filter(|r| r.kind == RowKind::Apps).for_each(|r| r.shape = Some(Shape::Strip));
+    cfg
+}
+
+/// Many apps, to check that memory and frame time do not grow with the size of a library.
+pub fn crowd(count: usize) -> Vec<App> {
+    (0..count)
+        .map(|i| App {
+            key: format!("demo.crowd{i}/.Main"),
+            label: format!("Channel {:03}", i + 1),
+            kind: AppKind::Tv,
+            stamp: 1,
+            builtin: false,
+        })
+        .collect()
+}
+
+/// Generated art for an app key or poster address.
+pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
+    if let Some(title) = source.strip_prefix("demo:") {
+        let color = color_of(title);
+        let px = scene(320, 180, color, hash(&[title]));
+        return art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius);
+    }
+    let known = |list: &'static [(&str, Rgb)]| {
+        list.iter().find(|(n, _)| source.starts_with(&format!("demo.{}/", n.to_lowercase().replace(' ', ""))))
+    };
+    if let Some((name, color)) = known(PHONE) {
+        let px = badge(144, *color, name, fonts);
+        return art::icon(pixels(144, 144, &px), m.art_w, m.art_h, m.art_radius);
+    }
+    let (name, color) = match known(TV) {
+        Some((n, c)) => (n.to_string(), *c),
+        None => {
+            let n = source.split('/').next().unwrap_or(source).trim_start_matches("demo.").to_string();
+            let c = color_of(&n);
+            (n, c)
+        }
+    };
+    let mut px = motif(320, 180, color, hash(&[&name]));
+    // Long names get smaller letters, as a designer would do.
+    let px_wide = 46.min(490 / name.chars().count().max(1)) as u16;
+    let style = Style { weight: Weight::Bold, px: px_wide };
+    write(&mut px, 320, fonts, &name, style, (24, 116), Rgb::WHITE);
+    art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius)
+}
+
+/// A generated landscape for trying out picture backgrounds.
+pub fn wallpaper(w: u32, h: u32) -> Vec<u8> {
+    let px = scene(960, 540, Rgb(120, 90, 160), 7);
+    art::wallpaper(pixels(960, 540, &px), w, h)
+}
+
+fn pixels(w: u32, h: u32, data: &[u8]) -> Pixels<'_> {
+    Pixels::new(w, h, w as usize * 4, data).expect("buffer matches its size")
+}
+
+fn color_of(name: &str) -> Rgb {
+    let h = hash(&[name]);
+    let part = |s: u32| 50 + ((h >> s) % 170) as u8;
+    Rgb(part(0), part(16), part(32))
+}
+
+fn put(px: &mut [u8], at: usize, c: Rgb) {
+    px[at * 4..at * 4 + 4].copy_from_slice(&[c.0, c.1, c.2, 255]);
+}
+
+/// Flat shapes on a gradient. The seed picks the arrangement.
+fn motif(w: u32, h: u32, color: Rgb, seed: u64) -> Vec<u8> {
+    let mut px = vec![0; (w * h * 4) as usize];
+    let light = color.mix(Rgb::WHITE, 0.28);
+    let dark = color.mix(Rgb::BLACK, 0.35);
+    for y in 0..h {
+        for x in 0..w {
+            let (u, v) = (x as f32 / h as f32, y as f32 / h as f32);
+            let mut c = color.mix(dark, v * 0.8);
+            let hit = match seed % 5 {
+                0 => (u - 1.45).hypot(v - 0.35) < 0.42,
+                1 => (u + v * 0.6) % 0.36 < 0.12,
+                2 => v > 0.62 + 0.1 * (u * 5.0).sin(),
+                3 => (u - 1.4).abs() + (v - 0.4).abs() < 0.42,
+                _ => (u - 1.4).hypot(v - 0.5) % 0.22 < 0.10,
+            };
+            if hit {
+                c = c.mix(light, 0.75 * ((u - 0.55) / 0.8).clamp(0.0, 1.0));
+            }
+            put(&mut px, (y * w + x) as usize, c);
+        }
+    }
+    px
+}
+
+/// Layered hills under a sky, standing in for a programme still.
+fn scene(w: u32, h: u32, color: Rgb, seed: u64) -> Vec<u8> {
+    let mut px = vec![0; (w * h * 4) as usize];
+    let phase = (seed % 628) as f32 / 100.0;
+    for y in 0..h {
+        for x in 0..w {
+            let (u, v) = (x as f32 / w as f32, y as f32 / h as f32);
+            let mut c = color.mix(Rgb::WHITE, 0.55 - v * 0.6);
+            let sun = (0.07 - (u - 0.72).hypot((v - 0.3) * 0.56)) * w as f32 + 0.5;
+            c = c.mix(Rgb(255, 244, 220), sun);
+            for i in 0..4 {
+                let k = i as f32;
+                let ridge = 0.48 + 0.13 * k + 0.06 * ((u * (5.0 + 2.0 * k) + phase + k * 1.7).sin());
+                if v > ridge {
+                    c = color.mix(Rgb::BLACK, 0.25 + 0.17 * k);
+                }
+            }
+            put(&mut px, (y * w + x) as usize, c);
+        }
+    }
+    px
+}
+
+/// A rounded square icon with a transparent surround and an initial.
+fn badge(size: u32, color: Rgb, name: &str, fonts: &mut Fonts) -> Vec<u8> {
+    let mut px = vec![0; (size * size * 4) as usize];
+    let half = size as f32 * 0.5;
+    for y in 0..size {
+        for x in 0..size {
+            let (dx, dy) = ((x as f32 + 0.5 - half).abs(), (y as f32 + 0.5 - half).abs());
+            let r = half * 0.44;
+            let q = ((dx - half + r).max(0.0)).hypot((dy - half + r).max(0.0));
+            if q <= r {
+                put(
+                    &mut px,
+                    (y * size + x) as usize,
+                    color.mix(Rgb::WHITE, 0.2 - y as f32 / size as f32 * 0.2),
+                );
+            }
+        }
+    }
+    let style = Style { weight: Weight::Bold, px: 92 };
+    let initial: String = name.chars().take(1).collect();
+    let w = fonts.bitmap(&initial, style).0;
+    write(&mut px, size, fonts, &initial, style, ((size - w) / 2, 104), Rgb::WHITE);
+    px
+}
+
+fn write(px: &mut [u8], w: u32, fonts: &mut Fonts, text: &str, style: Style, at: (u32, u32), c: Rgb) {
+    let (tw, th, base, cover) = fonts.bitmap(text, style);
+    let h = px.len() as u32 / 4 / w;
+    for y in 0..th {
+        for x in 0..tw {
+            let (dx, dy) = (at.0 + x, (at.1 + y).saturating_sub(base as u32));
+            let a = cover[(y * tw + x) as usize] as f32 / 255.0;
+            if a > 0.0 && dx < w && dy < h {
+                let i = (dy * w + dx) as usize;
+                let under = Rgb(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+                put(px, i, under.mix(c, a));
+            }
+        }
+    }
+}

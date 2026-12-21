@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only text that Android itself shows. Everything on the home screen is in
+     crates/tvio-core/i18n. -->
+<resources>
+    <string name="app_name" translatable="false">Tvio</string>
+    <string name="episode">S%1$s E%2$s</string>
+    <string name="minutes_left">%1$d min left</string>
+    <string name="catch_name">Tvio Home button</string>
+    <string name="catch_description">Opens Tvio when you press Home, on televisions that would otherwise open their own home screen. It sees only the Home button and the name of the screen being opened. It cannot read what is on screen, and nothing leaves this device.</string>
+    <string name="import_picture">Tvio background</string>
+    <string name="import_backup">Tvio settings</string>
+    <string name="use_picture">Use this picture as Tvio\'s background?</string>
+    <string name="use_backup">Replace Tvio\'s rows and settings with this backup?</string>
+</resources>

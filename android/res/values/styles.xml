@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wall">#0F0E0E</color>
+    <color name="lamp">#FFB454</color>
+
+    <!-- No placeholder window and no transition: Tvio's own first picture is ready sooner. -->
+    <style name="Home" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/wall</item>
+        <item name="android:colorBackground">@color/wall</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <style name="Import" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

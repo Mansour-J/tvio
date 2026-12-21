@@ -1,0 +1,50 @@
+# Moving around, and what Back and Home do.
+expect screen home
+expect row "Continue watching"
+expect focus "The Lighthouse Keepers"
+snap start
+
+# Each row remembers its place.
+press right x2
+expect focus "Harbour Nights"
+press down
+expect row "Inputs"
+expect focus "HDMI 1"
+press right
+press up
+expect focus "Harbour Nights"
+press down
+expect focus "HDMI 2"
+press down
+expect row "Apps"
+expect focus "Cabin"
+press ok
+expect asked "launch cabin"
+
+# Back returns to the top, then to the start of that row.
+press back
+expect row "Continue watching"
+expect focus "Harbour Nights"
+press back
+expect focus "The Lighthouse Keepers"
+press back
+expect focus "The Lighthouse Keepers"
+expect nothing asked
+
+press ok
+expect asked "program The Lighthouse Keepers"
+press down
+press ok
+expect asked "input HDMI 2"
+snap inputs
+
+# The top bar.
+press home
+press up
+expect focus "settings"
+snap top-bar
+press left
+press ok
+expect asked "open search"
+press down
+expect row "Continue watching"

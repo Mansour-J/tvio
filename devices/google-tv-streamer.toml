@@ -1,0 +1,17 @@
+name = "Google TV Streamer"
+maker = "Google"
+kind = "box"
+released = 2024
+system = "Google TV, Android 14"
+api = [34]
+processor = "MediaTek MT8696, 4 × Cortex-A55 (found in its firmware; Google does not name the chip)"
+graphics = "Imagination PowerVR GE9215"
+memory = "4 GB"
+notes = [
+    "Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).",
+]
+sources = [
+    "https://store.google.com/product/google_tv_streamer_specs",
+    "https://9to5google.com/2024/08/06/google-tv-streamer-specs-memory-storage-chip/",
+    "https://www.androidauthority.com/google-tv-streamer-processor-3468418",
+]

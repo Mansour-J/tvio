@@ -1,0 +1,17 @@
+name = "Fire TV Stick 4K Max (2nd gen)"
+maker = "Amazon"
+kind = "stick"
+released = 2023
+system = "Fire OS 8, based on Android 11"
+api = [30]
+processor = "MediaTek MT8696T, 4 × Cortex-A55"
+graphics = "Imagination PowerVR GE9215"
+memory = "2 GB"
+notes = [
+    "Fire OS has its own home screen and no Google services, so Tvio would depend on its Home button service there.",
+    "Since early 2026 Fire OS blocks the installation of some sideloaded apps. Whether Tvio is one of them is not known.",
+]
+sources = [
+    "https://www.cnx-software.com/2023/09/22/amazon-fire-tv-stick-4k-max-2023-features-a-2-ghz-mediatek-mt8696t-cpu-support-wifi-6e/",
+    "https://9to5google.com/2026/01/31/amazon-fire-tv-is-now-blocking-the-installation-of-some-sideloaded-apps/",
+]

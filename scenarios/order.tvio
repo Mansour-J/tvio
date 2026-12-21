@@ -1,0 +1,22 @@
+# Sorting, and arranging the Apps row by hand.
+press down x2
+press settings
+choose "Rows"
+expect item "Sort apps" "By name"
+press back
+press back
+
+expect focus "Cabin"
+hold ok
+choose "Move"
+press right x2
+press ok
+expect order "Apps" "Cartridge" "Fieldnotes" "Cabin" "Halfback"
+expect focus "Cabin"
+
+press settings
+choose "Rows"
+expect item "Sort apps" "My order"
+press back
+press back
+expect screen home

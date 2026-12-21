@@ -1,0 +1,46 @@
+# The remaining settings pages.
+press settings
+expect panel "Settings"
+snap settings
+choose "Home button"
+expect item "Choose home app" "Off"
+snap home-button
+press ok
+expect asked "open homepicker"
+press down
+press ok
+expect asked "open accessibility"
+press back
+
+choose "Open at start-up"
+expect focus "Nothing, show the home screen"
+choose "Matinee"
+choose "Open at start-up"
+expect focus "Matinee"
+press back
+
+choose "Backup"
+choose "Restore the last backup"
+expect toast "No backup to restore"
+choose "Save a backup"
+expect toast "Saved to tvio-backup.json"
+choose "Restore the last backup"
+expect toast "Backup restored"
+press back
+
+choose "Screen tests"
+choose "Size and shape"
+expect screen pattern
+snap geometry
+press right x2
+snap dark-detail
+press right x3
+snap colours
+press back
+expect screen panel
+press back
+
+choose "Device settings"
+expect asked "open settings"
+press home
+expect screen home

@@ -1,0 +1,16 @@
+name = "Google TV 4K Pro"
+maker = "onn. (Walmart)"
+kind = "box"
+released = 2024
+system = "Google TV, Android 12 at launch; Android 14 from 2025"
+api = [31, 34]
+processor = "Amlogic S905X4, 4 × Cortex-A55"
+graphics = "Arm Mali-G31 MP2"
+memory = "3 GB"
+notes = [
+    "Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).",
+]
+sources = [
+    "https://liliputing.com/walmarts-new-onn-4k-google-tv-streamer-is-a-50-box-with-an-upgraded-processor-memory-storage-and-ports/",
+    "https://www.aftvnews.com/android-tv-14-update-arrives-for-the-onn-4k-and-onn-4k-pro/",
+]

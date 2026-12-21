@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before Android 8 there is no mask, so the icon brings its own rounded square. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="72dp" android:height="72dp" />
+            <corners android:radius="16dp" />
+            <solid android:color="@color/wall" />
+        </shape>
+    </item>
+    <item android:bottom="-18dp" android:drawable="@drawable/mark" android:left="-18dp"
+        android:right="-18dp" android:top="-18dp" />
+</layer-list>

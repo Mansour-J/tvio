@@ -1,0 +1,17 @@
+name = "Chromecast with Google TV (HD)"
+maker = "Google"
+kind = "stick"
+released = 2022
+system = "Google TV, Android 12"
+api = [31]
+processor = "Amlogic S805X2, 4 × Cortex-A35"
+graphics = "Arm Mali-G31 MP2"
+memory = "1.5 GB"
+notes = [
+    "With under 2.2 GB of memory Tvio keeps at most 16 MB of artwork (10 MB under 1.2 GB), and lets go of more when Android asks.",
+    "Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).",
+]
+sources = [
+    "https://support.google.com/chromecast/answer/3046409",
+    "https://www.cnx-software.com/2022/09/23/chromecast-with-google-tv-hd-amlogic-s805x2-cpu-av1-video/",
+]

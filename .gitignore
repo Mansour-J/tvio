@@ -1,0 +1,7 @@
+/target
+/out
+*.jks
+*.keystore
+.idea/
+.vscode/
+local.properties

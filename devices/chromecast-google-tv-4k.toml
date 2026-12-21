@@ -1,0 +1,17 @@
+name = "Chromecast with Google TV (4K)"
+maker = "Google"
+kind = "stick"
+released = 2020
+system = "Google TV, Android 10 at launch; Android 14 from 2025"
+api = [29, 34]
+processor = "Amlogic S905D3, 4 × Cortex-A55"
+graphics = "Arm Mali-G31 MP2"
+memory = "2 GB"
+notes = [
+    "Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).",
+]
+sources = [
+    "https://support.google.com/chromecast/answer/3046409",
+    "https://www.cnx-software.com/2020/10/01/google-chromecast-with-google-tv-runs-android-tv-os-ships-with-a-remote-control/",
+    "https://9to5google.com/2025/06/24/new-android-14-chromecast-update/",
+]

@@ -1,0 +1,162 @@
+# Tvio interface text. Lines are "key = text"; {} is filled in by the app.
+# To translate: copy this file, change the right-hand sides, add it in src/strings.rs.
+
+# Rows on the home screen
+row.favourites = Favourites
+row.continue = Continue watching
+row.apps = Apps
+row.phone = Phone apps
+row.inputs = Inputs
+row.shape = Layout
+shape.strip = One line
+shape.grid = Grid
+
+# Top bar
+bar.search = Search
+bar.settings = Settings
+bar.offline = No network
+bar.tip = Hold OK on an app for options
+
+# Options for a card
+menu.open = Open
+menu.favourite = Add to Favourites
+menu.unfavourite = Remove from Favourites
+menu.move = Move
+menu.add_to = Add to a row
+menu.take_out = Remove from this row
+menu.hide = Hide
+menu.lock = Lock with PIN
+menu.unlock = Unlock
+menu.bind = Remote button
+menu.info = App info
+menu.uninstall = Uninstall
+menu.new_row = New row
+menu.hide_row = Hide this row
+menu.show_row = Show this row
+menu.up = Move up
+menu.down = Move down
+menu.delete_row = Delete this row
+
+move.hint = Arrows to move, OK when done
+bind.hint = Press a number or colour button on your remote. Back to cancel.
+
+# Settings pages
+page.look = Appearance
+page.rows = Rows
+page.home_button = Home button
+page.start_app = Open at start-up
+page.lock = Lock
+page.backup = Backup
+page.tests = Screen tests
+page.about = About and diagnostics
+page.system = Device settings
+page.hidden = Hidden apps
+
+value.on = On
+value.off = Off
+value.shown = Shown
+value.hidden = Hidden
+value.ask = Needs permission
+
+look.cards = Card size
+look.corners = Corners
+look.labels = App names
+look.wall = Background
+look.accent = Colour
+look.ring = Focus colour
+look.edge = Screen margin
+look.motion = Motion
+
+size.small = Small
+size.medium = Medium
+size.large = Large
+corners.square = Square
+corners.soft = Soft
+corners.round = Round
+wall.light = Light
+wall.picture = Picture
+wall.solid = Plain
+ring.app = Match the app
+ring.accent = Match the theme
+labels.focused = Selected only
+labels.always = Always
+edge.none = None
+edge.small = Small
+edge.safe = Standard
+motion.full = Full
+motion.reduced = Reduced
+accent.lamp = Lamp
+accent.coral = Coral
+accent.rose = Rose
+accent.sky = Sky
+accent.mint = Mint
+accent.paper = Paper
+
+rows.sort = Sort apps
+sort.name = By name
+sort.used = Most used
+sort.manual = My order
+
+name.movies = Movies
+name.shows = Shows
+name.music = Music
+name.sport = Sport
+name.news = News
+name.kids = Kids
+name.games = Games
+name.live = Live TV
+name.learning = Learning
+name.tools = Tools
+
+home.is_home = Tvio is this TV's home screen.
+home.caught = The Home button opens Tvio.
+home.neither = Try the first option. If the Home button still opens the old home screen, turn on the second one as well.
+home.choose = Choose home app
+home.catch = Catch the Home button
+
+watch.note = Shows what you were part way through in apps that share it. It stays on this TV.
+watch.allow = Allow
+watch.missing = This TV's version of Android does not keep a list of what you were watching.
+
+start.note = Opens once each time the TV starts. Press Home to come back here.
+start.none = Nothing, show the home screen
+
+lock.note = A PIN keeps apps and settings out of small hands. It is not strong security: anyone with a computer connected to this TV can remove it.
+lock.set = Set a PIN
+lock.settings = Ask for PIN to change things
+lock.change = Change PIN
+lock.remove = Remove PIN
+
+backup.note = Saves your rows and settings to a file on this device. The PIN and locked apps are left out.
+backup.save = Save a backup
+backup.restore = Restore the last backup
+
+tests.note = Left and right change the picture. Back to leave.
+test.geometry = Size and shape
+test.focus = Sharpness
+test.black = Dark detail
+test.white = Bright detail
+test.grey = Greys
+test.color = Colours
+test.all_white = All white
+test.all_black = All black
+
+about.hud = Show performance
+about.clear_art = Reload all artwork
+
+pin.enter = Enter PIN
+pin.choose = Choose a PIN
+pin.again = Enter it again
+pin.wrong = Wrong PIN
+pin.mismatch = Those did not match. Choose a PIN
+pin.wait = Too many tries. Wait {} s
+
+toast.no_picture = No picture found. Put one at {}
+toast.restored = Backup restored
+toast.no_backup = No backup to restore
+toast.saved = Saved to {}
+toast.not_saved = The backup could not be saved
+toast.failed = That is not available on this TV
+toast.unreadable = Tvio could not use that file
+toast.bound = That button now opens {}
+toast.catch_lost = The Home button no longer opens Tvio. Turn it on again in Settings, Home button

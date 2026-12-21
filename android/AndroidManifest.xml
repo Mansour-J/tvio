@@ -89,8 +89,16 @@
             </intent-filter>
             <intent-filter android:label="@string/import_backup">
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <!-- A file type alone would match these two schemes anyway; saying so keeps lint from
+                 taking this for a web link. -->
+            <intent-filter android:label="@string/import_backup">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
                 <data android:mimeType="application/json" />
             </intent-filter>
         </activity>

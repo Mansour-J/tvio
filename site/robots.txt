@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tvio.mansour.co.nz/sitemap.xml

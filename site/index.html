@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tvio: a fast, open-source home screen for Android TV and Google TV</title>
+<meta name="description" content="Tvio is a free, open-source home screen for Android TV and Google TV. It opens quickly, moves smoothly on cheap boxes, and does nothing at all while you're not using it. No accounts, adverts or recommendations.">
+<link rel="canonical" href="https://tvio.mansour.co.nz/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0F0E0E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tvio.mansour.co.nz/">
+<meta property="og:title" content="Tvio: a home screen that stays out of the way">
+<meta property="og:description" content="Free and open source, for Android TV and Google TV. Opens quickly, moves smoothly on cheap boxes, and does nothing while you're not using it.">
+<meta property="og:image" content="https://tvio.mansour.co.nz/img/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/semibold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fonts/regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fonts/semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  --bg: #0F0E0E;
+  --surface: #181615;
+  --surface-2: #211E1C;
+  --line: rgba(255, 244, 230, 0.09);
+  --text: #F5F0EA;
+  --muted: #ABA39B;
+  --lamp: #FFB454;
+  --lamp-ink: #241503;
+  --radius: 18px;
+  --wide: 1160px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 18px/1.6 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--lamp); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; border-radius: 6px; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { font-weight: 600; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0; }
+code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; }
+
+.wrap { width: min(var(--wide), 100% - 48px); margin-inline: auto; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 16px; background: var(--lamp); color: var(--lamp-ink); padding: 8px 14px; z-index: 10; }
+
+/* Header */
+header.top {
+  position: sticky; top: 0; z-index: 5;
+  background: rgba(15, 14, 14, 0.82);
+  backdrop-filter: saturate(140%) blur(12px);
+  -webkit-backdrop-filter: saturate(140%) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 21px; }
+.brand svg { width: 30px; height: 30px; }
+.top nav { display: flex; gap: 22px; margin-left: auto; }
+.top nav a { color: var(--muted); text-decoration: none; font-size: 16px; }
+.top nav a:hover { color: var(--text); }
+.button {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 12px 20px; border-radius: 999px;
+  font-weight: 600; font-size: 17px; text-decoration: none;
+  border: 1px solid transparent; transition: transform .15s ease, background .15s ease;
+}
+.button:hover { transform: translateY(-1px); }
+.button.primary { background: var(--lamp); color: var(--lamp-ink); }
+.button.primary:hover { background: #FFC273; }
+.button.quiet { border-color: var(--line); color: var(--text); background: var(--surface); }
+.button.quiet:hover { background: var(--surface-2); }
+.button.small { padding: 8px 14px; font-size: 15px; }
+.button svg { width: 20px; height: 20px; flex: none; }
+@media (max-width: 760px) { .top nav { display: none; } .top .button.small { margin-left: auto; } }
+
+/* Hero */
+.hero { padding: 88px 0 40px; text-align: center; position: relative; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: -20% -10% auto; height: 760px; z-index: -1;
+  background: radial-gradient(60% 55% at 50% 35%, rgba(255, 180, 84, 0.16), transparent 70%);
+}
+.eyebrow { color: var(--lamp); font-weight: 600; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+.hero h1 { font-size: clamp(40px, 6.4vw, 76px); margin: 18px auto 0; max-width: 14ch; }
+.hero .lede { font-size: clamp(19px, 2.1vw, 23px); color: var(--muted); max-width: 40ch; margin: 24px auto 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 36px; }
+.status {
+  display: inline-flex; gap: 10px; align-items: center; margin-top: 28px;
+  font-size: 15px; color: var(--muted);
+  padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+}
+.status b { color: var(--text); font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
+
+.screen {
+  margin: 56px auto 0; max-width: 1080px;
+  border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 40px 120px -30px rgba(255, 180, 84, 0.22), 0 30px 60px -20px rgba(0, 0, 0, 0.8);
+}
+.screen img { width: 100%; }
+.caption { color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+/* Sections */
+section { padding: 96px 0; }
+section + section { border-top: 1px solid var(--line); }
+.head { max-width: 680px; margin-bottom: 48px; }
+.head h2 { font-size: clamp(32px, 4vw, 46px); }
+.head p { color: var(--muted); font-size: 20px; margin-top: 16px; }
+
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 26px;
+}
+.card h3 { font-size: 20px; margin-bottom: 8px; }
+.card p { color: var(--muted); font-size: 17px; }
+.icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px; background: rgba(255, 180, 84, 0.12); }
+.icon svg { width: 22px; height: 22px; stroke: var(--lamp); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.gallery { display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); margin-top: 56px; }
+.gallery figure { margin: 0; }
+.gallery img { border-radius: 14px; border: 1px solid var(--line); }
+.gallery figcaption { color: var(--muted); font-size: 15px; margin-top: 10px; }
+@media (max-width: 760px) { .gallery { grid-template-columns: 1fr; } }
+
+.split { display: grid; gap: 56px; grid-template-columns: 1.1fr 0.9fr; align-items: start; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+.points { list-style: none; padding: 0; margin: 0; display: grid; gap: 26px; }
+.points h3 { font-size: 20px; }
+.points p { color: var(--muted); margin-top: 6px; font-size: 17px; }
+
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+.stat b { display: block; font-size: 38px; font-weight: 600; color: var(--lamp); line-height: 1.1; }
+.stat span { color: var(--muted); font-size: 16px; }
+.note { color: var(--muted); font-size: 15px; margin-top: 16px; }
+
+.devices { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .devices { grid-template-columns: 1fr; } }
+.devices h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.devices ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 17px; }
+.devices li + li { margin-top: 6px; }
+.badge { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ok { background: #7BD88F; }
+.maybe { background: var(--lamp); }
+.no { background: #E06C6C; }
+
+.privacy { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) { .privacy { grid-template-columns: repeat(2, 1fr); } }
+.privacy .card { text-align: center; padding: 28px 18px; }
+.privacy b { display: block; font-size: 22px; font-weight: 600; }
+.privacy span { color: var(--muted); font-size: 16px; }
+
+pre {
+  margin: 0; padding: 22px 24px; overflow-x: auto;
+  background: #0A0909; border: 1px solid var(--line); border-radius: 14px;
+  font-size: 15px; line-height: 1.75; color: var(--text);
+}
+pre .c { color: #7E766F; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+
+.cta { text-align: center; }
+.cta h2 { font-size: clamp(32px, 4vw, 46px); }
+.cta p { color: var(--muted); font-size: 20px; max-width: 46ch; margin: 16px auto 0; }
+
+footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--muted); font-size: 15px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; }
+footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Tvio, home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>
+      Tvio
+    </a>
+    <nav aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#speed">Speed</a>
+      <a href="#devices">Devices</a>
+      <a href="#open-source">Open source</a>
+    </nav>
+    <a class="button quiet small" href="https://github.com/Mansour-J/tvio">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+      GitHub
+    </a>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <p class="eyebrow">For Android TV and Google TV</p>
+      <h1>A home screen that stays out of the way.</h1>
+      <p class="lede">Tvio opens quickly, moves smoothly on cheap boxes, and does nothing at all while you're not using it. Free and open source, with no accounts, adverts or recommendations.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/Mansour-J/tvio">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          Get it on GitHub
+        </a>
+        <a class="button quiet" href="#devices">Will it run on my TV?</a>
+      </div>
+      <p class="status"><span class="dot" aria-hidden="true"></span><b>Early preview, 0.1</b> Tested on Google's TV emulators. Reports from real TVs wanted.</p>
+
+      <div class="screen">
+        <img src="/img/home-1600.webp" srcset="/img/home-960.webp 960w, /img/home-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 48px), 1080px" width="1600" height="900" alt="Tvio's home screen: a clock and date, a Continue watching row with three part-watched programmes, a row of HDMI inputs, and a row of colourful app cards." fetchpriority="high">
+      </div>
+      <p class="caption">Drawn by Tvio itself. The apps and artwork are made up.</p>
+    </div>
+  </div>
+
+  <section id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="features-title">Your apps, in the order you want.</h2>
+        <p>Everything is a press or two away on the remote, and everything stays on your TV.</p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></div>
+          <h3>Rows you arrange</h3>
+          <p>Favourites, Continue watching, Inputs and Apps, plus rows of your own. Each is one line or a grid, sorted by name, by use, or by hand.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg></div>
+          <h3>Continue watching</h3>
+          <p>Pick up where you left off, in apps that share what you're part way through with Android.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div>
+          <h3>Hold OK for options</h3>
+          <p>Favourite, move, hide, add to a row, lock with a PIN, or give an app a number or colour button on the remote.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></div>
+          <h3>Make it yours</h3>
+          <p>Card size, corners, colours, a backdrop or a picture of your own, app names, screen margin and calmer motion.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></div>
+          <h3>The Home button</h3>
+          <p>Tvio can be your home app, or catch the Home button on TVs that keep their own home screen, as most Google TV devices do.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v6"/><path d="M5.6 6.6a8 8 0 1 0 12.8 0"/></svg></div>
+          <h3>Open at start-up</h3>
+          <p>Have your usual app open once each time the TV turns on. Press Home to come back.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></div>
+          <h3>Backup</h3>
+          <p>Save your rows and settings to a file you can read, and bring them back later or on another TV.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M8 20h8"/><path d="M4 9h16M9 5v11"/></svg></div>
+          <h3>Screen tests</h3>
+          <p>Patterns for setting up the size, sharpness and colours of a TV or projector.</p>
+        </div>
+        <div class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l4-6v12l-4-6"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/></svg></div>
+          <h3>Screen readers and any language</h3>
+          <p>Tvio tells TalkBack where the focus is, and shows app names in any script, from Arabic to Japanese.</p>
+        </div>
+      </div>
+
+      <div class="gallery">
+        <figure>
+          <img src="/img/options-960.webp" srcset="/img/options-960.webp 960w, /img/options-1600.webp 1600w" sizes="(max-width: 760px) calc(100vw - 48px), 570px" width="960" height="540" loading="lazy" alt="A grid of apps with a side panel open for the app Orbital, offering Open, Add to Favourites, Move, Add to a row, Hide, Lock with PIN, Remote button, App info and Uninstall.">
+          <figcaption>Hold OK on any app for its options.</figcaption>
+        </figure>
+        <figure>
+          <img src="/img/appearance-960.webp" srcset="/img/appearance-960.webp 960w, /img/appearance-1600.webp 1600w" sizes="(max-width: 760px) calc(100vw - 48px), 570px" width="960" height="540" loading="lazy" alt="The Appearance settings: card size, corners, app names, background, colour, focus colour, screen margin and motion.">
+          <figcaption>Appearance settings, changed with left and right.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="speed" aria-labelledby="speed-title">
+    <div class="wrap split">
+      <div>
+        <div class="head">
+          <h2 id="speed-title">Built for the TV you already have.</h2>
+          <p>A home screen gets opened more than any other app, often on the cheapest hardware in the house. Tvio is built for that.</p>
+        </div>
+        <ul class="points">
+          <li>
+            <h3>It draws everything itself</h3>
+            <p>A small Rust core draws every frame through OpenGL ES 2.0: one path, on every TV chip, old or new.</p>
+          </li>
+          <li>
+            <h3>One texture read per pixel</h3>
+            <p>Artwork is resized once, with its rounded corners baked in, so even the weakest graphics chips have room to spare.</p>
+          </li>
+          <li>
+            <h3>Nothing moves, nothing runs</h3>
+            <p>When the screen is still, Tvio draws nothing and runs no timers. It wakes only when you press a button or something changes.</p>
+          </li>
+          <li>
+            <h3>The first picture comes first</h3>
+            <p>Tvio lays out its first picture from what it saved last time, before Android has been asked anything.</p>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <div class="stats">
+          <div class="stat"><b>0</b><span>frames drawn while left alone</span></div>
+          <div class="stat"><b>&lt;4&nbsp;ms</b><span>of processor time per frame, at most</span></div>
+          <div class="stat"><b>4.5&nbsp;MB</b><span>for all four kinds of processor</span></div>
+          <div class="stat"><b>23/23</b><span>reference pictures right on Android 6, 9, 14 and 16</span></div>
+        </div>
+        <p class="note">Measured on Google's TV emulators in December 2026. Emulators say nothing about a real TV's speed, so <a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">reports from real devices</a> come next. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">How it's measured</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="devices" aria-labelledby="devices-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="devices-title">Will it run on my TV?</h2>
+        <p>Tvio is made for Android TV and Google TV, from Android 5.0 on. The <a href="https://github.com/Mansour-J/tvio/blob/main/docs/DEVICES.md">device matrix</a> says what has been checked where.</p>
+      </div>
+      <div class="devices">
+        <div class="card">
+          <h3><span class="badge ok" aria-hidden="true"></span>Verified on emulator</h3>
+          <ul>
+            <li>Android TV, Android 6.0</li>
+            <li>Android TV, Android 9</li>
+            <li>Google TV, Android 14</li>
+            <li>Google TV, Android 16, with 16&nbsp;KB memory pages</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="badge maybe" aria-hidden="true"></span>Expected, not yet tested</h3>
+          <ul>
+            <li>Google TV Streamer</li>
+            <li>Chromecast with Google TV, 4K and HD</li>
+            <li>NVIDIA Shield TV</li>
+            <li>onn. Google TV 4K Pro</li>
+            <li>Xiaomi TV Box S (2nd Gen)</li>
+            <li>Fire TV Stick 4K Max (2nd gen)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="badge no" aria-hidden="true"></span>Not supported</h3>
+          <ul>
+            <li>Fire TV devices with Vega OS, such as the Fire TV Stick 4K Select. Vega OS can't run Android apps.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="split" style="margin-top: 40px; align-items: center;">
+        <p style="color: var(--muted); font-size: 19px;">Have one of these, or something else? One command tests Tvio on it, measures it, and adds it to the matrix.</p>
+        <pre><code><span class="c"># with the TV connected over adb</span>
+cargo xtask tv report my-tv</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="privacy-title">It stays on your TV.</h2>
+        <p>Tvio only goes online to fetch posters for Continue watching. Your rows, settings and backups never leave the TV unless you take them.</p>
+      </div>
+      <div class="privacy">
+        <div class="card"><b>No accounts</b><span>Nothing to sign in to.</span></div>
+        <div class="card"><b>No adverts</b><span>None, anywhere.</span></div>
+        <div class="card"><b>No tracking</b><span>No analytics of any kind.</span></div>
+        <div class="card"><b>No picks</b><span>It shows your apps, not suggestions.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="open-source" aria-labelledby="source-title">
+    <div class="wrap split">
+      <div>
+        <div class="head" style="margin-bottom: 0;">
+          <h2 id="source-title">Open source, and easy to work on.</h2>
+          <p>Tvio is Rust, with a little Java for the parts of Android only Java can reach. There's no Gradle: one command builds, tests and measures, on your computer, an emulator or a real TV.</p>
+          <p>Licensed under MIT or Apache-2.0, your choice.</p>
+        </div>
+        <div class="links">
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/TESTING.md">Testing</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">Performance</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md">Contributing</a>
+        </div>
+      </div>
+      <pre><code><span class="c"># Tvio in a window, the keyboard as the remote</span>
+cargo xtask sim
+
+<span class="c"># a Google TV emulator, set up on first use</span>
+cargo xtask emu 34
+
+<span class="c"># build, install and open on a TV or emulator</span>
+cargo xtask tv run
+
+<span class="c"># the app, signed and ready to install</span>
+cargo xtask apk --release</code></pre>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="wrap">
+      <h2 id="cta-title">Try it, and tell us how it runs.</h2>
+      <p>There's no published release yet. Build it from the source, install it with adb, and a report from your TV helps everyone who owns the same one.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/Mansour-J/tvio">View the source</a>
+        <a class="button quiet" href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Tvio contributors. <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-APACHE">Apache-2.0</a>.</p>
+    <p>An independent project. Android TV and Google TV are trademarks of Google LLC. Typeface: Atkinson Hyperlegible Next (<a href="/fonts/OFL.txt">SIL OFL</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

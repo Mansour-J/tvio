@@ -107,6 +107,7 @@ impl Launcher {
     /// Builds the picture for this instant.
     pub fn frame(&mut self, now: Time) -> &Frame {
         self.frames += 1;
+        self.drawn_at = now;
         self.tick(now);
         // If the atlas fills up part way through it is emptied, which strands whatever was
         // already painted. Painting again from a clean start always fits.

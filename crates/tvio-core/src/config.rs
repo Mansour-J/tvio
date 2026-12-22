@@ -1,6 +1,6 @@
 //! User settings, saved as readable JSON so a backup can be inspected, edited and shared.
 
-use crate::color::Rgb;
+use crate::color::{Pen, Rgb};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -125,6 +125,8 @@ choice!(
         Forest = "palette.forest",
         Plum = "palette.plum",
         Graphite = "palette.graphite",
+        /// The one light set: dark text on warm off-white, for bright rooms.
+        Linen = "palette.linen",
     }
 );
 choice!(
@@ -134,8 +136,9 @@ choice!(
 );
 
 impl Palette {
-    /// The wall, panels, and cards without artwork. All near-black, so lit areas read as
-    /// light rather than paint.
+    /// The wall, panels, and cards without artwork. The dark sets are all near-black, so lit
+    /// areas read as light rather than paint. Linen is off-white rather than white, which
+    /// would glare in a dim room, with panels lighter than the wall and empty cards darker.
     pub fn colors(self) -> [Rgb; 3] {
         match self {
             Palette::Ember => [Rgb(15, 14, 14), Rgb(28, 27, 28), Rgb(44, 42, 43)],
@@ -143,6 +146,15 @@ impl Palette {
             Palette::Forest => [Rgb(9, 15, 12), Rgb(20, 30, 25), Rgb(35, 48, 41)],
             Palette::Plum => [Rgb(15, 10, 19), Rgb(30, 22, 37), Rgb(49, 37, 58)],
             Palette::Graphite => [Rgb(17, 17, 18), Rgb(32, 32, 34), Rgb(50, 50, 53)],
+            Palette::Linen => [Rgb(234, 230, 222), Rgb(248, 246, 241), Rgb(216, 210, 199)],
+        }
+    }
+
+    /// Text and icons on the wall, panels and empty cards.
+    pub fn pen(self) -> Pen {
+        match self {
+            Palette::Linen => Pen { ink: Rgb(30, 27, 24), paper: true },
+            _ => Pen::NIGHT,
         }
     }
 }
@@ -156,6 +168,8 @@ pub const ACCENTS: &[(&str, Rgb)] = &[
     ("accent.sky", Rgb(122, 190, 255)),
     ("accent.mint", Rgb(118, 219, 170)),
     ("accent.paper", Rgb(236, 232, 222)),
+    // Deep enough to stand out on a light wall, and to carry white text.
+    ("accent.indigo", Rgb(46, 84, 178)),
 ];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -273,6 +287,17 @@ pub const THEMES: &[Theme] = &[
         cards: CardSize::Large,
         corners: Corners::Round,
         labels: Labels::Always,
+        ring: RingColor::Accent,
+        spotlight: Spotlight::Off,
+    },
+    Theme {
+        key: "theme.linen",
+        palette: Palette::Linen,
+        accent: "accent.indigo",
+        wall: Wall::Light,
+        cards: CardSize::Medium,
+        corners: Corners::Soft,
+        labels: Labels::Focused,
         ring: RingColor::Accent,
         spotlight: Spotlight::Off,
     },

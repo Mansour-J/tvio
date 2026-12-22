@@ -1,0 +1,31 @@
+# Linen, the light theme: dark text on warm off-white. Text on pictures stays white on a
+# dark scrim, and the accent is deep enough to stand out from the wall.
+press settings
+choose "Appearance"
+press left
+expect item "Theme" "Linen"
+expect item "Colours" "Linen"
+expect item "Colour" "Indigo"
+snap settings
+press back x2
+expect screen home
+snap home
+
+# The spotlight puts the most text straight on the wall.
+press settings
+choose "Appearance"
+press down x2
+press right
+expect item "Spotlight" "On"
+press back x2
+press down
+snap spotlight
+
+# On a picture the wall is scrimmed dark, so its text goes back to white.
+press settings
+choose "Appearance"
+press down x6
+press right
+expect item "Background" "Picture"
+press back x2
+snap picture

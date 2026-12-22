@@ -262,8 +262,8 @@ pre .k { color: var(--lamp); }
 .mix { display: grid; gap: 40px; }
 .mix h3 { font-size: 22px; margin-bottom: 6px; }
 .mix .why { color: var(--muted); font-size: 17px; margin-bottom: 18px; max-width: 64ch; }
-.palettes { display: grid; gap: 12px; grid-template-columns: repeat(5, 1fr); }
-.accents { display: grid; gap: 12px; grid-template-columns: repeat(7, 1fr); }
+.palettes { display: grid; gap: 12px; grid-template-columns: repeat(6, 1fr); }
+.accents { display: grid; gap: 12px; grid-template-columns: repeat(8, 1fr); }
 @media (max-width: 900px) { .palettes { grid-template-columns: repeat(3, 1fr); } .accents { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 520px) { .palettes, .accents { grid-template-columns: repeat(2, 1fr); } }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 15px; }

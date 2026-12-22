@@ -1,7 +1,7 @@
 //! Sizes for the current screen. Designed on a 1920 x 1080 canvas and scaled to whatever
 //! the device renders its interface at: 720p boxes, 4K panels and 16:10 projectors alike.
 
-use crate::color::Rgb;
+use crate::color::{Pen, Rgb};
 use crate::config::{CardSize, Corners, Edge, Look, Shape};
 use crate::geom::Rect;
 use crate::text::{Style, Weight};
@@ -43,7 +43,18 @@ pub struct Metrics {
     pub base: Rgb,
     pub sheet: Rgb,
     pub blank: Rgb,
+    /// Text and icons on the wall, panels and empty cards, from the palette. On a picture
+    /// the wall is scrimmed dark whatever the palette, so text there uses [`Pen::NIGHT`].
+    pub pen: Pen,
+    /// Text and icons on an accent-coloured background.
+    pub on_accent: Rgb,
+    /// Scrims: behind panels, and under marks on artwork. Dark on every palette, because
+    /// what they sit on is pictures, and the marks on them are white.
+    pub shade: Rgb,
 }
+
+/// Text on an accent, when the accent is light, as all the built-in dark-theme ones are.
+const ON_LIGHT_ACCENT: Rgb = Rgb(24, 20, 14);
 
 impl Metrics {
     pub fn new(width: u32, height: u32, look: &Look) -> Self {
@@ -101,6 +112,9 @@ impl Metrics {
             base,
             sheet,
             blank,
+            pen: look.palette.pen(),
+            on_accent: ON_LIGHT_ACCENT.or_on(Rgb::WHITE, look.accent),
+            shade: Rgb::BLACK,
         }
     }
 
@@ -290,5 +304,76 @@ mod tests {
         let m = Metrics::new(1920, 1080, &Look::default());
         assert_eq!((m.card_w, m.card_h), (268.0, 151.0));
         assert_eq!((m.art_w, m.art_h), (295, 166));
+    }
+
+    /// Text at this opacity on a ground, as blending draws it.
+    fn over(ink: Rgb, alpha: f32, ground: Rgb) -> Rgb {
+        ground.mix(ink, alpha)
+    }
+
+    #[test]
+    fn text_reads_on_every_palette() {
+        use crate::config::Palette;
+        for &palette in Palette::ALL {
+            let [base, sheet, blank] = palette.colors();
+            let pen = palette.pen();
+            // Where the light falls, a light wall is darker.
+            let lit = if pen.paper { base.mix(Rgb::BLACK, crate::draw::STAIN) } else { base };
+            // The quietest text each ground carries: dates and hints on the wall, values in a
+            // panel, names on empty cards.
+            for (ground, quietest) in [(base, 0.55), (lit, 0.55), (sheet, 0.55), (blank, 0.8)] {
+                let c = over(pen.ink, pen.em(quietest), ground).contrast(ground);
+                assert!(c >= 4.5, "{palette:?}: {quietest} on {ground:?} is only {c:.2}:1");
+            }
+        }
+    }
+
+    #[test]
+    fn rings_stand_out_from_a_light_wall() {
+        use crate::config::Palette;
+        let pen = Palette::Linen.pen();
+        let [base, ..] = Palette::Linen.colors();
+        let lit = base.mix(Rgb::BLACK, crate::draw::STAIN);
+        let steps = [0u8, 64, 128, 192, 255];
+        for r in steps {
+            for g in steps {
+                for b in steps {
+                    let ring = pen.strong(Rgb(r, g, b));
+                    for ground in [base, lit] {
+                        let c = ring.contrast(ground);
+                        assert!(c >= 3.0, "{:?} becomes {ring:?}, {c:.2}:1 on {ground:?}", Rgb(r, g, b));
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn text_on_every_accent_reads_and_dark_themes_keep_theirs() {
+        use crate::config::ACCENTS;
+        for &(key, accent) in ACCENTS {
+            let m = Metrics::new(1920, 1080, &Look { accent, ..Look::default() });
+            // Values on the focused line of a panel are the quietest text on an accent.
+            let c = over(m.on_accent, 0.8, accent).contrast(accent);
+            assert!(c >= 4.5, "{key}: {c:.2}:1");
+            // What the dark themes were made with stays as it was.
+            if key != "accent.indigo" {
+                assert_eq!(m.on_accent, ON_LIGHT_ACCENT, "{key}");
+                assert_eq!(Pen::NIGHT.mark(accent), accent, "{key}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_light_theme_accent_reads_on_its_wall() {
+        use crate::config::{Palette, THEMES};
+        let linen = THEMES.iter().find(|t| t.key == "theme.linen").unwrap().applied(&Look::default());
+        let m = Metrics::new(1920, 1080, &linen);
+        assert_eq!(linen.palette, Palette::Linen);
+        for ground in [m.base, m.sheet] {
+            // The offline warning is accent-coloured text on the wall.
+            let c = m.pen.mark(linen.accent).contrast(ground);
+            assert!(c >= 4.5, "{c:.2}:1 on {ground:?}");
+        }
     }
 }

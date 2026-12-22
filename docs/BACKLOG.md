@@ -11,10 +11,6 @@ as #12.
 
 ## Now
 
-- **Plugins** — Other apps can offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on. `plugins` `large`
-- **Spotlight** — A large carousel for rows of titles, with a fanned stack, the title's details and a glow taken from its artwork. Off unless the user turns it on; still nothing moves while idle. `core` `large`
-- **Themes** — Named themes that set colours, accent, backdrop, corners and card size in one go, each still adjustable afterwards. `core` `medium`
-- **A sample plugin** — A small plugin app in `plugins/sample`, built by `cargo xtask`, to copy from and to test with. `plugins` `medium`
 - **A new product page** — The product preview and the benchmark in the first screen, and a page of themes. `site` `medium`
 
 ## Next
@@ -37,6 +33,10 @@ as #12.
 
 ## Done
 
+- **Plugins** — Other apps offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on. See [PLUGINS.md](PLUGINS.md). `plugins` `large` #9
+- **Spotlight** — A row of titles as one large card with the next ones fanned out behind it, the details beside it, and the room lit in its colour. Off unless the user turns it on; nothing moves while idle. `core` `large` #9
+- **Themes** — Six named themes that set colours, accent, backdrop, corners and card size in one go, each still adjustable afterwards. `core` `medium` #9
+- **A sample plugin** — A small plugin app in `plugins/sample`, built by `cargo xtask plugin` and by CI, to copy from and to test with. `plugins` `medium` #9
 - **CI pipeline** — Checks, tests on Windows and macOS, the release APK, picture tests and measurements on an Android 16 TV emulator, a release workflow and Dependabot. `ci` #1
 - **Launcher benchmark** — Tvio against Projectivy, FLauncher and TV Launcher on the same emulator, rerun weekly in CI. `bench` #1 #5
 - **Art that finished fading in** — On a slow frame the last step of a fade could be skipped, leaving artwork part shown. `core` `small` #5

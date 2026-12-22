@@ -192,6 +192,7 @@ impl Sim {
         if args.apps != Some(0) {
             launcher.set_programs(0.0, demo::programs());
             launcher.set_inputs(0.0, demo::inputs());
+            launcher.set_plugins(demo::plugins());
         }
         let (jobs, arts) = artist(args.slow, wake);
         Self {
@@ -221,10 +222,19 @@ impl Sim {
         }
         for e in self.launcher.take_effects() {
             match e {
-                Effect::NeedArt { tile, source, .. } => {
+                Effect::NeedArt { tile, source, big, .. } => {
                     let (Source::App(source) | Source::Poster(source)) = source;
                     let metrics = *self.launcher.metrics();
+                    let metrics = if big { metrics.for_spotlight() } else { metrics };
                     let _ = self.jobs.send(Job { tile, source, metrics });
+                }
+                // The made-up plugin, standing in for an installed one.
+                Effect::Plugins(on) => {
+                    let ours = |r: &tvio_core::model::PluginRow| {
+                        on.iter().any(|p| r.source.starts_with(&format!("{p}/")))
+                    };
+                    let rows = demo::plugin_rows().into_iter().filter(ours).collect();
+                    self.launcher.set_plugin_rows(now, rows);
                 }
                 Effect::NeedText { text, .. } => println!("no glyphs for {text:?}: a TV would draw it"),
                 Effect::NeedWallpaper { w, h } => {

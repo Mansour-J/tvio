@@ -84,28 +84,8 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 </fieldset>
 <main class="board">
   <section class="column now" aria-labelledby="col-now">
-    <h2 id="col-now">Now <span class="count">5</span></h2>
+    <h2 id="col-now">Now <span class="count">1</span></h2>
     <ul>
-      <li class="item" data-area="plugins">
-        <h3>Plugins</h3>
-        <p>Other apps can offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on.</p>
-        <p class="tags"><span class="tag area">plugins</span><span class="tag size large">large</span></p>
-      </li>
-      <li class="item" data-area="core">
-        <h3>Spotlight</h3>
-        <p>A large carousel for rows of titles, with a fanned stack, the title's details and a glow taken from its artwork. Off unless the user turns it on; still nothing moves while idle.</p>
-        <p class="tags"><span class="tag area">core</span><span class="tag size large">large</span></p>
-      </li>
-      <li class="item" data-area="core">
-        <h3>Themes</h3>
-        <p>Named themes that set colours, accent, backdrop, corners and card size in one go, each still adjustable afterwards.</p>
-        <p class="tags"><span class="tag area">core</span><span class="tag size medium">medium</span></p>
-      </li>
-      <li class="item" data-area="plugins">
-        <h3>A sample plugin</h3>
-        <p>A small plugin app in <code>plugins/sample</code>, built by <code>cargo xtask</code>, to copy from and to test with.</p>
-        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
-      </li>
       <li class="item" data-area="site">
         <h3>A new product page</h3>
         <p>The product preview and the benchmark in the first screen, and a page of themes.</p>
@@ -184,8 +164,28 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     </ul>
   </section>
   <section class="column done" aria-labelledby="col-done">
-    <h2 id="col-done">Done <span class="count">3</span></h2>
+    <h2 id="col-done">Done <span class="count">7</span></h2>
     <ul>
+      <li class="item" data-area="plugins">
+        <h3>Plugins</h3>
+        <p>Other apps offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on. See <a href="PLUGINS.md">PLUGINS.md</a>.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size large">large</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/9">#9</a></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Spotlight</h3>
+        <p>A row of titles as one large card with the next ones fanned out behind it, the details beside it, and the room lit in its colour. Off unless the user turns it on; nothing moves while idle.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size large">large</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/9">#9</a></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Themes</h3>
+        <p>Six named themes that set colours, accent, backdrop, corners and card size in one go, each still adjustable afterwards.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size medium">medium</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/9">#9</a></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>A sample plugin</h3>
+        <p>A small plugin app in <code>plugins/sample</code>, built by <code>cargo xtask plugin</code> and by CI, to copy from and to test with.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/9">#9</a></p>
+      </li>
       <li class="item" data-area="ci">
         <h3>CI pipeline</h3>
         <p>Checks, tests on Windows and macOS, the release APK, picture tests and measurements on an Android 16 TV emulator, a release workflow and Dependabot.</p>

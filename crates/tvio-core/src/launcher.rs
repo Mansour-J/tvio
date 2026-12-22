@@ -12,7 +12,7 @@ use crate::config::{Config, Look, Motion, Pin, RowConfig, RowKind, Shape, Sort, 
 use crate::frame::{Backdrop, Frame, TexId, Upload};
 use crate::geom::Rect;
 use crate::metrics::Metrics;
-use crate::model::{App, AppKind, Input, Program, Tile, What, hash};
+use crate::model::{App, AppKind, Input, Plugin, PluginRow, Program, Tile, What, hash};
 use crate::paint::{HostText, Painter};
 use crate::panel::{Page, Panel};
 use crate::strings::Strings;
@@ -131,11 +131,16 @@ pub enum Effect {
         key: String,
     },
     Open(System),
+    /// Art for a card. `big` asks for it at the spotlight's size: make it with
+    /// [`Metrics::for_spotlight`].
     NeedArt {
         tile: u64,
         stamp: u64,
         source: Source,
+        big: bool,
     },
+    /// The plugins the user has switched on, by package: ask these for rows, and only these.
+    Plugins(Vec<String>),
     /// Text in a script the bundled font does not cover.
     NeedText {
         id: u64,
@@ -204,12 +209,14 @@ pub struct Row {
     pub cfg: usize,
     pub uid: u64,
     pub kind: RowKind,
+    pub shape: Shape,
     pub title: String,
     pub tiles: Vec<Tile>,
     /// Cards on each line. A strip has all of its cards on one line, so everything below
-    /// treats strips and grids alike.
+    /// treats strips and grids alike. So does a spotlight, which is a strip drawn another way.
     pub across: usize,
     pub focus: usize,
+    /// Sideways, in pixels; in a spotlight, in cards.
     pub scroll: Spring,
 }
 
@@ -231,9 +238,33 @@ impl Row {
 
     /// Where the row should scroll to for its focused card.
     fn aim(&self, m: &Metrics) -> f32 {
+        if self.shape == Shape::Spotlight {
+            return self.focus as f32;
+        }
         let (line, column) = self.cell(self.focus);
         m.scroll_x(self.scroll.target(), column, self.line(line).len())
     }
+
+    pub fn height(&self, m: &Metrics) -> f32 {
+        m.row_height(self.shape, self.lines())
+    }
+
+    pub fn line_height(&self, m: &Metrics) -> f32 {
+        m.line_height(self.shape)
+    }
+
+    /// The key its art is kept under: a spotlight's is bigger, and kept apart.
+    pub fn art_key(&self, tile: &Tile) -> u64 {
+        match self.shape {
+            Shape::Spotlight => spot_key(tile.id),
+            _ => tile.id,
+        }
+    }
+}
+
+/// Where the spotlight's big art for a card is kept.
+pub(crate) fn spot_key(tile: u64) -> u64 {
+    tile.rotate_left(29) ^ 0x5b07_11e1_5b07_11e1
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -327,6 +358,10 @@ pub struct Launcher {
     pub(crate) apps: Vec<App>,
     inputs: Vec<Input>,
     programs: Vec<Program>,
+    /// Installed plugins, switched on or not.
+    pub(crate) plugins: Vec<Plugin>,
+    /// Rows from the plugins that are switched on.
+    plugin_rows: Vec<PluginRow>,
 
     pub(crate) rows: Vec<Row>,
     pub(crate) at: At,
@@ -352,6 +387,8 @@ pub struct Launcher {
     /// Requested and not yet answered, or known to have no art.
     pub(crate) asked: HashSet<u64>,
     pub(crate) texts: HashMap<u64, Option<HostText>>,
+    /// Text already broken into lines, by text, style and width, so a frame allocates nothing.
+    pub(crate) wraps: HashMap<u64, Vec<String>>,
     pub(crate) wall: Option<TexId>,
     next_tex: TexId,
     uploads: Vec<Upload>,
@@ -388,6 +425,8 @@ impl Launcher {
             apps: Vec::new(),
             inputs: Vec::new(),
             programs: Vec::new(),
+            plugins: Vec::new(),
+            plugin_rows: Vec::new(),
             rows: Vec::new(),
             at: At::Row(0),
             heading: None,
@@ -410,6 +449,7 @@ impl Launcher {
             art: HashMap::new(),
             asked: HashSet::new(),
             texts: HashMap::new(),
+            wraps: HashMap::new(),
             wall: None,
             next_tex: 1,
             uploads: Vec::new(),
@@ -431,6 +471,9 @@ impl Launcher {
             cfg,
         };
         l.want_wallpaper();
+        if !l.cfg.plugins.is_empty() {
+            l.emit(Effect::Plugins(l.cfg.plugins.iter().cloned().collect()));
+        }
         l
     }
 
@@ -492,6 +535,44 @@ impl Launcher {
         }
     }
 
+    /// The plugins installed on the device, whether switched on or not.
+    pub fn set_plugins(&mut self, plugins: Vec<Plugin>) {
+        if self.plugins != plugins {
+            self.plugins = plugins;
+            self.refresh_panel();
+        }
+    }
+
+    /// What the switched-on plugins offer. A new row goes under Continue watching; after
+    /// that it is the user's to move or hide like any other.
+    pub fn set_plugin_rows(&mut self, now: Time, rows: Vec<PluginRow>) {
+        let rows: Vec<PluginRow> = rows
+            .into_iter()
+            .filter(|r| r.source.split('/').next().is_some_and(|p| self.cfg.plugins.contains(p)))
+            .collect();
+        if self.plugin_rows == rows {
+            return;
+        }
+        let mut at = self.cfg.rows.iter().position(|r| r.kind == RowKind::Continue).map_or(0, |i| i + 1);
+        let mut added = false;
+        for r in &rows {
+            match self.cfg.rows.iter().position(|c| c.kind == RowKind::Plugin && c.source == r.source) {
+                Some(i) => at = i + 1,
+                None => {
+                    self.cfg.rows.insert(at, RowConfig::plugin(&r.source, &r.title));
+                    at += 1;
+                    added = true;
+                }
+            }
+        }
+        self.plugin_rows = rows;
+        if added {
+            self.changed();
+        }
+        self.rebuild(now);
+        self.refresh_panel();
+    }
+
     pub fn set_clock(&mut self, clock: &str, date: &str) {
         if self.clock != clock || self.date != date {
             self.clock = clock.into();
@@ -527,7 +608,8 @@ impl Launcher {
         // on its way.
         let rim = 2 * crate::art::RIM;
         let m = &self.m;
-        if (art.w, art.h, art.radius) != (m.art_w + rim, m.art_h + rim, m.art_radius) {
+        let fits = |w: u32, h: u32, r: f32| (art.w, art.h, art.radius) == (w + rim, h + rim, r);
+        if !fits(m.art_w, m.art_h, m.art_radius) && !fits(m.spot_art_w, m.spot_art_h, m.spot_art_radius) {
             return;
         }
         self.forget_art(tile);
@@ -535,7 +617,7 @@ impl Launcher {
         let tex = self.create_texture(art.w, art.h, art.rgba);
         self.art.insert(tile, Texture { tex, tint: art.tint, born: now, seen: self.frames });
         self.dirty = true;
-        if self.tile().is_some_and(|t| t.id == tile) {
+        if self.focused_art_key() == Some(tile) {
             self.aim_light(now, false);
         }
     }
@@ -660,7 +742,11 @@ impl Launcher {
 
     /// Replaces every setting at once: a restore, or a live edit from a developer's machine.
     pub fn set_config(&mut self, now: Time, cfg: Config) {
+        if cfg.plugins != self.cfg.plugins {
+            self.emit(Effect::Plugins(cfg.plugins.iter().cloned().collect()));
+        }
         self.cfg = cfg;
+        self.drop_plugin_rows();
         self.unsaved = true;
         self.want_wallpaper();
         self.restyle(now);
@@ -725,6 +811,12 @@ impl Launcher {
         if std::mem::take(&mut self.unsaved) {
             self.effects.push(Effect::Save(self.cfg.save()));
         }
+    }
+
+    /// Forgets rows from plugins that are no longer switched on.
+    pub(crate) fn drop_plugin_rows(&mut self) {
+        let on = &self.cfg.plugins;
+        self.plugin_rows.retain(|r| r.source.split('/').next().is_some_and(|p| on.contains(p)));
     }
 
     /// Marks settings as changed; they are saved once the current button is dealt with.
@@ -801,7 +893,10 @@ impl Launcher {
             // A small bounce says "that is the end". Only for a fresh press: holding the
             // button down should come to rest.
             if let (At::Row(r), false, Motion::Full) = (self.at, repeat, self.cfg.look.motion) {
-                let push = by as f32 * self.m.px(420.0);
+                let push = match self.rows[r].shape {
+                    Shape::Spotlight => by as f32 * 1.6,
+                    _ => by as f32 * self.m.px(420.0),
+                };
                 self.rows[r].scroll.kick(now, push);
                 self.dirty = true;
             }
@@ -973,6 +1068,13 @@ impl Launcher {
         row.tiles.get(row.focus)
     }
 
+    /// Where the focused card's art is kept.
+    fn focused_art_key(&self) -> Option<u64> {
+        let At::Row(r) = self.at else { return None };
+        let row = self.rows.get(r)?;
+        row.tiles.get(row.focus).map(|t| row.art_key(t))
+    }
+
     /// Identifies a card on screen. The same app can appear in more than one row.
     pub(crate) fn place(row: u64, tile: u64) -> u64 {
         row.rotate_left(17) ^ tile
@@ -991,7 +1093,7 @@ impl Launcher {
 
     /// How far down the page a row starts, before scrolling.
     fn row_top(&self, r: usize) -> f32 {
-        self.rows.iter().take(r).map(|row| self.m.row_h(row.lines())).sum()
+        self.rows.iter().take(r).map(|row| row.height(&self.m)).sum()
     }
 
     /// Where the focused card will be once everything has come to rest.
@@ -1000,8 +1102,12 @@ impl Launcher {
         let At::Row(r) = self.at else { return None };
         let row = self.rows.get(r)?;
         let (line, column) = row.cell(row.focus);
+        let y = m.rows_top + self.row_top(r) + line as f32 * row.line_height(m) - self.scroll_y.target()
+            + m.title_h;
+        if row.shape == Shape::Spotlight {
+            return Some(crate::draw::spot_front(m, y));
+        }
         let x = m.margin_x + column as f32 * m.step() - row.scroll.target();
-        let y = m.rows_top + self.row_top(r) + line as f32 * m.line_h - self.scroll_y.target() + m.title_h;
         Some(Rect::new(x, y, m.card_w, m.card_h))
     }
 
@@ -1015,8 +1121,9 @@ impl Launcher {
             if self.at == At::Row(r) {
                 focused = tops.len() + row.cell(row.focus).0;
             }
-            tops.extend((0..row.lines()).map(|l| top + l as f32 * self.m.line_h));
-            top += self.m.row_h(row.lines());
+            let (line, card) = (row.line_height(&self.m), self.m.card_height(row.shape));
+            tops.extend((0..row.lines()).map(|l| (top + l as f32 * line, card)));
+            top += row.height(&self.m);
         }
         Self::glide(motion, &mut self.scroll_y, now, self.m.scroll_y(&tops, focused));
         let place = match self.at {
@@ -1048,8 +1155,8 @@ impl Launcher {
             _ => return,
         };
         let tint = self
-            .tile()
-            .and_then(|t| self.art.get(&t.id))
+            .focused_art_key()
+            .and_then(|k| self.art.get(&k))
             .map_or(self.cfg.look.accent, |t| t.tint)
             .at_most(0.6);
         let motion = if snap { Motion::Reduced } else { self.cfg.look.motion };
@@ -1084,7 +1191,23 @@ impl Launcher {
     // ----- Rows -------------------------------------------------------------------------
 
     pub(crate) fn row_uid(rc: &RowConfig) -> u64 {
-        hash(&["row", &format!("{:?}", rc.kind), &rc.title])
+        match rc.kind {
+            // A plugin may rename its row; it stays the same row.
+            RowKind::Plugin => hash(&["row", "plugin", &rc.source]),
+            _ => hash(&["row", &format!("{:?}", rc.kind), &rc.title]),
+        }
+    }
+
+    /// The layout a row has now: its own if the user chose one, otherwise its kind's, with a
+    /// spotlight only where the user has let rows have one, and, for a plugin's row, only if
+    /// the plugin asked for it.
+    pub(crate) fn shape_of(&self, rc: &RowConfig) -> Shape {
+        let allowed = self.cfg.look.spotlight == crate::config::Spotlight::On
+            && match rc.kind {
+                RowKind::Plugin => self.plugin_rows.iter().any(|r| r.source == rc.source && r.spotlight),
+                _ => true,
+            };
+        rc.shape(allowed)
     }
 
     pub(crate) fn row_title(&self, rc: &RowConfig) -> String {
@@ -1095,6 +1218,10 @@ impl Launcher {
             RowKind::Phone => self.s.get("row.phone").into(),
             RowKind::Inputs => self.s.get("row.inputs").into(),
             RowKind::Custom => rc.title.clone(),
+            RowKind::Plugin => {
+                let live = self.plugin_rows.iter().find(|r| r.source == rc.source).map(|r| r.title.as_str());
+                live.filter(|t| !t.is_empty()).unwrap_or(&rc.title).to_string()
+            }
         }
     }
 
@@ -1126,6 +1253,12 @@ impl Launcher {
             RowKind::Phone => self.sorted(AppKind::Phone),
             RowKind::Continue => self.programs.iter().map(Tile::program).collect(),
             RowKind::Inputs => self.inputs.iter().map(Tile::input).collect(),
+            RowKind::Plugin => self
+                .plugin_rows
+                .iter()
+                .find(|r| r.source == rc.source)
+                .map(|r| r.items.iter().map(Tile::program).collect())
+                .unwrap_or_default(),
         }
     }
 
@@ -1149,13 +1282,19 @@ impl Launcher {
                 let id = o.tiles[o.focus].id;
                 tiles.iter().position(|t| t.id == id).unwrap_or(o.focus.min(tiles.len() - 1))
             });
-            let across = match rc.shape() {
-                Shape::Strip => tiles.len(),
+            let shape = self.shape_of(rc);
+            let across = match shape {
+                Shape::Strip | Shape::Spotlight => tiles.len(),
                 Shape::Grid => self.m.columns,
             };
-            let scroll = Spring::new(before.map_or(0.0, |o| o.scroll.target()), 0.28, 0.3);
+            // Scrolled in pixels or in cards: a row that changed shape starts again.
+            let kept = before.filter(|o| o.shape == shape).map_or(0.0, |o| o.scroll.target());
+            let scroll = match shape {
+                Shape::Spotlight => Spring::new(kept, 0.30, 0.004),
+                _ => Spring::new(kept, 0.28, 0.3),
+            };
             let title = self.row_title(rc);
-            let mut row = Row { cfg, uid, kind: rc.kind, title, tiles, across, focus, scroll };
+            let mut row = Row { cfg, uid, kind: rc.kind, shape, title, tiles, across, focus, scroll };
             row.scroll.jump(row.aim(&self.m));
             rows.push(row);
         }

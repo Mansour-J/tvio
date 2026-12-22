@@ -3,7 +3,7 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use tvio_core::config::{CardSize, Config, Look};
+use tvio_core::config::{CardSize, Config, Look, Spotlight};
 use tvio_core::{HostInfo, Key, Next, Phase};
 use tvio_testkit::{Driver, Headless, demo};
 
@@ -69,6 +69,60 @@ fn nothing_is_drawn_when_nothing_moves() {
     d.launcher.set_clock("20:31", "Thu 4 June");
     d.settle();
     assert_eq!(d.frames, 1, "a clock change is one frame");
+}
+
+/// The sample plugin switched on, and spotlights allowed.
+fn spotlight() -> Headless {
+    let mut cfg = Config { look: Look { spotlight: Spotlight::On, ..Look::default() }, ..Config::default() };
+    cfg.plugins.insert(demo::PLUGIN.into());
+    let mut d = Headless::with(1920, 1080, cfg);
+    d.settle();
+    d
+}
+
+#[test]
+fn a_spotlight_allocates_nothing_as_it_turns() {
+    let mut d = spotlight();
+    // Around Continue watching and the plugin's row, both spotlights, and back: once to warm
+    // glyphs, art and buffers, then again counting.
+    let round = [
+        Key::Right,
+        Key::Right,
+        Key::Left,
+        Key::Left,
+        Key::Down,
+        Key::Right,
+        Key::Right,
+        Key::Left,
+        Key::Left,
+        Key::Up,
+    ];
+    for key in round {
+        d.press(key, false).unwrap();
+    }
+    for key in round {
+        d.launcher.key(d.now, key, Phase::Down);
+        d.launcher.key(d.now, key, Phase::Up);
+        for i in 0..20 {
+            d.now += 1.0 / 60.0;
+            let n = allocations(|| {
+                d.launcher.frame(d.now);
+            });
+            assert_eq!(n, 0, "frame {i} after {key:?} allocated {n} times");
+        }
+    }
+}
+
+#[test]
+fn a_spotlight_is_still_when_nothing_moves() {
+    let mut d = spotlight();
+    for key in [Key::Right, Key::Down, Key::Right, Key::Right, Key::Up, Key::Settings, Key::Back] {
+        d.press(key, false).unwrap();
+        assert_eq!(d.launcher.next_frame(d.now), Next::Idle, "after {key:?}");
+        assert!(d.frames <= 60, "{key:?} kept drawing for {} frames", d.frames);
+    }
+    d.wait(3600.0);
+    assert_eq!(d.frames, 0, "drew while idle");
 }
 
 #[test]

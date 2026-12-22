@@ -5,7 +5,7 @@ use tvio_core::art::{self, Art, Pixels};
 use tvio_core::color::Rgb;
 use tvio_core::config::{Config, RowKind, Shape};
 use tvio_core::metrics::Metrics;
-use tvio_core::model::{App, AppKind, Input, Program, hash};
+use tvio_core::model::{App, AppKind, Input, Plugin, PluginRow, Program, hash};
 use tvio_core::text::{Fonts, Style, Weight};
 use tvio_core::{HostInfo, Launcher, WatchAccess};
 
@@ -58,12 +58,30 @@ pub fn inputs() -> Vec<Input> {
 
 pub fn programs() -> Vec<Program> {
     let list = [
-        ("The Lighthouse Keepers", "S2 E4 · Matinee", 0.62, "demo.matinee"),
-        ("Slow Rivers", "42 min left · Fieldnotes", 0.35, "demo.fieldnotes"),
-        ("Harbour Nights", "S1 E1 · Lantern", 0.08, "demo.lantern"),
+        (
+            "The Lighthouse Keepers",
+            "S2 E4 · Matinee",
+            0.62,
+            "demo.matinee",
+            "Two sisters keep a light that no ship has needed for forty years, until one does.",
+        ),
+        (
+            "Slow Rivers",
+            "42 min left · Fieldnotes",
+            0.35,
+            "demo.fieldnotes",
+            "A year on the rivers of three continents, filmed from the water.",
+        ),
+        (
+            "Harbour Nights",
+            "S1 E1 · Lantern",
+            0.08,
+            "demo.lantern",
+            "A night-shift harbour pilot and the ships that come in after dark.",
+        ),
     ];
     list.iter()
-        .map(|(title, detail, done, package)| Program {
+        .map(|(title, detail, done, package, summary)| Program {
             id: format!("demo/{title}"),
             package: package.to_string(),
             title: title.to_string(),
@@ -71,8 +89,90 @@ pub fn programs() -> Vec<Program> {
             progress: Some(*done),
             poster: format!("demo:{title}"),
             intent: format!("demo-intent:{title}"),
+            summary: summary.to_string(),
         })
         .collect()
+}
+
+/// The made-up plugin's package, as `plugins/sample` is called.
+pub const PLUGIN: &str = "app.tvio.sample";
+
+pub fn plugins() -> Vec<Plugin> {
+    vec![Plugin {
+        package: PLUGIN.into(),
+        label: "Sample library".into(),
+        about: "Made-up titles, for trying plugins out".into(),
+    }]
+}
+
+/// What the made-up plugin offers: a row that would like a spotlight, and one that would not.
+pub fn plugin_rows() -> Vec<PluginRow> {
+    let titles = |list: &[(&str, &str, Option<f32>, &str)]| -> Vec<Program> {
+        list.iter()
+            .map(|&(title, detail, progress, summary)| Program {
+                id: title.to_lowercase().replace(' ', "-"),
+                package: "demo.matinee".into(),
+                title: title.into(),
+                detail: detail.into(),
+                progress,
+                poster: format!("demo:{title}"),
+                intent: format!("demo-intent:{title}"),
+                summary: summary.into(),
+            })
+            .collect()
+    };
+    let up_next = titles(&[
+        (
+            "Low Tide Radio",
+            "2024 · Drama",
+            Some(0.37),
+            "A late-night presenter takes a call from someone who swears it is still 1987.",
+        ),
+        (
+            "The Glass Orchard",
+            "S1 E3 · Mystery",
+            Some(0.71),
+            "Every spring a new tree grows in the orchard, and every spring someone in the village forgets a name.",
+        ),
+        (
+            "Copper Coast",
+            "2023 · Documentary",
+            Some(0.12),
+            "Miners, surfers and a cliff that is slowly falling into the sea.",
+        ),
+        (
+            "Night Ferry",
+            "S2 E1 · Thriller",
+            Some(0.54),
+            "Seven passengers, one crossing, and a cabin nobody booked.",
+        ),
+        (
+            "Paper Moons",
+            "2022 · Animation",
+            None,
+            "A girl who folds paper builds a moon for the town that lost its own.",
+        ),
+        (
+            "Signal Fires",
+            "2021 · Adventure",
+            None,
+            "Two hikers follow a line of lights across a mountain range.",
+        ),
+    ]);
+    let new = titles(&[
+        ("Saltmarsh", "New · Nature", None, ""),
+        ("Kettle Hill", "New · Comedy", None, ""),
+        ("The Long Shift", "New · Drama", None, ""),
+        ("Blue Hour", "New · Music", None, ""),
+        ("Small Engines", "New · Documentary", None, ""),
+    ]);
+    let row = |id: &str, title: &str, spotlight, items: Vec<Program>| PluginRow {
+        source: format!("{PLUGIN}/{id}"),
+        title: title.into(),
+        spotlight,
+        items: items.into_iter().map(|p| Program { id: format!("{PLUGIN}/{id}/{}", p.id), ..p }).collect(),
+    };
+    vec![row("up-next", "Up next", true, up_next), row("new", "New this week", false, new)]
 }
 
 /// Gives a new launcher everything a scenario expects to find.
@@ -90,6 +190,7 @@ pub fn fill(l: &mut Launcher, now: f64) {
     l.set_apps(now, apps());
     l.set_programs(now, programs());
     l.set_inputs(now, inputs());
+    l.set_plugins(plugins());
 }
 
 /// Settings with all the apps on one long line, for measuring sideways scrolling.
@@ -115,9 +216,9 @@ pub fn crowd(count: usize) -> Vec<App> {
 /// Generated art for an app key or poster address.
 pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
     if let Some(title) = source.strip_prefix("demo:") {
-        let color = color_of(title);
-        let px = scene(320, 180, color, hash(&[title]));
-        return art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius);
+        // Drawn at the size it is shown when that is larger, so a spotlight stays sharp.
+        let (w, h) = if m.art_w > 320 { (m.art_w, m.art_h) } else { (320, 180) };
+        return art::banner(pixels(w, h, &poster(title, w, h)), m.art_w, m.art_h, m.art_radius);
     }
     let known = |list: &'static [(&str, Rgb)]| {
         list.iter().find(|(n, _)| source.starts_with(&format!("demo.{}/", n.to_lowercase().replace(' ', ""))))
@@ -136,6 +237,11 @@ pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
     };
     let px = titled(fonts, &name, color);
     art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius)
+}
+
+/// A made-up programme still: a landscape in the title's own colour, four bytes a pixel.
+pub fn poster(title: &str, w: u32, h: u32) -> Vec<u8> {
+    scene(w, h, color_of(title), hash(&[title]))
 }
 
 /// A banner for a made-up app: 320 by 180 pixels, four bytes each. The benchmark installs

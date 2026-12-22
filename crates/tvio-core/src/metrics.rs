@@ -1,7 +1,8 @@
 //! Sizes for the current screen. Designed on a 1920 x 1080 canvas and scaled to whatever
 //! the device renders its interface at: 720p boxes, 4K panels and 16:10 projectors alike.
 
-use crate::config::{CardSize, Corners, Edge, Look};
+use crate::color::Rgb;
+use crate::config::{CardSize, Corners, Edge, Look, Shape};
 use crate::geom::Rect;
 use crate::text::{Style, Weight};
 
@@ -32,6 +33,16 @@ pub struct Metrics {
     pub art_w: u32,
     pub art_h: u32,
     pub art_radius: f32,
+    /// The front card of a spotlight, and its art.
+    pub spot_w: f32,
+    pub spot_h: f32,
+    pub spot_art_w: u32,
+    pub spot_art_h: u32,
+    pub spot_art_radius: f32,
+    /// The wall, panels and cards without art, from the palette.
+    pub base: Rgb,
+    pub sheet: Rgb,
+    pub blank: Rgb,
 }
 
 impl Metrics {
@@ -60,6 +71,9 @@ impl Metrics {
             Corners::Soft => 14.0,
             Corners::Round => 28.0,
         };
+        let spot_w = px(704.0);
+        let spot_h = (spot_w * 9.0 / 16.0).round();
+        let [base, sheet, blank] = look.palette.colors();
         Self {
             w,
             h,
@@ -78,6 +92,46 @@ impl Metrics {
             art_w: (card_w * POP).round() as u32,
             art_h: (card_h * POP).round() as u32,
             art_radius: (radius * k * POP).round(),
+            spot_w,
+            spot_h,
+            spot_art_w: (spot_w * POP).round() as u32,
+            spot_art_h: (spot_h * POP).round() as u32,
+            // Bigger cards, rounder corners, in proportion.
+            spot_art_radius: (radius * 1.6 * k * POP).round(),
+            base,
+            sheet,
+            blank,
+        }
+    }
+
+    /// These metrics with art made at the spotlight's size, for hosts making it.
+    pub fn for_spotlight(&self) -> Metrics {
+        Metrics { art_w: self.spot_art_w, art_h: self.spot_art_h, art_radius: self.spot_art_radius, ..*self }
+    }
+
+    /// The corner radius of a spotlight's front card, at rest.
+    pub fn spot_radius(&self) -> u16 {
+        (self.spot_art_radius / POP).round() as u16
+    }
+
+    /// Between a spotlight's title and its front card, which grows towards it.
+    pub fn spot_gap(&self) -> f32 {
+        self.px(16.0)
+    }
+
+    /// Height of a card, as laid out in a row of this shape.
+    pub fn card_height(&self, shape: Shape) -> f32 {
+        match shape {
+            Shape::Spotlight => self.spot_gap() + self.spot_h,
+            _ => self.card_h,
+        }
+    }
+
+    /// From one line of cards to the next, in a row of this shape.
+    pub fn line_height(&self, shape: Shape) -> f32 {
+        match shape {
+            Shape::Spotlight => self.spot_gap() + self.spot_h + self.px(84.0),
+            _ => self.line_h,
         }
     }
 
@@ -103,7 +157,11 @@ impl Metrics {
 
     /// Height of a row with this many lines of cards, up to the next row's title.
     pub fn row_h(&self, lines: usize) -> f32 {
-        self.title_h + lines as f32 * self.line_h
+        self.row_height(Shape::Strip, lines)
+    }
+
+    pub fn row_height(&self, shape: Shape, lines: usize) -> f32 {
+        self.title_h + lines as f32 * self.line_height(shape)
     }
 
     /// Where a row should scroll to so the focused card, and one beyond it, are in view.
@@ -118,24 +176,24 @@ impl Metrics {
     }
 
     /// Whether everything from line `first` to line `last` can be on screen in full.
-    fn fits(&self, tops: &[f32], first: usize, last: usize) -> bool {
+    fn fits(&self, lines: &[(f32, f32)], first: usize, last: usize) -> bool {
         let room = self.h - self.margin_y * 0.5 - self.rows_top;
-        tops[last] - tops[first] + self.title_h + self.card_h + self.px(24.0) <= room
+        lines[last].0 - lines[first].0 + self.title_h + lines[last].1 + self.px(24.0) <= room
     }
 
-    /// Vertical scroll for the focused line, given where each line of cards starts. Always
-    /// stops at the start of a line, so the top of the list is tidy, with one line kept in
-    /// view above the focused one when there is room for it.
-    pub fn scroll_y(&self, tops: &[f32], at: usize) -> f32 {
-        let Some(last) = tops.len().checked_sub(1) else { return 0.0 };
+    /// Vertical scroll for the focused line, given where each line of cards starts and how
+    /// tall its cards are. Always stops at the start of a line, so the top of the list is
+    /// tidy, with one line kept in view above the focused one when there is room for it.
+    pub fn scroll_y(&self, lines: &[(f32, f32)], at: usize) -> f32 {
+        let Some(last) = lines.len().checked_sub(1) else { return 0.0 };
         let at = at.min(last);
         let above = at.saturating_sub(1);
-        let mut first = if self.fits(tops, above, at) { above } else { at };
+        let mut first = if self.fits(lines, above, at) { above } else { at };
         // Going further than it takes to show the end would only show emptiness.
-        while first > 0 && self.fits(tops, first - 1, last) {
+        while first > 0 && self.fits(lines, first - 1, last) {
             first -= 1;
         }
-        tops[first]
+        lines[first].0
     }
 }
 
@@ -169,13 +227,16 @@ mod tests {
         }
     }
 
-    /// Where each line of cards starts, for rows with these numbers of lines.
-    fn tops(m: &Metrics, rows: &[usize]) -> Vec<f32> {
+    /// Where each line of cards starts and how tall its cards are, for rows with these
+    /// numbers of lines. No lines means a spotlight.
+    fn tops(m: &Metrics, rows: &[usize]) -> Vec<(f32, f32)> {
         let mut top = 0.0;
         let mut out = Vec::new();
         for &lines in rows {
-            out.extend((0..lines).map(|l| top + l as f32 * m.line_h));
-            top += m.row_h(lines);
+            let shape = if lines == 0 { Shape::Spotlight } else { Shape::Strip };
+            let lines = lines.max(1);
+            out.extend((0..lines).map(|l| (top + l as f32 * m.line_height(shape), m.card_height(shape))));
+            top += m.row_height(shape, lines);
         }
         out
     }
@@ -183,12 +244,22 @@ mod tests {
     #[test]
     fn the_focused_line_is_always_fully_on_screen() {
         for m in all() {
-            for rows in [&[1][..], &[1, 1], &[1, 1, 1, 1, 1], &[9], &[1, 1, 8, 1], &[3, 40, 2], &[2, 2, 2]] {
+            for rows in [
+                &[1][..],
+                &[1, 1],
+                &[1, 1, 1, 1, 1],
+                &[9],
+                &[1, 1, 8, 1],
+                &[3, 40, 2],
+                &[2, 2, 2],
+                &[0, 1, 4],
+                &[1, 0, 1],
+            ] {
                 let tops = tops(&m, rows);
-                for (at, top) in tops.iter().enumerate() {
+                for (at, &(top, card)) in tops.iter().enumerate() {
                     let y = m.rows_top + top - m.scroll_y(&tops, at);
                     assert!(y >= m.rows_top - 1.0, "{m:?} line {at} of {rows:?} at {y}");
-                    assert!(y + m.title_h + m.card_h <= m.h, "{m:?} line {at} of {rows:?} at {y}");
+                    assert!(y + m.title_h + card <= m.h, "{m:?} line {at} of {rows:?} at {y}");
                 }
             }
         }
@@ -199,7 +270,7 @@ mod tests {
         let m = Metrics::new(1920, 1080, &Look::default());
         let tops = tops(&m, &[1, 1, 8]);
         let end = m.scroll_y(&tops, tops.len() - 1);
-        let lines = tops.iter().filter(|&&t| t >= end).count();
+        let lines = tops.iter().filter(|&&(t, _)| t >= end).count();
         assert_eq!(lines, 4, "as many lines as fit");
         assert_eq!(m.scroll_y(&tops, tops.len() - 2), end);
         assert_eq!(m.scroll_y(&[], 0), 0.0);

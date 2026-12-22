@@ -10,6 +10,12 @@ row.inputs = Inputs
 row.shape = Layout
 shape.strip = One line
 shape.grid = Grid
+shape.spotlight = Spotlight
+
+# A spotlight: one title large, with its details beside it
+spot.play = Play
+spot.resume = Resume
+spot.watched = {} watched
 
 # Top bar
 bar.search = Search
@@ -51,6 +57,7 @@ page.tests = Screen tests
 page.about = About and diagnostics
 page.system = Device settings
 page.hidden = Hidden apps
+page.plugins = Plugins
 
 value.on = On
 value.off = Off
@@ -58,6 +65,9 @@ value.shown = Shown
 value.hidden = Hidden
 value.ask = Needs permission
 
+look.theme = Theme
+look.palette = Colours
+look.spotlight = Spotlight
 look.cards = Card size
 look.corners = Corners
 look.labels = App names
@@ -88,9 +98,28 @@ motion.reduced = Reduced
 accent.lamp = Lamp
 accent.coral = Coral
 accent.rose = Rose
+accent.violet = Violet
 accent.sky = Sky
 accent.mint = Mint
 accent.paper = Paper
+
+# Themes: colours, accent, background and cards in one go
+theme.lamp = Lamp
+theme.midnight = Midnight
+theme.forest = Forest
+theme.cinema = Cinema
+theme.halo = Halo
+theme.playroom = Playroom
+theme.own = Your own
+palette.ember = Ember
+palette.midnight = Midnight
+palette.forest = Forest
+palette.plum = Plum
+palette.graphite = Graphite
+
+# Plugins: other apps that offer rows of titles
+plugins.note = Plugins are apps that offer rows of titles, such as what you are part way through on a media server. Nothing from a plugin is shown until you switch it on here. Spotlight shows rows that ask for it as one large title with the rest fanned out behind.
+plugins.none = No plugins are installed. Plugins are apps that offer rows of titles, such as what you are part way through on a media server. Once one is installed, switch it on here.
 
 rows.sort = Sort apps
 sort.name = By name

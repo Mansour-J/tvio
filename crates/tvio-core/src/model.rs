@@ -1,4 +1,4 @@
-//! What there is to show: apps, inputs and part-watched programmes.
+//! What there is to show: apps, inputs, part-watched programmes, and titles from plugins.
 //!
 //! Hosts supply these as plain tab-separated lines. The same text is saved as the start-up
 //! snapshot, so the first frame can be drawn before the system has been asked anything.
@@ -38,6 +38,28 @@ pub struct Program {
     pub progress: Option<f32>,
     pub poster: String,
     pub intent: String,
+    /// A sentence or two about it, for the spotlight. Often empty.
+    pub summary: String,
+}
+
+/// An app that offers rows of titles to Tvio. See docs/PLUGINS.md.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plugin {
+    pub package: String,
+    pub label: String,
+    /// What it shows, in its own words.
+    pub about: String,
+}
+
+/// One of a plugin's rows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PluginRow {
+    /// `package/row`.
+    pub source: String,
+    pub title: String,
+    /// The plugin would like this row shown as a spotlight. It only is if the user agrees.
+    pub spotlight: bool,
+    pub items: Vec<Program>,
 }
 
 fn records(tsv: &str) -> impl Iterator<Item = Vec<&str>> {
@@ -75,24 +97,76 @@ impl Input {
 
 impl Program {
     pub fn parse(tsv: &str) -> Vec<Program> {
+        records(tsv).filter_map(|f| Program::from_fields(&f)).collect()
+    }
+
+    /// Seven fields, and an eighth, the summary, if there is one.
+    fn from_fields(f: &[&str]) -> Option<Program> {
+        if !(7..=8).contains(&f.len()) {
+            return None;
+        }
+        let [id, package, title, detail, watched, poster, intent] = f[..7] else { return None };
+        let summary = f.get(7);
+        Some(Program {
+            id: id.into(),
+            package: package.into(),
+            title: title.into(),
+            detail: detail.into(),
+            progress: watched.parse::<f32>().ok().filter(|p| p.is_finite() && *p >= 0.0).map(|p| p.min(1.0)),
+            poster: poster.into(),
+            intent: intent.into(),
+            summary: summary.map_or_else(String::new, |s| s.replace("\\n", "\n")),
+        })
+    }
+}
+
+impl Plugin {
+    pub fn parse(tsv: &str) -> Vec<Plugin> {
         records(tsv)
             .filter_map(|f| {
-                let [id, package, title, detail, watched, poster, intent] = f[..] else { return None };
-                Some(Program {
-                    id: id.into(),
+                let [package, label, about] = f[..] else { return None };
+                (!package.is_empty()).then(|| Plugin {
                     package: package.into(),
-                    title: title.into(),
-                    detail: detail.into(),
-                    progress: watched
-                        .parse::<f32>()
-                        .ok()
-                        .filter(|p| p.is_finite() && *p >= 0.0)
-                        .map(|p| p.min(1.0)),
-                    poster: poster.into(),
-                    intent: intent.into(),
+                    label: if label.is_empty() { package.into() } else { label.into() },
+                    about: about.into(),
                 })
             })
             .collect()
+    }
+}
+
+impl PluginRow {
+    /// A line `row`, `package/row`, `title`, `style`, separated by tabs, starts a row; each
+    /// line after it until the next is one of its titles, laid out as for [`Program::parse`].
+    /// The host writes the package itself, from the plugin it asked, so no plugin can pose
+    /// as another.
+    pub fn parse(tsv: &str) -> Vec<PluginRow> {
+        let mut rows: Vec<PluginRow> = Vec::new();
+        for f in records(tsv) {
+            match f[..] {
+                ["row", source, title, style] => {
+                    let ok = source.split_once('/').is_some_and(|(p, r)| !p.is_empty() && !r.is_empty());
+                    if ok && rows.iter().all(|r| r.source != source) {
+                        rows.push(PluginRow {
+                            source: source.into(),
+                            title: title.into(),
+                            spotlight: style == "spotlight",
+                            items: Vec::new(),
+                        });
+                    }
+                }
+                ["item", ref rest @ ..] => {
+                    if let (Some(row), Some(p)) = (rows.last_mut(), Program::from_fields(rest)) {
+                        // Each title's id is kept apart from every other row's.
+                        let id = format!("{}/{}", row.source, p.id);
+                        row.items.push(Program { id, ..p });
+                    }
+                }
+                _ => {}
+            }
+        }
+        rows.retain(|r| !r.items.is_empty());
+        rows
     }
 }
 
@@ -113,6 +187,7 @@ pub struct Tile {
     pub progress: Option<f32>,
     pub stamp: u64,
     pub what: What,
+    pub summary: String,
 }
 
 impl Tile {
@@ -124,6 +199,7 @@ impl Tile {
             progress: None,
             stamp: a.stamp,
             what: What::App(a.key.clone()),
+            summary: String::new(),
         }
     }
 
@@ -135,6 +211,7 @@ impl Tile {
             progress: None,
             stamp: 0,
             what: What::Input(i.id.clone()),
+            summary: String::new(),
         }
     }
 
@@ -150,6 +227,7 @@ impl Tile {
                 intent: p.intent.clone(),
                 poster: p.poster.clone(),
             },
+            summary: p.summary.clone(),
         }
     }
 
@@ -194,6 +272,32 @@ mod tests {
         assert_eq!(p("0.5"), Some(0.5));
         assert_eq!(p("7"), Some(1.0));
         assert_eq!((p("-1"), p("NaN"), p("")), (None, None, None));
+    }
+
+    #[test]
+    fn a_programme_may_have_a_summary() {
+        let p = Program::parse("1\tpkg\tT\tD\t\tp\ti\tTwo lines:\\nhere\n2\tpkg\tT\tD\t\tp\ti\n");
+        assert_eq!(p[0].summary, "Two lines:\nhere");
+        assert_eq!(p[1].summary, "");
+        assert!(Program::parse("1\tpkg\tT\tD\t\tp\ti\ts\textra\n").is_empty());
+    }
+
+    #[test]
+    fn plugin_rows_keep_to_their_own_plugin() {
+        let rows = PluginRow::parse(
+            "row\tapp.x/resume\tResume\tspotlight\n\
+             item\t7\tapp.player\tLow Orbit\tS1 E2\t0.4\tcontent://x/7\tplay:7\tA station.\n\
+             item\tbroken\n\
+             row\tapp.x/resume\tAgain\tstrip\n\
+             row\tnoslash\tBad\tstrip\n\
+             row\tapp.x/empty\tEmpty\tstrip\n",
+        );
+        assert_eq!(rows.len(), 1, "{rows:?}");
+        let r = &rows[0];
+        assert_eq!((r.source.as_str(), r.title.as_str(), r.spotlight), ("app.x/resume", "Resume", true));
+        assert_eq!(r.items[0].id, "app.x/resume/7");
+        assert_eq!((r.items[0].package.as_str(), r.items[0].summary.as_str()), ("app.player", "A station."));
+        assert_eq!(Plugin::parse("app.x\t\tAbout\n\tNo package\tx\n")[0].label, "app.x");
     }
 
     #[test]

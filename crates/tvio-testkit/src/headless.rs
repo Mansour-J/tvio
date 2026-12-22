@@ -125,10 +125,18 @@ impl Headless {
         for e in self.launcher.take_effects() {
             let m = *self.launcher.metrics();
             match e {
-                Effect::NeedArt { tile, source, .. } => {
+                Effect::NeedArt { tile, source, big, .. } => {
                     let (Source::App(s) | Source::Poster(s)) = source;
+                    let m = if big { m.for_spotlight() } else { m };
                     let art = demo::art(&mut self.fonts, &s, &m);
                     self.launcher.set_art(self.now, tile, Some(art));
+                }
+                // The made-up plugin answers at once, as a fast one would.
+                Effect::Plugins(on) => {
+                    let rows = demo::plugin_rows()
+                        .into_iter()
+                        .filter(|r| on.iter().any(|p| r.source.starts_with(&format!("{p}/"))));
+                    self.launcher.set_plugin_rows(self.now, rows.collect());
                 }
                 Effect::NeedText { id, px, max_width, .. } => {
                     // Stands in for the system text stack: a plain bar of the right height.

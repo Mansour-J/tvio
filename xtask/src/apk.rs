@@ -100,7 +100,14 @@ pub fn build(flavour: Flavour, abis: &[&Abi]) -> Res<PathBuf> {
         abis.iter().for_each(|a| name += &format!("-{}", a.name));
     }
     let work = workshop(&name);
-    let mut zip = shell(&sdk, flavour, &work)?;
+    let app = Shell {
+        source: root().join("android"),
+        package: flavour.package(),
+        // A different name, so that nobody mistakes one for the other.
+        label: (flavour != Flavour::Release).then_some("Tvio (dev)"),
+        assets: None,
+    };
+    let mut zip = shell(&sdk, &app, &work)?;
     for (abi, folder) in abis.iter().zip(folders) {
         let library = read(&folder.join("libtvio.so"))?;
         if let Some(align) = smallest_alignment(&library).filter(|a| *a < PAGE as u64) {
@@ -117,9 +124,20 @@ pub fn build(flavour: Flavour, abis: &[&Abi]) -> Res<PathBuf> {
     Ok(done)
 }
 
-/// Everything in the app that is not native code: the manifest, resources and Java.
-fn shell(sdk: &Sdk, flavour: Flavour, work: &Path) -> Res<Zip> {
-    let source = root().join("android");
+/// The part of an app that is not native code: a folder with `AndroidManifest.xml`, `res`
+/// and `java` in it.
+pub struct Shell<'a> {
+    pub source: PathBuf,
+    pub package: &'a str,
+    /// Another name on the home screen than the manifest gives.
+    pub label: Option<&'a str>,
+    /// Files to pack as they are, for the app to open with its `AssetManager`.
+    pub assets: Option<PathBuf>,
+}
+
+/// Everything in an app that is not native code: the manifest, resources, assets and Java.
+pub fn shell(sdk: &Sdk, app: &Shell, work: &Path) -> Res<Zip> {
+    let source = &app.source;
     let tools = sdk.build_tools()?;
     let jar = sdk.android_jar()?;
     // Left-overs from files that no longer exist would be packed as well.
@@ -146,13 +164,15 @@ fn shell(sdk: &Sdk, flavour: Flavour, work: &Path) -> Res<Zip> {
         ("--target-sdk-version", TARGET_SDK.to_string()),
         ("--version-code", code.to_string()),
         ("--version-name", version.to_string()),
-        ("--rename-manifest-package", flavour.package().to_string()),
+        ("--rename-manifest-package", app.package.to_string()),
     ];
     link.args(options.iter().flat_map(|(k, v)| [*k, v]));
-    if flavour != Flavour::Release {
-        // A different name, so that nobody mistakes one for the other.
+    if let Some(assets) = &app.assets {
+        link.arg("-A").arg(assets);
+    }
+    if let Some(label) = app.label {
         let values = work.join("overlay/values/strings.xml");
-        write(&values, "<resources><string name=\"app_name\">Tvio (dev)</string></resources>")?;
+        write(&values, format!("<resources><string name=\"app_name\">{label}</string></resources>"))?;
         let overlay = work.join("overlay.zip");
         aapt().args(["compile", "--dir"]).arg(work.join("overlay")).arg("-o").arg(&overlay).read()?;
         link.arg("-R").arg(overlay);
@@ -184,7 +204,7 @@ fn shell(sdk: &Sdk, flavour: Flavour, work: &Path) -> Res<Zip> {
 
 /// Signs a release with the key named in the environment. Anything else gets a key that
 /// is made up on the spot, good only for trying things out.
-fn sign(sdk: &Sdk, flavour: Flavour, from: &Path, to: &Path) -> Res {
+pub fn sign(sdk: &Sdk, flavour: Flavour, from: &Path, to: &Path) -> Res {
     std::fs::create_dir_all(root().join("out")).map_err(|e| e.to_string())?;
     let mut c = java("java");
     c.arg("-jar").arg(sdk.build_tools()?.join("lib/apksigner.jar")).arg("sign");

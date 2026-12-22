@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Tvio plugin: an app with a content provider that answers to app.tvio.action.PLUGIN.
+     It needs no launcher entry of its own. See docs/PLUGINS.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.tvio.sample">
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <!-- Exported so Tvio can ask it; Library itself answers nobody else. -->
+        <provider
+            android:name=".Library"
+            android:authorities="app.tvio.sample"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="app.tvio.action.PLUGIN" />
+            </intent-filter>
+            <meta-data android:name="app.tvio.plugin.about" android:resource="@string/about" />
+        </provider>
+
+        <!-- What a title's intent opens: a real plugin would open its player here. -->
+        <activity android:name=".Play" android:exported="true" />
+    </application>
+</manifest>

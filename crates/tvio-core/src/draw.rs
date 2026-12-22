@@ -4,7 +4,7 @@
 use crate::anim::Time;
 use crate::art::RIM;
 use crate::color::Rgb;
-use crate::config::{Labels, RingColor, RowKind, Wall};
+use crate::config::{Labels, RingColor, RowKind, Shape, Wall};
 use crate::frame::{Backdrop, Frame, MESH_COLS, MESH_POINTS, MESH_ROWS};
 use crate::geom::Rect;
 use crate::icons::Icon;
@@ -16,10 +16,6 @@ use crate::panel::{Act, Panel};
 use crate::text::{Style, Weight};
 use std::collections::HashMap;
 
-/// The wall itself: near-black, slightly warm, so lit areas read as light and not as paint.
-const BASE: Rgb = Rgb(15, 14, 14);
-const SHEET: Rgb = Rgb(28, 27, 28);
-const BLANK: Rgb = Rgb(44, 42, 43);
 const PANEL_W: f32 = 660.0;
 const NOTE_PX: f32 = 23.0;
 /// Text on an accent-coloured background.
@@ -91,10 +87,41 @@ struct Card<'a> {
     focused: bool,
     fade: f32,
     art: Option<&'a Texture>,
+    /// Width the art was made at, so its one-pixel rim can be placed exactly.
+    art_w: f32,
+    /// Corner radius at rest.
+    radius: f32,
     ring: Rgb,
     locked: bool,
     label: Option<&'a str>,
     labels: Labels,
+    /// The name under the card when it has focus. A spotlight shows it beside the card.
+    named: bool,
+}
+
+/// How far each card behind a spotlight's front one peeks out, and how much smaller it is.
+const FAN: f32 = 82.0;
+const SHRINK: f32 = 0.11;
+/// Cards further from the front than this, either side, are not drawn.
+const FAN_AHEAD: f32 = 3.6;
+const FAN_BEHIND: f32 = 2.6;
+
+/// The front card of a spotlight whose cards start at `y`, kept clear of the row's title
+/// when it grows.
+pub(crate) fn spot_front(m: &Metrics, y: f32) -> Rect {
+    Rect::new(m.margin_x + m.px(FAN) * 2.0, y + m.spot_gap(), m.spot_w, m.spot_h)
+}
+
+/// Where a card `rel` places from the front of a spotlight sits, how much it is shaded, and
+/// how visible it is.
+fn spot_card(m: &Metrics, front: Rect, rel: f32) -> (Rect, f32, f32) {
+    let d = rel.abs();
+    let s = 1.0 - SHRINK * d.min(4.0);
+    let (w, h) = (front.w * s, front.h * s);
+    let y = front.y + (front.h - h) / 2.0;
+    let x = if rel >= 0.0 { front.right() + m.px(FAN) * rel - w } else { front.x - m.px(FAN) * d };
+    let end = if rel >= 0.0 { FAN_AHEAD } else { FAN_BEHIND };
+    (Rect::new(x, y, w, h), (0.26 * d).min(0.8), ((end - d) / 0.6).clamp(0.0, 1.0))
 }
 
 impl Launcher {
@@ -161,7 +188,7 @@ impl Launcher {
     fn paint_wall(&mut self, now: Time) {
         self.frame.backdrop = match (self.cfg.look.wall, self.wall) {
             (Wall::Picture, Some(tex)) => return self.frame.backdrop = Backdrop::Picture(tex),
-            (Wall::Solid, _) => Backdrop::Solid([BASE.0, BASE.1, BASE.2]),
+            (Wall::Solid, _) => Backdrop::Solid([self.m.base.0, self.m.base.1, self.m.base.2]),
             _ => {
                 let l = &self.light;
                 let center = (l.x.value(now), l.y.value(now));
@@ -184,16 +211,20 @@ impl Launcher {
         let moving = matches!(self.overlays.last(), Some(Overlay::Moving { .. }));
         let hint = self.s.get("move.hint");
         let title_style = m.style(Weight::Bold, 27.0);
-        let mut near: Vec<(u64, u64, Source)> = Vec::new();
+        let mut near: Vec<(u64, u64, Source, bool)> = Vec::new();
         let limit = self.art_limit();
-        let Self { rows, p, texts, effects, art, pops, cfg, asked, frames, at, .. } = self;
+        let words = [self.s.get("spot.play"), self.s.get("spot.resume"), self.s.get("spot.watched")];
+        if self.wraps.len() > 64 {
+            self.wraps.clear();
+        }
+        let Self { rows, p, texts, effects, art, pops, cfg, asked, frames, at, wraps, .. } = self;
         let mut ink = Ink { p, texts, effects };
         // Lines of cards dissolve as they pass under the clock.
         let fade_at = |y: f32| (1.0 - (m.rows_top - y) / (m.line_h * 0.45)).clamp(0.0, 1.0);
         let mut below = m.rows_top - scroll;
         for (r, row) in rows.iter().enumerate() {
             let top = below;
-            below += m.row_h(row.lines());
+            below += row.height(&m);
             let in_focus = *at == At::Row(r);
             // The name of a grid stays in view while its cards go past underneath. (Not
             // `clamp`, which panics if rounding puts one limit a hair past the other.)
@@ -205,6 +236,117 @@ impl Launcher {
                 ink.text(Layer::Glow, &row.title, title_style, at, 0.0, m.content_w(), color);
             }
             let sx = row.scroll.value(now);
+            if row.shape == Shape::Spotlight {
+                let y = top;
+                let fade = fade_at(y);
+                let visible = y + m.title_h < m.h && fade > 0.0;
+                if !visible && (y > m.h + m.line_h || y < m.rows_top - 1.5 * row.line_height(&m)) {
+                    continue;
+                }
+                let front = spot_front(&m, y + m.title_h);
+                // Back to front, so nearer cards cover further ones; on the stack, as a frame
+                // allocates nothing.
+                let first = (sx - FAN_BEHIND - 1.0).ceil().max(0.0) as usize;
+                let mut order = [(0usize, 0.0f32); 10];
+                let mut n = 0;
+                for i in first..row.tiles.len() {
+                    let rel = i as f32 - sx;
+                    if rel >= FAN_AHEAD + 1.0 || n == order.len() {
+                        break;
+                    }
+                    order[n] = (i, rel);
+                    n += 1;
+                }
+                let order = &mut order[..n];
+                order.sort_unstable_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+                for &mut (i, rel) in order {
+                    let tile = &row.tiles[i];
+                    let key = row.art_key(tile);
+                    let (rect, shade, seen) = spot_card(&m, front, rel);
+                    let shown = visible && seen > 0.0;
+                    if let Some(t) = art.get_mut(&key) {
+                        t.seen = t.seen.max(if shown { *frames } else { *frames - 1 });
+                    } else if !asked.contains(&key) {
+                        match source_of(tile) {
+                            None => {
+                                asked.insert(key);
+                            }
+                            Some(source) if shown => {
+                                asked.insert(key);
+                                ink.effects.push(Effect::NeedArt {
+                                    tile: key,
+                                    stamp: tile.stamp,
+                                    source,
+                                    big: true,
+                                });
+                            }
+                            Some(source) => near.push((key, tile.stamp, source, true)),
+                        }
+                    }
+                    if !shown || i == row.focus {
+                        continue;
+                    }
+                    let alpha = seen * fade;
+                    let radius = (m.spot_radius() as f32 * rect.w / m.spot_w).round() as u16;
+                    let texture = art.get(&key);
+                    let full = texture.map_or(0.0, |t| ((now - t.born) / FADE_IN).clamp(0.0, 1.0) as f32);
+                    if full < 1.0 {
+                        ink.p.round(Layer::Cards, rect, radius, m.blank.a(alpha));
+                        let style = m.style(Weight::Bold, 25.0);
+                        let at = (rect.cx(), rect.cy() + m.px(9.0));
+                        ink.text(
+                            Layer::Cards,
+                            &tile.label,
+                            style,
+                            at,
+                            0.5,
+                            rect.w - m.px(28.0),
+                            Rgb::WHITE.a(0.8 * alpha),
+                        );
+                    }
+                    if let Some(t) = texture {
+                        let rim = RIM as f32 * rect.w / m.spot_art_w as f32;
+                        ink.p.image(Layer::Cards, rect.grow(rim), t.tex, alpha * full);
+                    }
+                    ink.p.round(Layer::Cards, rect.grow(1.0), radius, m.base.a(shade * alpha));
+                }
+                let Some(tile) = row.tiles.get(row.focus) else { continue };
+                let key = row.art_key(tile);
+                let (rect, _, seen) = spot_card(&m, front, row.focus as f32 - sx);
+                let place = Self::place(row.uid, tile.id);
+                let pop = pops.iter().find(|p| p.place == place).map_or(0.0, |p| p.s.value(now));
+                let texture = art.get(&key);
+                let ring = match cfg.look.ring {
+                    RingColor::App => texture.map_or(cfg.look.accent, |t| t.tint).at_least(0.62),
+                    RingColor::Accent => cfg.look.accent,
+                };
+                // The room's light already takes its colour from the front card.
+                if visible {
+                    let card = Card {
+                        tile,
+                        rect,
+                        pop: pop.clamp(0.0, 1.0),
+                        focused: true,
+                        fade: fade * seen,
+                        art: texture,
+                        art_w: m.spot_art_w as f32,
+                        radius: m.spot_radius() as f32 * rect.w / m.spot_w,
+                        ring,
+                        locked: false,
+                        label: None,
+                        labels: Labels::Focused,
+                        named: false,
+                    };
+                    card.paint(&mut ink, &m, now);
+                    // Its details fade in as it arrives at the front.
+                    let arrived = (1.0 - (sx - row.focus as f32).abs() * 1.6).clamp(0.0, 1.0);
+                    let alpha = arrived * fade * if in_focus { 1.0 } else { 0.7 };
+                    let at = (row.focus + 1, row.tiles.len());
+                    let look = (cfg.look.accent, words);
+                    paint_details(&mut ink, wraps, &m, tile, front, at, alpha, in_focus, look);
+                }
+                continue;
+            }
             for line in 0..row.lines() {
                 let y = top + line as f32 * m.line_h;
                 let fade = fade_at(y);
@@ -222,19 +364,18 @@ impl Launcher {
                     if let Some(t) = art.get_mut(&tile.id) {
                         t.seen = t.seen.max(if shown { *frames } else { *frames - 1 });
                     } else if !asked.contains(&tile.id) {
-                        let source = match &tile.what {
-                            What::App(k) => Source::App(k.clone()),
-                            What::Program { poster, .. } => Source::Poster(poster.clone()),
-                            What::Input(_) => Source::Poster(String::new()),
-                        };
-                        if source == Source::Poster(String::new()) {
+                        match source_of(tile) {
                             // Nothing to fetch; the card shows its name.
-                            asked.insert(tile.id);
-                        } else if shown {
-                            asked.insert(tile.id);
-                            ink.effects.push(Effect::NeedArt { tile: tile.id, stamp: tile.stamp, source });
-                        } else {
-                            near.push((tile.id, tile.stamp, source));
+                            None => {
+                                asked.insert(tile.id);
+                            }
+                            Some(source) if shown => {
+                                asked.insert(tile.id);
+                                let need =
+                                    Effect::NeedArt { tile: tile.id, stamp: tile.stamp, source, big: false };
+                                ink.effects.push(need);
+                            }
+                            Some(source) => near.push((tile.id, tile.stamp, source, false)),
                         }
                     }
                     if !shown {
@@ -256,10 +397,13 @@ impl Launcher {
                         focused,
                         fade,
                         art: texture,
+                        art_w: m.art_w as f32,
+                        radius: m.radius as f32,
                         ring,
                         locked: tile.app_key().is_some_and(|k| cfg.locked.contains(k)),
                         label: (focused && moving).then_some(hint),
                         labels: cfg.look.labels,
+                        named: true,
                     };
                     card.paint(&mut ink, &m, now);
                 }
@@ -268,12 +412,12 @@ impl Launcher {
         // Fetch what is just out of sight, but only into spare room: evicting art to make
         // space for guesses would have it loading in circles.
         let mut room = limit.saturating_sub(asked.len());
-        for (tile, stamp, source) in near {
+        for (tile, stamp, source, big) in near {
             if room == 0 {
                 break;
             }
             if asked.insert(tile) {
-                ink.effects.push(Effect::NeedArt { tile, stamp, source });
+                ink.effects.push(Effect::NeedArt { tile, stamp, source, big });
                 room -= 1;
             }
         }
@@ -354,7 +498,7 @@ impl Launcher {
                 let text = ink.width(label, title, m.w * 0.7).max(ink.width(bind_hint, body, m.w * 0.8));
                 let half = (text * 0.5).round() + m.px(64.0);
                 let sheet = Rect::new(cx - half, cy - m.px(170.0), 2.0 * half, m.px(274.0));
-                ink.p.round(Layer::Panel, sheet, m.px(30.0) as u16, SHEET.a(1.0));
+                ink.p.round(Layer::Panel, sheet, m.px(30.0) as u16, m.sheet.a(1.0));
                 ink.p.icon(Layer::Panel, Icon::Key, cx, cy - m.px(90.0), m.px(72.0), accent.a(1.0));
                 ink.text(Layer::Panel, label, title, (cx, cy), 0.5, m.w * 0.7, Rgb::WHITE.a(1.0));
                 let at = (cx, cy + m.px(48.0));
@@ -368,7 +512,7 @@ impl Launcher {
             let style = m.style(Weight::Regular, 26.0);
             let w = (ink.width(text, style, m.w * 0.8) + m.px(72.0)).round();
             let r = Rect::new(((m.w - w) * 0.5).round(), m.h - m.margin_y - m.px(76.0), w, m.px(68.0));
-            ink.p.round(Layer::Panel, r, m.px(34.0) as u16, SHEET.a(0.97));
+            ink.p.round(Layer::Panel, r, m.px(34.0) as u16, m.sheet.a(0.97));
             let at = (m.w * 0.5, r.cy() + m.px(9.0));
             ink.text(Layer::Panel, text, style, at, 0.5, m.w * 0.8, Rgb::WHITE.a(0.95));
         }
@@ -416,7 +560,7 @@ impl Launcher {
 fn light(mesh: &mut [[u16; 3]; MESH_POINTS], m: &Metrics, center: (f32, f32), rgb: [f32; 3]) {
     const STRENGTH: f32 = 0.30;
     let (rx, ry) = (m.w * 0.62, m.h * 0.95);
-    let base = [BASE.0, BASE.1, BASE.2].map(|c| c as f32 * 257.0);
+    let base = [m.base.0, m.base.1, m.base.2].map(|c| c as f32 * 257.0);
     let tint = rgb.map(|c| c * 257.0 * STRENGTH);
     for (j, row) in mesh.chunks_exact_mut(MESH_COLS + 1).enumerate() {
         let dy = (j as f32 * m.h / MESH_ROWS as f32 - center.1) / ry;
@@ -435,7 +579,7 @@ impl Card<'_> {
     fn paint(&self, ink: &mut Ink, m: &Metrics, now: Time) {
         let r = self.rect.scale(1.0 + (POP - 1.0) * self.pop);
         let grown = r.w / self.rect.w;
-        let radius = (m.radius as f32 * grown).round() as u16;
+        let radius = (self.radius * grown).round() as u16;
         // A card stays above its own glow until it has finished shrinking, or the glow would
         // shine on its face. A blank has no layer of its own there, so it goes in with the glow.
         let (image, marks, blank) = if self.focused || self.pop > 0.0 {
@@ -453,7 +597,7 @@ impl Card<'_> {
             self.paint_blank(ink, m, r, radius, blank);
         }
         if let Some(t) = self.art {
-            let rim = RIM as f32 * r.w / m.art_w as f32;
+            let rim = RIM as f32 * r.w / self.art_w;
             ink.p.image(image, r.grow(rim), t.tex, self.fade * shown);
         }
         if let Some(done) = self.tile.progress {
@@ -480,11 +624,13 @@ impl Card<'_> {
             let color = self.ring.a(self.pop * self.fade);
             ink.p.ring(Layer::Top, r.grow(gap), radius + gap as u16, m.px(4.0).max(1.0), color);
         }
-        self.paint_label(ink, m);
+        if self.named {
+            self.paint_label(ink, m);
+        }
     }
 
     fn paint_blank(&self, ink: &mut Ink, m: &Metrics, r: Rect, radius: u16, layer: Layer) {
-        ink.p.round(layer, r, radius, BLANK.a(self.fade));
+        ink.p.round(layer, r, radius, m.blank.a(self.fade));
         let style = m.style(Weight::Bold, 25.0);
         let color = Rgb::WHITE.a(0.88 * self.fade);
         let mut y = r.cy() + m.px(9.0);
@@ -511,18 +657,150 @@ impl Card<'_> {
         }
         let alpha = self.pop * self.fade;
         let detail = self.label.unwrap_or(&self.tile.detail);
-        let max = m.w * 0.42;
+        // With every card named, the neighbours' names are in the way: keep to this card.
+        let own = self.labels == Labels::Always;
+        let max = if own { self.rect.scale(POP).w } else { m.w * 0.42 };
         let gap = m.px(14.0);
         let name_w = ink.width(&self.tile.label, strong, max);
         let detail_w = if detail.is_empty() { 0.0 } else { gap + ink.width(detail, quiet, max) };
+        let detail = if own && name_w + detail_w > max { "" } else { detail };
         // Starts under the card, but shifts left rather than run off the screen.
-        let left = self.rect.scale(POP).x.min(m.w - m.margin_x - name_w - detail_w).max(m.margin_x * 0.5);
+        let left = match own {
+            true => self.rect.scale(POP).x,
+            false => self.rect.scale(POP).x.min(m.w - m.margin_x - name_w - detail_w).max(m.margin_x * 0.5),
+        };
         ink.text(Layer::Top, &self.tile.label, strong, (left, y), 0.0, max, Rgb::WHITE.a(0.97 * alpha));
         if !detail.is_empty() {
             let at = (left + name_w + gap, y);
             ink.text(Layer::Top, detail, quiet, at, 0.0, max, Rgb::WHITE.a(0.62 * alpha));
         }
     }
+}
+
+/// What to fetch for a card's art, if anything.
+fn source_of(tile: &Tile) -> Option<Source> {
+    match &tile.what {
+        What::App(k) => Some(Source::App(k.clone())),
+        What::Program { poster, .. } if !poster.is_empty() => Some(Source::Poster(poster.clone())),
+        _ => None,
+    }
+}
+
+/// Beside a spotlight's front card: where it is in the row, its name, details, summary, how
+/// much has been watched, and what OK does.
+#[allow(clippy::too_many_arguments)]
+fn paint_details(
+    ink: &mut Ink,
+    wraps: &mut HashMap<u64, Vec<String>>,
+    m: &Metrics,
+    tile: &Tile,
+    front: Rect,
+    (n, of): (usize, usize),
+    alpha: f32,
+    in_focus: bool,
+    (accent, [play, resume, watched]): (Rgb, [&str; 3]),
+) {
+    if alpha <= 0.0 {
+        return;
+    }
+    const L: Layer = Layer::Top;
+    let x = front.right() + m.px(FAN) * FAN_AHEAD + m.px(40.0);
+    let w = (m.w - m.margin_x - x).max(m.px(200.0));
+    let mut y = front.y + m.px(26.0);
+    let kicker = m.style(Weight::Bold, 22.0);
+    let mut buf = [0u8; 160];
+    let count = on_stack(&mut buf, format_args!("{n} / {of}"));
+    ink.text(L, count, kicker, (x, y), 0.0, w, accent.at_least(0.62).a(0.95 * alpha));
+    y += m.px(58.0);
+    let title = m.style(Weight::Bold, 48.0);
+    for line in wrapped(ink, wraps, &tile.label, title, w).iter().take(2) {
+        ink.text(L, line, title, (x, y), 0.0, w, Rgb::WHITE.a(0.97 * alpha));
+        y += m.px(54.0);
+    }
+    if !tile.detail.is_empty() {
+        let style = m.style(Weight::Regular, 26.0);
+        ink.text(L, &tile.detail, style, (x, y), 0.0, w, Rgb::WHITE.a(0.7 * alpha));
+        y += m.px(42.0);
+    }
+    let bottom = front.bottom();
+    // As much of the summary as fits above the progress and the button.
+    let limit = bottom - m.px(if tile.progress.is_some() { 134.0 } else { 90.0 });
+    if !tile.summary.is_empty() {
+        let style = m.style(Weight::Regular, 24.0);
+        y += m.px(4.0);
+        let lines = wrapped(ink, wraps, &tile.summary, style, w);
+        let room = ((limit - y) / m.px(34.0)).floor().max(0.0) as usize + 1;
+        let room = if y > limit { 0 } else { room.min(3) };
+        for (i, line) in lines.iter().take(room).enumerate() {
+            let cut = i + 1 == room && lines.len() > room;
+            let mut buf = [0u8; 400];
+            let line = if cut {
+                on_stack(&mut buf, format_args!("{}…", line.trim_end_matches(['.', ',', ' '])))
+            } else {
+                line.as_str()
+            };
+            ink.text(L, line, style, (x, y), 0.0, w, Rgb::WHITE.a(0.6 * alpha));
+            y += m.px(34.0);
+        }
+    }
+    if let Some(done) = tile.progress {
+        let small = m.style(Weight::Regular, 22.0);
+        let (before, after) = watched.split_once("{}").unwrap_or(("", watched));
+        let text = on_stack(&mut buf, format_args!("{before}{:.0}%{after}", done * 100.0));
+        ink.text(L, text, small, (x, bottom - m.px(98.0)), 0.0, w, Rgb::WHITE.a(0.6 * alpha));
+        let bar = Rect::new(x, bottom - m.px(84.0), w.min(m.px(420.0)), m.px(8.0));
+        let round = m.px(4.0) as u16;
+        ink.p.round(L, bar, round, Rgb::WHITE.a(0.14 * alpha));
+        ink.p.round(L, Rect { w: (bar.w * done).max(bar.h), ..bar }, round, accent.at_least(0.62).a(alpha));
+    }
+    // What OK does, as a button: lit while the row has focus.
+    let label = if tile.progress.is_some_and(|p| p > 0.0) { resume } else { play };
+    let style = m.style(Weight::Bold, 26.0);
+    let text_w = ink.width(label, style, w);
+    let pill = Rect::new(x, bottom - m.px(62.0), text_w + m.px(98.0), m.px(62.0));
+    let (fill, ink_color) =
+        if in_focus { (accent.a(alpha), DARK) } else { (Rgb::WHITE.a(0.1 * alpha), Rgb::WHITE) };
+    ink.p.round(L, pill, (pill.h / 2.0) as u16, fill);
+    ink.p.icon(L, Icon::Play, pill.x + m.px(38.0), pill.cy(), m.px(26.0), ink_color.a(0.95 * alpha));
+    ink.text(
+        L,
+        label,
+        style,
+        (pill.x + m.px(66.0), pill.cy() + m.px(9.0)),
+        0.0,
+        w,
+        ink_color.a(0.95 * alpha),
+    );
+}
+
+/// Formats into a buffer on the stack, so a frame allocates nothing. Whatever does not fit
+/// is left off.
+fn on_stack<'a>(buf: &'a mut [u8], args: std::fmt::Arguments) -> &'a str {
+    use std::io::Write;
+    let mut at = std::io::Cursor::new(&mut buf[..]);
+    let _ = at.write_fmt(args);
+    let n = at.position() as usize;
+    match std::str::from_utf8(&buf[..n]) {
+        Ok(s) => s,
+        Err(e) => std::str::from_utf8(&buf[..e.valid_up_to()]).unwrap_or_default(),
+    }
+}
+
+/// [`wrap`], remembered. Text the built-in fonts cannot draw stays on one line: measuring
+/// every way of breaking it would ask the host to draw each one.
+fn wrapped<'w>(
+    ink: &mut Ink,
+    wraps: &'w mut HashMap<u64, Vec<String>>,
+    text: &str,
+    style: Style,
+    max: f32,
+) -> &'w [String] {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (text, style, max.to_bits()).hash(&mut h);
+    wraps.entry(h.finish()).or_insert_with(|| {
+        if ink.p.fonts.covers(text) { wrap(ink, text, style, max) } else { vec![text.to_string()] }
+    })
 }
 
 /// Breaks text into lines no wider than `max`, honouring existing line breaks.
@@ -551,7 +829,7 @@ impl Panel {
         let w = m.px(PANEL_W);
         let away = (1.0 - slide) * (w + inset);
         let sheet = Rect::new(m.w - w - inset + away, inset, w, m.h - 2.0 * inset);
-        ink.p.round(L, sheet, m.px(30.0) as u16, SHEET.a(1.0));
+        ink.p.round(L, sheet, m.px(30.0) as u16, m.sheet.a(1.0));
         let left = sheet.x + m.px(48.0);
         let inner = w - m.px(96.0);
         let title = m.style(Weight::Bold, 38.0);
@@ -625,7 +903,7 @@ impl PinPad {
         let cx = m.w * 0.5;
         let top = m.h * 0.5 - m.px(290.0);
         let sheet = Rect::new(cx - m.px(330.0), top - m.px(80.0), m.px(660.0), m.px(740.0));
-        ink.p.round(L, sheet, m.px(30.0) as u16, SHEET.a(1.0));
+        ink.p.round(L, sheet, m.px(30.0) as u16, m.sheet.a(1.0));
         let head = m.style(Weight::Bold, 36.0);
         ink.text(L, title, head, (cx, top), 0.5, sheet.w - m.px(48.0), Rgb::WHITE.a(1.0));
         let dx = self.shake.value(now);
@@ -663,5 +941,6 @@ pub(crate) fn kind_name(kind: RowKind) -> &'static str {
         RowKind::Phone => "phone",
         RowKind::Inputs => "inputs",
         RowKind::Custom => "custom",
+        RowKind::Plugin => "plugin",
     }
 }

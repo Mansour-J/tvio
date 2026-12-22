@@ -1,6 +1,8 @@
 # Every appearance setting, seen working.
 press settings
 choose "Appearance"
+expect item "Theme" "Lamp"
+press down x3
 expect item "Card size" "Medium"
 press right
 expect item "Card size" "Large"
@@ -30,6 +32,8 @@ snap large-round-picture
 
 press settings
 choose "Appearance"
+expect item "Theme" "Your own"
+press down x3
 press right
 expect item "Card size" "Small"
 press down

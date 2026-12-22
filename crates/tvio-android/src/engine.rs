@@ -11,7 +11,7 @@ use std::sync::{Mutex, OnceLock};
 use tvio_core::art::Art;
 use tvio_core::config::Config;
 use tvio_core::meter::Meter;
-use tvio_core::model::{App, Input, Program};
+use tvio_core::model::{App, Input, Plugin, PluginRow, Program};
 use tvio_core::{Effect, HostInfo, Key, Launcher, Next, Phase, System, WatchAccess};
 use tvio_gl::Renderer;
 use tvio_gl::egl::{Egl, Lost};
@@ -34,6 +34,9 @@ pub enum Msg {
     Apps(String),
     Inputs(String),
     Programs(String),
+    /// Installed plugins, and the rows of those switched on; see model.rs.
+    Plugins(String),
+    PluginRows(String),
     Clock(String, String),
     Locale(String),
     Device {
@@ -125,6 +128,8 @@ struct Files {
     apps: PathBuf,
     inputs: PathBuf,
     programs: PathBuf,
+    plugins: PathBuf,
+    plugin_rows: PathBuf,
     /// How many starts in a row did not end well, counting this one until it proves itself.
     starts: PathBuf,
     boot: PathBuf,
@@ -138,6 +143,8 @@ impl Files {
             apps: f("apps.tsv"),
             inputs: f("inputs.tsv"),
             programs: f("programs.tsv"),
+            plugins: f("plugins.tsv"),
+            plugin_rows: f("plugin-rows.tsv"),
             starts: f("starts"),
             boot: f("boot"),
         }
@@ -252,6 +259,8 @@ impl Engine {
             launcher.set_apps(started, App::parse(&read(&files.apps)));
             launcher.set_inputs(started, Input::parse(&read(&files.inputs)));
             launcher.set_programs(started, Program::parse(&read(&files.programs)));
+            launcher.set_plugins(Plugin::parse(&read(&files.plugins)));
+            launcher.set_plugin_rows(started, PluginRow::parse(&read(&files.plugin_rows)));
         }
         let mut e = Self {
             env,
@@ -409,6 +418,14 @@ impl Engine {
             Msg::Programs(tsv) => {
                 mine.launcher.set_programs(now, Program::parse(&tsv));
                 self.remember(self.files.programs.clone(), tsv);
+            }
+            Msg::Plugins(tsv) => {
+                mine.launcher.set_plugins(Plugin::parse(&tsv));
+                self.remember(self.files.plugins.clone(), tsv);
+            }
+            Msg::PluginRows(tsv) => {
+                mine.launcher.set_plugin_rows(now, PluginRow::parse(&tsv));
+                self.remember(self.files.plugin_rows.clone(), tsv);
             }
             Msg::Clock(time, date) => mine.launcher.set_clock(&time, &date),
             Msg::Locale(tag) => mine.launcher.set_locale(now, &tag),
@@ -579,10 +596,12 @@ impl Engine {
             }
             let job = |j| drop(self.jobs.send(j));
             match e {
-                Effect::NeedArt { tile, stamp, source } => {
+                Effect::NeedArt { tile, stamp, source, big } => {
                     let metrics = *self.stage.launcher.metrics();
+                    let metrics = if big { metrics.for_spotlight() } else { metrics };
                     job(Job::Art { stage, tile, stamp, source, metrics });
                 }
+                Effect::Plugins(on) => self.env.tell(Tell::Plugins, &on.join("\n")),
                 Effect::NeedText { id, text, px, bold, max_width } => {
                     job(Job::Text { stage, id, text, px, bold, max_width });
                 }

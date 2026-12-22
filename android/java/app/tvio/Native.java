@@ -26,6 +26,7 @@ final class Native {
     static final int RESTORE = 12;
     static final int ANNOUNCE = 13;
     static final int READY = 14;
+    static final int PLUGINS = 15;
 
     static final int BANNER = 1;
     static final int ICON = 2;
@@ -51,6 +52,8 @@ final class Native {
     static native void apps(String tsv);
     static native void inputs(String tsv);
     static native void programs(String tsv);
+    static native void plugins(String tsv);
+    static native void pluginRows(String tsv);
 
     static native void clock(String time, String date);
     static native void locale(String tag);

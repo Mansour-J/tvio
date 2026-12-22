@@ -35,6 +35,10 @@
         <intent>
             <action android:name="android.media.tv.TvInputService" />
         </intent>
+        <!-- Plugins: apps that offer rows of titles. See docs/PLUGINS.md. -->
+        <intent>
+            <action android:name="app.tvio.action.PLUGIN" />
+        </intent>
     </queries>
 
     <!-- targetApi: some of these settings are newer than the oldest Android we run on, which skips them. -->

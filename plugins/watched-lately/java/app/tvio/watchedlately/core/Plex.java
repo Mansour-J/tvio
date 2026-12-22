@@ -1,0 +1,236 @@
+package app.tvio.watchedlately.core;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Plex. Signing in is by code: we ask plex.tv for one, the user enters it at plex.tv/link,
+ * and plex.tv then gives us a token. With it we list the user's servers and read the chosen
+ * one's Continue Watching, which holds both what is part way through and what is next.
+ */
+public final class Plex implements Source {
+    /** Where plex.tv is; tests point this elsewhere. */
+    private final String web;
+    private final Client client;
+
+    public Plex(Client client, String web) {
+        this.client = client;
+        this.web = web;
+    }
+
+    // ----- Signing in ------------------------------------------------------------------------
+
+    /** A code for the user to enter at plex.tv/link. */
+    public static final class Pin {
+        public final long id;
+        public final String code;
+        /** A picture of a QR code that leads to the same place. */
+        public final String qr;
+
+        Pin(long id, String code, String qr) {
+            this.id = id;
+            this.code = code;
+            this.qr = qr;
+        }
+    }
+
+    public Pin pin() throws IOException {
+        Json.Obj p = Http.post(web + "/api/v2/pins").headers(who(null)).object();
+        if (p.num("id", 0) == 0 || p.str("code").isEmpty()) {
+            throw new IOException("plex.tv gave no code");
+        }
+        return new Pin(p.num("id", 0), p.str("code"), p.str("qr"));
+    }
+
+    /** The user's token once they have entered the code; null until then. */
+    public String token(Pin pin) throws IOException {
+        Json.Obj p = Http.get(web + "/api/v2/pins/" + pin.id).headers(who(null)).object();
+        String t = p.str("authToken");
+        return t.isEmpty() ? null : t;
+    }
+
+    /** A Plex Media Server the user can watch from. */
+    public static final class Server {
+        public final String name;
+        public final String id;
+        public final String token;
+        public final boolean owned;
+        /** Ways to reach it, best first: the home network, then the internet, then Plex's relay. */
+        public final List<String> addresses;
+
+        Server(String name, String id, String token, boolean owned, List<String> addresses) {
+            this.name = name;
+            this.id = id;
+            this.token = token;
+            this.owned = owned;
+            this.addresses = addresses;
+        }
+    }
+
+    public List<Server> servers(String token) throws IOException {
+        Json.Arr all = Http.get(web + "/api/v2/resources?includeHttps=1&includeRelay=1").headers(who(token)).array();
+        List<Server> out = new ArrayList<>();
+        for (Json.Obj r : all.objs()) {
+            if (!(',' + r.str("provides") + ',').contains(",server,")) {
+                continue;
+            }
+            List<String> home = new ArrayList<>();
+            List<String> away = new ArrayList<>();
+            List<String> relay = new ArrayList<>();
+            for (Json.Obj c : r.arr("connections").objs()) {
+                String uri = c.str("uri");
+                if (uri.isEmpty()) {
+                    continue;
+                }
+                if (c.bool("relay")) {
+                    relay.add(uri);
+                } else if (c.bool("local")) {
+                    home.add(uri);
+                    // Some home networks won't look up plex.direct names; the plain address
+                    // works wherever the server allows it.
+                    String plain = "http://" + c.str("address") + ":" + c.num("port", 32400);
+                    if (!c.str("address").isEmpty() && !home.contains(plain)) {
+                        home.add(plain);
+                    }
+                } else {
+                    away.add(uri);
+                }
+            }
+            List<String> addresses = new ArrayList<>(home);
+            addresses.addAll(away);
+            addresses.addAll(relay);
+            String serverToken = r.str("accessToken").isEmpty() ? token : r.str("accessToken");
+            if (!addresses.isEmpty()) {
+                out.add(new Server(r.str("name"), r.str("clientIdentifier"), serverToken, r.bool("owned"), addresses));
+            }
+        }
+        // The user's own servers first.
+        List<Server> owned = new ArrayList<>();
+        List<Server> shared = new ArrayList<>();
+        for (Server s : out) {
+            (s.owned ? owned : shared).add(s);
+        }
+        owned.addAll(shared);
+        return owned;
+    }
+
+    /** An account for one of the user's servers. */
+    public static Account account(String id, Server s) {
+        Account a = new Account(id, Account.Service.PLEX);
+        a.name = s.name;
+        a.server = s.addresses.get(0);
+        for (int i = 1; i < s.addresses.size(); i++) {
+            a.others.add(s.addresses.get(i));
+        }
+        a.token = s.token;
+        a.extra.put("machine", s.id);
+        return a;
+    }
+
+    // ----- Reading ---------------------------------------------------------------------------
+
+    @Override
+    public Found read(Account a, int most) throws IOException {
+        Json.Obj answer = null;
+        IOException last = null;
+        for (String base : Servers.addresses(a)) {
+            try {
+                answer = continueWatching(a, base, most);
+                Servers.reached(a, base);
+                break;
+            } catch (Http.Refused e) {
+                throw e;
+            } catch (IOException e) {
+                last = e;
+            }
+        }
+        if (answer == null) {
+            throw last != null ? last : new IOException("no address for " + a.name);
+        }
+        Found f = new Found();
+        for (Json.Obj m : answer.obj("MediaContainer").arr("Metadata").objs()) {
+            Title t = title(a, m);
+            if (t != null) {
+                (t.started() ? f.lately : f.next).add(t);
+            }
+        }
+        return f;
+    }
+
+    private Json.Obj continueWatching(Account a, String base, int most) throws IOException {
+        String size = "X-Plex-Container-Start=0&X-Plex-Container-Size=" + most * 2;
+        try {
+            return Http.get(base + "/hubs/continueWatching/items?" + size).headers(who(a.token)).object();
+        } catch (Http.Refused e) {
+            if (e.code != 404) {
+                throw e;
+            }
+            // Servers from before Continue Watching have On Deck instead.
+            return Http.get(base + "/library/onDeck?" + size).headers(who(a.token)).object();
+        }
+    }
+
+    Title title(Account a, Json.Obj m) {
+        String type = m.str("type");
+        String key = m.str("ratingKey");
+        if (key.isEmpty() || !(type.equals("movie") || type.equals("episode"))) {
+            return null;
+        }
+        Title t = new Title(a, key, Title.Open.of("app", "plex", "server", a.extra.str("machine"), "key", key));
+        if (type.equals("episode")) {
+            t.name = m.str("grandparentTitle");
+            t.episode = "S" + m.num("parentIndex", 0) + " E" + m.num("index", 0);
+            t.episodeName = m.str("title");
+        } else {
+            t.name = m.str("title");
+            t.year = (int) m.num("year", 0);
+        }
+        long offset = m.num("viewOffset", 0);
+        long duration = m.num("duration", 0);
+        if (offset > 0 && duration > 0) {
+            t.progress = Math.min(1, (double) offset / duration);
+            t.minutesLeft = (duration - offset) / 60_000;
+        }
+        t.when = m.num("lastViewedAt", 0) * 1000;
+        t.summary = m.str("summary");
+        String picture = first(m, type.equals("episode")
+                ? new String[] {"grandparentArt", "art", "thumb", "grandparentThumb"}
+                : new String[] {"art", "thumb"});
+        if (!picture.isEmpty()) {
+            String base = Servers.addresses(a).get(0);
+            t.picture = base + "/photo/:/transcode?width=960&height=540&minSize=1&upscale=1&url=" + Http.enc(picture);
+        }
+        return t;
+    }
+
+    private static String first(Json.Obj m, String[] keys) {
+        for (String k : keys) {
+            if (m.str(k).startsWith("/")) {
+                return m.str(k);
+            }
+        }
+        return "";
+    }
+
+    @Override
+    public Map<String, String> pictureHeaders(Account a) {
+        return Collections.singletonMap("X-Plex-Token", a.token);
+    }
+
+    /** The headers Plex wants on everything: who is asking, and as whom. */
+    private Map<String, String> who(String token) {
+        Map<String, String> h = new java.util.LinkedHashMap<>();
+        h.put("X-Plex-Product", client.product);
+        h.put("X-Plex-Version", client.version);
+        h.put("X-Plex-Client-Identifier", client.deviceId);
+        h.put("X-Plex-Device-Name", client.device);
+        h.put("X-Plex-Platform", "Android");
+        if (token != null) {
+            h.put("X-Plex-Token", token);
+        }
+        return h;
+    }
+}

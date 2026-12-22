@@ -119,6 +119,7 @@ palette.graphite = Graphite
 
 # Plugins: other apps that offer rows of titles
 plugins.note = Plugins are apps that offer rows of titles, such as what you are part way through on a media server. Nothing from a plugin is shown until you switch it on here. Spotlight shows rows that ask for it as one large title with the rest fanned out behind.
+plugins.setup = Set up {}
 plugins.none = No plugins are installed. Plugins are apps that offer rows of titles, such as what you are part way through on a media server. Once one is installed, switch it on here.
 
 rows.sort = Sort apps

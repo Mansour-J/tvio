@@ -44,13 +44,14 @@ jobs:
           TVIO_KEY_ALIAS: ${{ secrets.TVIO_KEY_ALIAS }}
         run: |
           cargo xtask apk --release
+          cargo xtask plugin watched-lately --release
           cd out
-          sha256sum "tvio-$VERSION.apk" > SHA256SUMS
+          sha256sum "tvio-$VERSION.apk" tvio-watched-lately.apk > SHA256SUMS
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "tvio-$VERSION.apk"
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "out/tvio-$VERSION.apk" out/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" "out/tvio-$VERSION.apk" out/tvio-watched-lately.apk out/SHA256SUMS \
             --title "Tvio $VERSION" --generate-notes --verify-tag

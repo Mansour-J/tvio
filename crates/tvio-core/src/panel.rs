@@ -96,6 +96,8 @@ pub enum Act {
     Open(System),
     /// Switches a plugin on or off, by package.
     Plugin(String),
+    /// Opens a plugin's own screen for setting it up.
+    PluginSetup(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -391,6 +393,7 @@ impl Launcher {
                 self.dirty = true;
             }
             (Act::Open(s), _) => self.emit(Effect::Open(s)),
+            (Act::PluginSetup(package), _) => self.emit(Effect::PluginSetup(package)),
             (Act::Plugin(package), _) => {
                 if !self.cfg.plugins.remove(&package) {
                     self.cfg.plugins.insert(package);
@@ -675,17 +678,15 @@ impl Launcher {
             }
             Page::Plugins => {
                 note = t(if self.plugins.is_empty() { "plugins.none" } else { "plugins.note" });
-                let mut items: Vec<Item> = self
-                    .plugins
-                    .iter()
-                    .map(|p| {
-                        plain(
-                            &p.label,
-                            on(self.cfg.plugins.contains(&p.package)),
-                            Act::Plugin(p.package.clone()),
-                        )
-                    })
-                    .collect();
+                let mut items: Vec<Item> = Vec::new();
+                for p in &self.plugins {
+                    let act = Act::Plugin(p.package.clone());
+                    items.push(plain(&p.label, on(self.cfg.plugins.contains(&p.package)), act));
+                    if p.setup {
+                        let label = self.s.with("plugins.setup", &p.label);
+                        items.push(item(label, Icon::Settings, Act::PluginSetup(p.package.clone())));
+                    }
+                }
                 let l = &self.cfg.look;
                 items.push(plain(
                     t("look.spotlight"),

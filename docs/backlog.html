@@ -70,7 +70,7 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 <header>
   <p class="kicker">Tvio</p>
   <h1>Backlog</h1>
-  <p class="lede">20 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
+  <p class="lede">22 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
 </header>
 <fieldset class="filters">
   <legend>Show</legend>
@@ -89,21 +89,16 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     <p class="none">Nothing here at the moment.</p>
   </section>
   <section class="column next" aria-labelledby="col-next">
-    <h2 id="col-next">Next <span class="count">7</span></h2>
+    <h2 id="col-next">Next <span class="count">6</span></h2>
     <ul>
       <li class="item" data-area="plugins">
-        <h3>Plex through Halo's feed</h3>
-        <p>A plugin that reads Continue Watching from the feed of <a href="https://github.com/Mansour-J/halo-launcher">Halo</a>, so a Plex server's titles appear as a spotlight.</p>
-        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
+        <h3>Watched Lately against real servers</h3>
+        <p>Its checks run against stand-ins built from each service's documentation, and Jellyfin's public demo. Try it with a real Plex, Emby, Kodi and Stremio account, and the deep links into each app.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span></p>
       </li>
       <li class="item" data-area="plugins">
-        <h3>Jellyfin</h3>
-        <p>A plugin for Resume, Next Up and Latest from a Jellyfin server, opening titles in the Jellyfin app.</p>
-        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
-      </li>
-      <li class="item" data-area="plugins">
-        <h3>Plugin settings</h3>
-        <p>Let a plugin offer its own settings screen, opened from its entry in Tvio's plugin list.</p>
+        <h3>Latest in Watched Lately</h3>
+        <p>A third row, what's new in each library, for those who want it.</p>
         <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span></p>
       </li>
       <li class="item" data-area="docs">
@@ -159,8 +154,23 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     </ul>
   </section>
   <section class="column done" aria-labelledby="col-done">
-    <h2 id="col-done">Done <span class="count">8</span></h2>
+    <h2 id="col-done">Done <span class="count">11</span></h2>
     <ul>
+      <li class="item" data-area="plugins">
+        <h3>Watched Lately</h3>
+        <p>A plugin with what you were part way through on Plex, Jellyfin, Emby, Kodi and Stremio, and what comes next, opening each in its own app or playing on Kodi. Signs in on the TV with codes for the phone; nothing leaves the TV except to those services.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size large">large</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/11">#11</a></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>Plugin set-up screens</h3>
+        <p>A plugin can name a screen of its own, opened from **Set up** under its switch in Settings, Plugins.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/11">#11</a></p>
+      </li>
+      <li class="item" data-area="site">
+        <h3>A plugins page</h3>
+        <p>The product page's Plugins goes to a page of its own: Watched Lately, the sample, what can't be shown and why, and how to write one.</p>
+        <p class="tags"><span class="tag area">site</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/11">#11</a></p>
+      </li>
       <li class="item" data-area="site">
         <h3>A new product page</h3>
         <p>The product preview and the benchmark in the first screen, sections for the spotlight, themes and plugins, and a page of themes. <code>cargo xtask pictures</code> draws its pictures.</p>

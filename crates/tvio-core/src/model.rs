@@ -49,6 +49,8 @@ pub struct Plugin {
     pub label: String,
     /// What it shows, in its own words.
     pub about: String,
+    /// It has a screen of its own for setting it up, such as signing in to a service.
+    pub setup: bool,
 }
 
 /// One of a plugin's rows.
@@ -124,11 +126,16 @@ impl Plugin {
     pub fn parse(tsv: &str) -> Vec<Plugin> {
         records(tsv)
             .filter_map(|f| {
-                let [package, label, about] = f[..] else { return None };
+                let (package, label, about, setup) = match f[..] {
+                    [package, label, about] => (package, label, about, ""),
+                    [package, label, about, setup] => (package, label, about, setup),
+                    _ => return None,
+                };
                 (!package.is_empty()).then(|| Plugin {
                     package: package.into(),
                     label: if label.is_empty() { package.into() } else { label.into() },
                     about: about.into(),
+                    setup: !setup.is_empty(),
                 })
             })
             .collect()
@@ -298,6 +305,9 @@ mod tests {
         assert_eq!(r.items[0].id, "app.x/resume/7");
         assert_eq!((r.items[0].package.as_str(), r.items[0].summary.as_str()), ("app.player", "A station."));
         assert_eq!(Plugin::parse("app.x\t\tAbout\n\tNo package\tx\n")[0].label, "app.x");
+        // A fourth field says the plugin has a set-up screen; plugins from before had three.
+        let both = Plugin::parse("app.x\tX\tAbout\tsetup\napp.y\tY\tAbout\t\napp.z\tZ\tAbout\n");
+        assert_eq!(both.iter().map(|p| p.setup).collect::<Vec<_>>(), [true, false, false]);
     }
 
     #[test]

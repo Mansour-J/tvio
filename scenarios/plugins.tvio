@@ -4,8 +4,14 @@ press settings
 choose "Plugins"
 expect panel "Plugins"
 expect item "Sample library" "Off"
+expect item "Watched Lately" "Off"
+expect item "Set up Watched Lately" ""
 expect item "Spotlight" "Off"
 snap plugins
+
+# A plugin with a set-up screen of its own: Tvio opens it, and nothing else.
+choose "Set up Watched Lately"
+expect asked "setup app.tvio.watchedlately"
 press back x2
 expect no card "Up next" "Low Tide Radio"
 
@@ -54,3 +60,19 @@ expect item "Sample library" "Off"
 press back x2
 expect no card "Up next" "Low Tide Radio"
 expect row "Inputs"
+
+# Two plugins at once: each brings its own rows, and takes only its own away.
+press settings
+choose "Plugins"
+choose "Watched Lately"
+choose "Sample library"
+press back x2
+expect card "Watched Lately" "Harbour Lights"
+expect card "Next up" "Two Rivers"
+expect card "Up next" "Low Tide Radio"
+press settings
+choose "Plugins"
+choose "Watched Lately"
+press back x2
+expect no card "Watched Lately" "Harbour Lights"
+expect card "Up next" "Low Tide Radio"

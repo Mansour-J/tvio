@@ -96,16 +96,29 @@ pub fn programs() -> Vec<Program> {
 
 /// The made-up plugin's package, as `plugins/sample` is called.
 pub const PLUGIN: &str = "app.tvio.sample";
+/// Watched Lately's package, as `plugins/watched-lately` is called. Here it offers made-up
+/// titles as if from the services it reads.
+pub const WATCHED: &str = "app.tvio.watchedlately";
 
 pub fn plugins() -> Vec<Plugin> {
-    vec![Plugin {
-        package: PLUGIN.into(),
-        label: "Sample library".into(),
-        about: "Made-up titles, for trying plugins out".into(),
-    }]
+    vec![
+        Plugin {
+            package: PLUGIN.into(),
+            label: "Sample library".into(),
+            about: "Made-up titles, for trying plugins out".into(),
+            setup: false,
+        },
+        Plugin {
+            package: WATCHED.into(),
+            label: "Watched Lately".into(),
+            about: "What you were watching on Plex, Jellyfin, Emby, Kodi and Stremio".into(),
+            setup: true,
+        },
+    ]
 }
 
-/// What the made-up plugin offers: a row that would like a spotlight, and one that would not.
+/// What the made-up plugins offer. The sample: a row that would like a spotlight, and one
+/// that would not. Watched Lately: what was being watched, and what comes next.
 pub fn plugin_rows() -> Vec<PluginRow> {
     let titles = |list: &[(&str, &str, Option<f32>, &str)]| -> Vec<Program> {
         list.iter()
@@ -166,13 +179,56 @@ pub fn plugin_rows() -> Vec<PluginRow> {
         ("Blue Hour", "New · Music", None, ""),
         ("Small Engines", "New · Documentary", None, ""),
     ]);
-    let row = |id: &str, title: &str, spotlight, items: Vec<Program>| PluginRow {
-        source: format!("{PLUGIN}/{id}"),
+    let lately = titles(&[
+        (
+            "Harbour Lights",
+            "S2 E5 · 18 min left · Jellyfin",
+            Some(0.62),
+            "A harbour master keeps a ledger of every boat that never came back, and one of them just did.",
+        ),
+        (
+            "The Quiet Planet",
+            "2023 · 41 min left · Plex",
+            Some(0.34),
+            "A sound engineer travels the world recording places with no human noise at all.",
+        ),
+        (
+            "Cold Kitchen",
+            "S1 E8 · 9 min left · Kodi",
+            Some(0.81),
+            "Six chefs, one winter, and a restaurant with no heating.",
+        ),
+        (
+            "Marlow Street",
+            "S4 E2 · 32 min left · Emby",
+            Some(0.27),
+            "Neighbours on a single street in a northern town, over forty years.",
+        ),
+        (
+            "Last Train North",
+            "2019 · 1 h 5 min left · Stremio",
+            Some(0.22),
+            "Strangers stranded at a mountain station wait out a storm that will not stop.",
+        ),
+    ]);
+    let next = titles(&[
+        ("Two Rivers", "S3 E1 · Plex", None, ""),
+        ("The Night Desk", "S1 E5 · Jellyfin", None, ""),
+        ("Glasshouse", "S2 E3 · Kodi", None, ""),
+        ("Ninth Floor", "S1 E2 · Stremio", None, ""),
+    ]);
+    let row = |plugin: &str, id: &str, title: &str, spotlight, items: Vec<Program>| PluginRow {
+        source: format!("{plugin}/{id}"),
         title: title.into(),
         spotlight,
-        items: items.into_iter().map(|p| Program { id: format!("{PLUGIN}/{id}/{}", p.id), ..p }).collect(),
+        items: items.into_iter().map(|p| Program { id: format!("{plugin}/{id}/{}", p.id), ..p }).collect(),
     };
-    vec![row("up-next", "Up next", true, up_next), row("new", "New this week", false, new)]
+    vec![
+        row(PLUGIN, "up-next", "Up next", true, up_next),
+        row(PLUGIN, "new", "New this week", false, new),
+        row(WATCHED, "lately", "Watched Lately", true, lately),
+        row(WATCHED, "next", "Next up", false, next),
+    ]
 }
 
 /// Gives a new launcher everything a scenario expects to find.

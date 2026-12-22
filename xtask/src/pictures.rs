@@ -1,5 +1,5 @@
 //! Makes the product page's pictures: Tvio's own reference renderer draws the demo catalogue
-//! (and the sample plugin's made-up titles) at 1920 x 1080, then Pillow turns each picture
+//! (and the plugins' made-up titles) at 1920 x 1080, then Pillow turns each picture
 //! into the WebP files in site/img. Run it after a visible change: `cargo xtask pictures`.
 
 use crate::tools::{Res, root};
@@ -51,7 +51,12 @@ fn shots() -> Vec<Shot> {
         })
         .collect();
     let spotlight = |on| look(|l| l.spotlight = if on { Spotlight::On } else { Spotlight::Off });
+    // Watched Lately on its own, as most people would have it: what was being watched, large.
+    let mut watched = look(|l| l.spotlight = Spotlight::On);
+    watched.plugins.clear();
+    watched.plugins.insert(demo::WATCHED.into());
     all.extend([
+        Shot { name: "watched-lately", cfg: watched, keys: press(&[Down]), widths: BOTH },
         Shot { name: "spotlight-off", cfg: spotlight(false), keys: press(&[Down]), widths: SMALL },
         Shot { name: "spotlight-on", cfg: spotlight(true), keys: press(&[Down, Right]), widths: SMALL },
         Shot { name: "cards-small", cfg: look(|l| l.cards = CardSize::Small), keys: vec![], widths: SMALL },

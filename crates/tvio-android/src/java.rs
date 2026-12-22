@@ -30,6 +30,8 @@ pub enum Tell {
     Ready = 14,
     /// The plugins the user switched on, one package a line: ask these for rows.
     Plugins = 15,
+    /// Open this plugin's own set-up screen.
+    PluginSetup = 16,
 }
 
 /// Pictures Java can make. The numbers are repeated in `Native.java`.

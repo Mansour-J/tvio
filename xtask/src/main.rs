@@ -38,7 +38,9 @@ On this computer
 
 Building and connecting
   apk [--release]         build the app into out/
-  plugin                  build the sample plugin into out/; see docs/PLUGINS.md
+  plugin [name] [--release]  build the plugins into out/, or one: sample, watched-lately
+  plugin test             test Watched Lately against stand-ins for each service
+  plugin stand            stand-in Jellyfin and Kodi servers, to try Watched Lately on an emulator
   devices                 list what is connected
   emu <api> [--window]    start a television emulator, set up on first use
   emu stop                switch off the emulators started here
@@ -46,7 +48,7 @@ Building and connecting
 
 On a television (-s <name> chooses one, --wake turns its screen on)
   tv run [--release]      build, install and open
-  tv plugin               build and install the sample plugin
+  tv plugin [name]        build and install the plugins, or one of them
   tv test [scenario]      play the scenarios on its screen and compare every picture
   tv bench                measure start-up, smoothness, memory and idle use
   tv compare              measure Tvio against other launchers; see docs/BENCHMARK.md
@@ -129,9 +131,17 @@ fn run(mut args: Args) -> Res {
             Ok(())
         }
         "plugin" => {
+            let flavour = flavour(&mut args);
+            let which = args.word();
             args.done()?;
-            let out = plugin::build()?;
-            println!("{}", out.display());
+            match which.as_deref() {
+                Some("test") => return plugin::test(),
+                Some("stand") => return plugin::stand(),
+                _ => {}
+            }
+            for p in plugin::pick(which.as_deref())? {
+                println!("{}", plugin::build(p, flavour)?.display());
+            }
             Ok(())
         }
         "devices" => device::list(),
@@ -189,8 +199,9 @@ fn on_tv(mut args: Args) -> Res {
             tv::run(&d, flavour, wake)
         }
         "plugin" => {
+            let which = args.word();
             args.done()?;
-            plugin::install(&d)
+            plugin::install(&d, &plugin::pick(which.as_deref())?)
         }
         "test" => {
             let only = args.word();
@@ -309,6 +320,8 @@ fn check() -> Res {
     let android = ["clippy", "-p", "tvio-android", "--features", "devlink", "--target", ABIS[1].rust];
     cargo().args(android).args(["--", "-D", "warnings"]).go()?;
     apk::build(Flavour::Dev, &ABIS.each_ref())?;
+    plugin::test()?;
+    plugin::build(&plugin::WATCHED, Flavour::Dev)?;
     lint::run()?;
     println!("All good.");
     Ok(())

@@ -341,7 +341,7 @@ mod tests {
         for shape in [crate::halo::POSTER_GLOW, crate::halo::ICON_GLOW] {
             let t = rasterise(shape);
             let (w, h) = (t.size as usize, t.h as usize);
-            let edge = |i: usize| i % w == 0 || i % w == w - 1 || i / w == 0 || i / w == h - 1;
+            let edge = |i: usize| i.is_multiple_of(w) || i % w == w - 1 || i / w == 0 || i / w == h - 1;
             let most = (0..w * h).filter(|&i| edge(i)).map(|i| t.coverage[i]).max();
             assert_eq!(most, Some(0), "{shape:?} is cut off");
         }

@@ -71,3 +71,15 @@ expect item "Motion" "Reduced"
 press back x2
 wait 9
 expect focus "Copper Coast"
+
+# A theme that switches spotlights off hides the setting; it comes back, as it was, with
+# the spotlight.
+press settings
+choose "Appearance"
+press left
+expect item "Theme" "Linen"
+expect item "Spotlight" "Off"
+expect no item "Spotlight turns"
+choose "Spotlight"
+expect item "Spotlight turns" "Every 8 seconds"
+snap linen

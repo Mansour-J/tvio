@@ -1209,11 +1209,13 @@ impl Launcher {
     // ----- Spotlights that turn by themselves --------------------------------------------
 
     /// Whether row `r` is a spotlight that turns now: it has somewhere to turn to, and its
-    /// front card rests wholly on screen.
+    /// front card rests wholly on screen. With a screen reader running, the row with focus
+    /// stays put: focus that moves by itself leaves a listener somewhere they did not go.
     fn turns(&self, r: usize) -> bool {
         let m = &self.m;
         let Some(row) = self.rows.get(r) else { return false };
-        if row.shape != Shape::Spotlight || row.tiles.len() < 2 {
+        if row.shape != Shape::Spotlight || row.tiles.len() < 2 || (self.accessible && self.at == At::Row(r))
+        {
             return false;
         }
         let top = m.rows_top + self.row_top(r) - self.scroll_y.target();
@@ -1234,7 +1236,8 @@ impl Launcher {
     }
 
     /// Moves every spotlight on screen on to its next title, from the last back to the
-    /// first. Nothing is announced: the user did not move, so a screen reader stays quiet.
+    /// first. Only a row without focus turns while a screen reader runs, so there is
+    /// nothing to announce.
     fn turn(&mut self, now: Time) {
         self.turn_from = Some(now);
         for r in 0..self.rows.len() {

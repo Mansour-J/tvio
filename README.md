@@ -21,8 +21,8 @@ doesn't recommend anything.
   Android's Watch Next list. Android asks you once for permission.
 - **Hold OK on an app** to favourite, move, hide, lock with a PIN, add to a row, give it a
   number or colour button on the remote, see its info, or uninstall it.
-- **Themes**: Lamp, Midnight, Forest, Cinema, Halo and Playroom set colours, accent,
-  backdrop and cards in one go. Change any part and it becomes your own.
+- **Themes**: Lamp, Midnight, Forest, Cinema, Halo, Playroom and the light Linen set
+  colours, accent, backdrop and cards in one go. Change any part and it becomes your own.
 - **Appearance**: colours, card size, corners, accent and focus colour, backdrop, a picture
   of your own, app names, screen margin and reduced motion.
 - **Spotlight**, if you want it: a row of titles shown as one large card with the next ones

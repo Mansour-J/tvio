@@ -102,6 +102,7 @@ accent.violet = Violet
 accent.sky = Sky
 accent.mint = Mint
 accent.paper = Paper
+accent.indigo = Indigo
 
 # Themes: colours, accent, background and cards in one go
 theme.lamp = Lamp
@@ -110,12 +111,14 @@ theme.forest = Forest
 theme.cinema = Cinema
 theme.halo = Halo
 theme.playroom = Playroom
+theme.linen = Linen
 theme.own = Your own
 palette.ember = Ember
 palette.midnight = Midnight
 palette.forest = Forest
 palette.plum = Plum
 palette.graphite = Graphite
+palette.linen = Linen
 
 # Plugins: other apps that offer rows of titles
 plugins.note = Plugins are apps that offer rows of titles, such as what you are part way through on a media server. Nothing from a plugin is shown until you switch it on here. Spotlight shows rows that ask for it as one large title with the rest fanned out behind.

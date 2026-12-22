@@ -76,6 +76,7 @@ jobs:
           path: |
             bench/results/ci-emulator-api-36.toml
             docs/BENCHMARK.md
+            target/bench/idle/
             target/avd/*.log
             target/diagnostics/
           if-no-files-found: ignore

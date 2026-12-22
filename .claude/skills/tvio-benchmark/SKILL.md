@@ -30,7 +30,8 @@ Everything runs through `cargo xtask`. The method, figures and their meaning are
 ## Rerun locally (about 20 minutes for 3 rounds)
 
 ```sh
-cargo xtask emu 36                                  # Android 16 Google TV emulator, x86_64
+cargo xtask emu stop                                # start from a fresh emulator: a long-running one
+cargo xtask emu 36                                  # slows down. Android 16 Google TV, x86_64
 cargo xtask tv -s emulator-5632 compare             # 3 rounds; writes bench/results/emulator-api-36.toml
 cargo xtask emu stop
 ```
@@ -38,6 +39,12 @@ cargo xtask emu stop
 The command also rewrites `docs/BENCHMARK.md`. Options: `--rounds 5`, `--only tvio,flauncher`,
 `--name <id>`. On Windows run a copy of the binary (`cp target/debug/xtask.exe target/xt.exe`) and
 redirect output to a file rather than piping it: the emulator keeps a pipe open and the shell waits.
+
+Close what you can on the computer first (Docker, other emulators, builds). If one launcher
+suddenly fails to open "within Android's ten seconds" again and again, the emulator has slowed
+down: restart it and run again rather than accepting the result. If something about a run is
+worth knowing (a busy computer, one slow round), add `note = "..."` under `apps = ...` in the
+results file and run `cargo xtask benchmark`; the note appears above that run's table.
 
 FLauncher ships no 32-bit x86 build, so x86 emulators (API 34 and older images) cannot run it; use
 `--only tvio,projectivy,tv-launcher` there. Comparing needs Android 12 (API 31) or later.
@@ -66,7 +73,8 @@ CI's emulator draws without a graphics card, so its figures differ from a deskto
 ## After a rerun
 
 1. Read the new table in `docs/BENCHMARK.md` and compare it with the previous results
-   (`git diff bench/results`). Look into large changes before publishing them.
+   (`git diff bench/results`). Look into large changes before publishing them. Each figure is
+   kept per round in the results file; a single odd round shows up as a wide range in brackets.
 2. Update the comparison on the site (`site/index.html`, the Speed section) and the summary in
    `docs/PERFORMANCE.md` if the figures changed.
 3. `cargo xtask check` (it fails if docs/BENCHMARK.md is stale), then commit.

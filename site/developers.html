@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developers: Tvio</title>
+<meta name="description" content="Tvio is open source: Rust with a little Java, no Gradle, and one command to build, test and measure it on a computer, an emulator or a TV. How to start, add your TV, and write a plugin.">
+<link rel="canonical" href="https://tvio.mansour.co.nz/developers.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0F0E0E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tvio.mansour.co.nz/developers.html">
+<meta property="og:title" content="Tvio for developers">
+<meta property="og:description" content="Open source, and easy to work on.">
+<meta property="og:image" content="https://tvio.mansour.co.nz/img/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Tvio, home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>
+      Tvio
+    </a>
+    <nav class="pages" aria-label="Pages">
+      <a href="/features.html">Features</a>
+      <a href="/themes.html">Themes</a>
+      <a href="/plugins.html">Plugins</a>
+      <a href="/speed.html">Speed</a>
+      <a href="/developers.html" aria-current="page">Developers</a>
+    </nav>
+    <a class="button primary small" href="/install.html">Install</a>
+    <details class="menu">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</summary>
+      <nav aria-label="Pages">
+        <a href="/">Home</a>
+        <a href="/features.html">Features</a>
+        <a href="/themes.html">Themes</a>
+        <a href="/plugins.html">Plugins</a>
+        <a href="/speed.html">Speed</a>
+        <a href="/install.html">Install</a>
+        <a href="/developers.html" aria-current="page">Developers</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero page">
+    <div class="wrap">
+      <p class="eyebrow">Developers</p>
+      <h1>Open source, and easy to work on.</h1>
+      <p class="lede">Tvio is Rust, with a little Java for the parts of Android only Java can reach. There's no Gradle: one command builds, tests and measures it, on your computer, an emulator or a real TV. MIT or Apache-2.0, your choice.</p>
+    </div>
+  </div>
+
+  <section id="start" aria-labelledby="source-title">
+    <div class="wrap split">
+      <div>
+        <div class="head" style="margin-bottom: 0;">
+          <h2 id="source-title">Start here</h2>
+          <p>You need Rust, a Java kit (17 or later) and the Android SDK. <code>cargo xtask doctor</code> checks them all and says how to get what's missing. Then try Tvio in a window, on an emulator, or on your own TV.</p>
+        </div>
+        <div class="links">
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PLUGINS.md">Plugins</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/TESTING.md">Testing</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">Performance</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">Backlog</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md">Contributing</a>
+        </div>
+      </div>
+      <pre><code><span class="c"># Tvio in a window, the keyboard as the remote</span>
+cargo xtask sim
+
+<span class="c"># a Google TV emulator, set up on first use</span>
+cargo xtask emu 34
+
+<span class="c"># build, install and open on a TV or emulator</span>
+cargo xtask tv run
+
+<span class="c"># the plugins, on the same TV</span>
+cargo xtask tv plugin
+
+<span class="c"># the app, signed and ready to install</span>
+cargo xtask apk --release</code></pre>
+    </div>
+  </section>
+
+  <section id="report" aria-labelledby="report-title">
+    <div class="wrap split">
+      <div class="head" style="margin-bottom: 0;">
+        <h2 id="report-title">Add your TV</h2>
+        <p>Every check so far ran on Google's emulators. One command tests Tvio on a real TV, measures it, and writes a report for the <a href="https://github.com/Mansour-J/tvio/blob/main/docs/DEVICES.md">device list</a>. Send it as a pull request.</p>
+        <div class="links"><a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">How to add a report</a></div>
+      </div>
+      <pre><code><span class="c"># with the TV connected over adb</span>
+cargo xtask tv report my-tv</code></pre>
+    </div>
+  </section>
+
+  <section id="plugins" aria-labelledby="plugins-title">
+    <div class="wrap split">
+      <div class="head" style="margin-bottom: 0;">
+        <h2 id="plugins-title">Write a plugin</h2>
+        <p>A plugin is an Android app with one content provider: Tvio asks it which rows it has and what's in them, and draws them like its own. A sample shows how, and Watched Lately is a full one to read.</p>
+        <div class="links">
+          <a class="button quiet small" href="/plugins.html#write">Plugins, for developers</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PLUGINS.md">The plugin guide</a>
+        </div>
+      </div>
+      <pre><code><span class="c"># build them, and their checks</span>
+cargo xtask plugin
+cargo xtask plugin test
+
+<span class="c"># stand-in Jellyfin and Kodi to try one with</span>
+cargo xtask plugin stand</code></pre>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="wrap">
+      <h2 id="cta-title">Help make it better.</h2>
+      <p>Reports from real TVs help most right now, then translations, then fixes and features.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/Mansour-J/tvio">Tvio on GitHub</a>
+        <a class="button quiet" href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md">How to contribute</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="about">
+      <a class="brand" href="/" aria-label="Tvio, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>Tvio</a>
+      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+    </div>
+    <nav aria-label="Site">
+      <h2>Tvio</h2>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/features.html">Features</a></li>
+        <li><a href="/themes.html">Themes</a></li>
+        <li><a href="/plugins.html">Plugins</a></li>
+        <li><a href="/speed.html">Speed</a></li>
+        <li><a href="/developers.html">Developers</a></li>
+        <li><a href="/install.html">Install</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href="https://github.com/Mansour-J/tvio">Source on GitHub</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md#reporting-a-problem">Report a problem</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">What's next</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap legal">
+    <p>© 2026 Tvio contributors. <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-APACHE">Apache-2.0</a>.</p>
+    <p>An independent project. The pictures are drawn by Tvio itself; the apps, programmes and artwork in them are made up. Android TV and Google TV are trademarks of Google LLC, and other services named here belong to their owners. Typeface: Atkinson Hyperlegible Next (<a href="/fonts/OFL.txt">SIL OFL</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -11,6 +11,7 @@ mod lint;
 mod matrix;
 mod pictures;
 mod plugin;
+mod site;
 mod tools;
 mod tv;
 mod zip;
@@ -34,6 +35,7 @@ On this computer
   matrix [--check]        make docs/DEVICES.md from what devices/ knows
   benchmark [--check]     make docs/BENCHMARK.md from what bench/ knows
   backlog [--check]       make docs/backlog.html from docs/BACKLOG.md
+  site [--check]          write the shared menu and footer into every page of site/
   pictures                draw the product page's pictures into site/img (needs Pillow)
 
 Building and connecting
@@ -158,6 +160,11 @@ fn run(mut args: Args) -> Res {
             let check = args.flag("--check");
             args.done()?;
             backlog::run(check)
+        }
+        "site" => {
+            let check = args.flag("--check");
+            args.done()?;
+            site::run(check)
         }
         "matrix" => {
             let check = args.flag("--check");
@@ -313,6 +320,7 @@ fn check() -> Res {
     matrix::run(true)?;
     compare::page(true)?;
     backlog::run(true)?;
+    site::run(true)?;
     if let Err(e) = Sdk::find() {
         println!("Everything that can be checked without the Android SDK is fine. The rest was skipped: {e}");
         return Ok(());

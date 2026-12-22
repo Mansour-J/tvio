@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speed: Tvio</title>
+<meta name="description" content="How fast Tvio is: measured against Projectivy, FLauncher and TV Launcher on the same TV emulator, and how it stays quick on cheap TV boxes.">
+<link rel="canonical" href="https://tvio.mansour.co.nz/speed.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0F0E0E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tvio.mansour.co.nz/speed.html">
+<meta property="og:title" content="How fast Tvio is">
+<meta property="og:description" content="Measured against three other launchers on the same TV emulator.">
+<meta property="og:image" content="https://tvio.mansour.co.nz/img/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Tvio, home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>
+      Tvio
+    </a>
+    <nav class="pages" aria-label="Pages">
+      <a href="/features.html">Features</a>
+      <a href="/themes.html">Themes</a>
+      <a href="/plugins.html">Plugins</a>
+      <a href="/speed.html" aria-current="page">Speed</a>
+      <a href="/developers.html">Developers</a>
+    </nav>
+    <a class="button primary small" href="/install.html">Install</a>
+    <details class="menu">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</summary>
+      <nav aria-label="Pages">
+        <a href="/">Home</a>
+        <a href="/features.html">Features</a>
+        <a href="/themes.html">Themes</a>
+        <a href="/plugins.html">Plugins</a>
+        <a href="/speed.html" aria-current="page">Speed</a>
+        <a href="/install.html">Install</a>
+        <a href="/developers.html">Developers</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero page">
+    <div class="wrap">
+      <p class="eyebrow">Speed</p>
+      <h1>Built for the TV you already have.</h1>
+      <p class="lede">A home screen gets opened more than any other app, often on the cheapest hardware in the house. Tvio is built for that.</p>
+      <div class="bench" style="margin-top: 48px;" role="region" aria-labelledby="bench-title">
+        <div class="bench-head">
+          <h2 id="bench-title">Measured against three other launchers</h2>
+          <p>Same TV emulator, same 40 apps, middle of three rounds. Shorter is better.</p>
+        </div>
+        <div class="charts">
+          <figure class="chart">
+            <figcaption>Opens in<span>milliseconds, from the Home button</span></figcaption>
+            <ol>
+              <li class="us" title="Tvio 0.1: 441 ms"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.479"></span></span><span class="value">441 ms</span></li>
+              <li title="TV Launcher 1.6.3: 462 ms"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.502"></span></span><span class="value">462 ms</span></li>
+              <li title="Projectivy Launcher 4.74: 697 ms"><span class="name">Projectivy</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.758"></span></span><span class="value">697 ms</span></li>
+              <li title="FLauncher 2025.07: 920 ms"><span class="name">FLauncher</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">920 ms</span></li>
+            </ol>
+          </figure>
+          <figure class="chart">
+            <figcaption>Processor, while moving<span>milliseconds of work each second</span></figcaption>
+            <ol>
+              <li class="us" title="Tvio 0.1: 108 ms/s"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.206"></span></span><span class="value">108</span></li>
+              <li title="TV Launcher 1.6.3: 161 ms/s"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.307"></span></span><span class="value">161</span></li>
+              <li title="Projectivy Launcher 4.74: 445 ms/s"><span class="name">Projectivy</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.849"></span></span><span class="value">445</span></li>
+              <li title="FLauncher 2025.07: 524 ms/s"><span class="name">FLauncher</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">524</span></li>
+            </ol>
+          </figure>
+          <figure class="chart">
+            <figcaption>Memory<span>megabytes, at rest on the home screen</span></figcaption>
+            <ol>
+              <li class="us" title="Tvio 0.1: 20 MB"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.233"></span></span><span class="value">20 MB</span></li>
+              <li title="TV Launcher 1.6.3: 28 MB"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.326"></span></span><span class="value">28 MB</span></li>
+              <li title="Projectivy Launcher 4.74: 86 MB"><span class="name">Projectivy</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">86 MB</span></li>
+              <li title="FLauncher 2025.07: 86 MB"><span class="name">FLauncher</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">86 MB</span></li>
+            </ol>
+          </figure>
+        </div>
+        <p class="note">Left alone, Tvio and TV Launcher used no processor time at all. FLauncher moved most smoothly. *TV Launcher shows at most 14 apps, so it had less to draw. Measured on an emulator on a desktop computer: this shows how the launchers compare on one machine, not how fast any of them will be on your TV. <a href="#compare-title">Every figure</a>, and <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">how to run it yourself</a>.</p>
+      </div>
+    </div>
+  </div>
+
+  <section id="speed" aria-labelledby="speed-title">
+    <div class="wrap split">
+      <div>
+        <h2 id="speed-title" class="vh">How it stays quick</h2>
+        <ul class="points">
+          <li>
+            <h3>It draws everything itself</h3>
+            <p>A small Rust core draws every frame through OpenGL ES 2.0: one path, on every TV chip, old or new.</p>
+          </li>
+          <li>
+            <h3>One texture read per pixel</h3>
+            <p>Artwork is resized once, with its rounded corners baked in, so even the weakest graphics chips have room to spare. A spotlight's big picture is made once at its own size.</p>
+          </li>
+          <li>
+            <h3>Nothing moves, nothing runs</h3>
+            <p>When the screen is still, Tvio draws nothing and runs no timers. It wakes only when you press a button or something changes.</p>
+          </li>
+          <li>
+            <h3>The first picture comes first</h3>
+            <p>Tvio lays out its first picture from what it saved last time, before Android has been asked anything.</p>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <div class="stats">
+          <div class="stat"><b>0</b><span>frames drawn while left alone, spotlight included</span></div>
+          <div class="stat"><b>&lt;4&nbsp;ms</b><span>of processor time per frame, at most</span></div>
+          <div class="stat"><b>4.5&nbsp;MB</b><span>for all four kinds of processor</span></div>
+          <div class="stat"><b>33/33</b><span>reference pictures right on Google's Android&nbsp;16 TV emulator</span></div>
+        </div>
+        <p class="note">Measured on Google's TV emulators in December 2026. Emulators say nothing about a real TV's speed, so <a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">reports from real devices</a> come next. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">How it's measured</a>.</p>
+      </div>
+    </div>
+    <div class="wrap compare">
+      <h3 id="compare-title">Side by side</h3>
+      <p class="lede">Tvio and three other launchers on the same Android&nbsp;16 TV emulator, each given the same 40 made-up apps and measured in turns, over three rounds. Middle values; lower is better, except for smoothness.</p>
+      <div class="table" role="region" aria-labelledby="compare-title" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Launcher</th><th scope="col">Opens in</th><th scope="col">Smoothness</th><th scope="col">Processor, moving</th><th scope="col">Processor, idle</th><th scope="col">Memory</th><th scope="col">Size</th></tr>
+          </thead>
+          <tbody>
+            <tr class="us"><th scope="row">Tvio 0.1</th><td>441 ms</td><td>90.0 %</td><td>108 ms/s</td><td>0 ms/min</td><td>20 MB</td><td>1.3 MB</td></tr>
+            <tr><th scope="row">Projectivy Launcher 4.74</th><td>697 ms</td><td>84.6 %</td><td>445 ms/s</td><td>90 ms/min</td><td>86 MB</td><td>11.0 MB</td></tr>
+            <tr><th scope="row">FLauncher 2025.07</th><td>920 ms</td><td>96.8 %</td><td>524 ms/s</td><td>330 ms/min</td><td>86 MB</td><td>10.6 MB</td></tr>
+            <tr><th scope="row">TV Launcher 1.6.3*</th><td>462 ms</td><td>72.4 %</td><td>161 ms/s</td><td>0 ms/min</td><td>28 MB</td><td>1.1 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">FLauncher moved most smoothly. Tvio opened fastest and used the least processor time and memory. *TV Launcher shows at most 14 apps, so it had less to draw. Measured in December 2026 on an emulator running on a desktop computer, not on a TV: the figures show how the launchers compare on the same machine, not how fast any of them will be on yours. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">Every figure, the method, and how to run it yourself</a>.</p>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="wrap">
+      <h2 id="cta-title">Feel the difference.</h2>
+      <p>Install it on your own TV, and if you can, send us how it runs there.</p>
+      <div class="actions">
+        <a class="button primary" href="/install.html">Install Tvio</a>
+        <a class="button quiet" href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="about">
+      <a class="brand" href="/" aria-label="Tvio, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>Tvio</a>
+      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+    </div>
+    <nav aria-label="Site">
+      <h2>Tvio</h2>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/features.html">Features</a></li>
+        <li><a href="/themes.html">Themes</a></li>
+        <li><a href="/plugins.html">Plugins</a></li>
+        <li><a href="/speed.html">Speed</a></li>
+        <li><a href="/developers.html">Developers</a></li>
+        <li><a href="/install.html">Install</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href="https://github.com/Mansour-J/tvio">Source on GitHub</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md#reporting-a-problem">Report a problem</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">What's next</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap legal">
+    <p>© 2026 Tvio contributors. <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-APACHE">Apache-2.0</a>.</p>
+    <p>An independent project. The pictures are drawn by Tvio itself; the apps, programmes and artwork in them are made up. Android TV and Google TV are trademarks of Google LLC, and other services named here belong to their owners. Typeface: Atkinson Hyperlegible Next (<a href="/fonts/OFL.txt">SIL OFL</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -29,18 +29,26 @@
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>
       Tvio
     </a>
-    <nav aria-label="Pages">
+    <nav class="pages" aria-label="Pages">
+      <a href="/features.html">Features</a>
       <a href="/themes.html" aria-current="page">Themes</a>
       <a href="/plugins.html">Plugins</a>
-      <a href="/#features">Features</a>
-      <a href="/#speed">Speed</a>
-      <a href="/#devices">Devices</a>
-      <a href="/#open-source">Open source</a>
+      <a href="/speed.html">Speed</a>
+      <a href="/developers.html">Developers</a>
     </nav>
-    <a class="button quiet small" href="https://github.com/Mansour-J/tvio">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-      GitHub
-    </a>
+    <a class="button primary small" href="/install.html">Install</a>
+    <details class="menu">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</summary>
+      <nav aria-label="Pages">
+        <a href="/">Home</a>
+        <a href="/features.html">Features</a>
+        <a href="/themes.html" aria-current="page">Themes</a>
+        <a href="/plugins.html">Plugins</a>
+        <a href="/speed.html">Speed</a>
+        <a href="/install.html">Install</a>
+        <a href="/developers.html">Developers</a>
+      </nav>
+    </details>
   </div>
 </header>
 
@@ -283,17 +291,44 @@
         <li>Press left and right to go through the themes, then <b>Back</b> when you like what you see.</li>
       </ol>
       <div class="actions" style="justify-content: flex-start; margin-top: 40px;">
-        <a class="button primary" href="https://github.com/Mansour-J/tvio">Get Tvio on GitHub</a>
-        <a class="button quiet" href="/">Back to Tvio</a>
+        <a class="button primary" href="/install.html">Install Tvio</a>
+        <a class="button quiet" href="/features.html">Everything else it does</a>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">
+  <div class="wrap foot">
+    <div class="about">
+      <a class="brand" href="/" aria-label="Tvio, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>Tvio</a>
+      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+    </div>
+    <nav aria-label="Site">
+      <h2>Tvio</h2>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/features.html">Features</a></li>
+        <li><a href="/themes.html">Themes</a></li>
+        <li><a href="/plugins.html">Plugins</a></li>
+        <li><a href="/speed.html">Speed</a></li>
+        <li><a href="/developers.html">Developers</a></li>
+        <li><a href="/install.html">Install</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href="https://github.com/Mansour-J/tvio">Source on GitHub</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md#reporting-a-problem">Report a problem</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">What's next</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap legal">
     <p>© 2026 Tvio contributors. <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-APACHE">Apache-2.0</a>.</p>
-    <p>Pictures drawn by Tvio itself; the apps, programmes and artwork are made up. Android TV and Google TV are trademarks of Google LLC.</p>
+    <p>An independent project. The pictures are drawn by Tvio itself; the apps, programmes and artwork in them are made up. Android TV and Google TV are trademarks of Google LLC, and other services named here belong to their owners. Typeface: Atkinson Hyperlegible Next (<a href="/fonts/OFL.txt">SIL OFL</a>).</p>
   </div>
 </footer>
 </body>

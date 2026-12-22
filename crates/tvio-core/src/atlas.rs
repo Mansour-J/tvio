@@ -156,7 +156,8 @@ impl Atlas {
     /// Packs a bitmap and queues its upload. Returns `None` when there is no room left.
     pub fn add(&mut self, w: u32, h: u32, coverage: Vec<u8>) -> Option<(u32, u32)> {
         debug_assert_eq!(coverage.len(), (w * h) as usize);
-        // One texel of padding keeps bilinear sampling from picking up the neighbours.
+        // An empty texel between them keeps bilinear sampling from picking up the neighbours.
+        // It has to be sent too: after a reset, something old is still there.
         let (pw, ph) = (w + 1, h + 1);
         if pw > ATLAS_SIZE {
             return None;
@@ -166,9 +167,9 @@ impl Atlas {
             .iter_mut()
             .filter(|s| s.h >= ph && s.h <= ph + ph / 2 + 4 && s.x + pw <= ATLAS_SIZE)
             .min_by_key(|s| s.h);
-        let (x, y) = match shelf {
+        let (x, y, tall) = match shelf {
             Some(s) => {
-                let at = (s.x, s.y);
+                let at = (s.x, s.y, s.h);
                 s.x += pw;
                 at
             }
@@ -179,10 +180,25 @@ impl Atlas {
                 let y = self.next_y;
                 self.next_y += ph;
                 self.shelves.push(Shelf { y, h: ph, x: pw });
-                (0, y)
+                // What is shorter than the shelf doesn't reach its last line, and the next
+                // shelf starts right under it.
+                let empty = vec![0; ATLAS_SIZE as usize];
+                self.pending.push(Upload::Atlas {
+                    x: 0,
+                    y: y + ph - 1,
+                    w: ATLAS_SIZE,
+                    h: 1,
+                    coverage: empty,
+                });
+                (0, y, ph)
             }
         };
-        self.pending.push(Upload::Atlas { x, y, w, h, coverage });
+        // As tall as the shelf, for a taller neighbour to its right.
+        let mut padded = vec![0; (pw * tall) as usize];
+        for (to, from) in padded.chunks_exact_mut(pw as usize).zip(coverage.chunks_exact(w as usize)) {
+            to[..w as usize].copy_from_slice(from);
+        }
+        self.pending.push(Upload::Atlas { x, y, w: pw, h: tall, coverage: padded });
         Some((x, y))
     }
 
@@ -319,6 +335,41 @@ fn nine_slice(corner: u32, r: f32, rim: u32, cover: impl Fn(f32) -> u8) -> Tile 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// After a reset the texture still has everything from before in it, which must not show
+    /// around the edges of what is drawn larger or at an angle.
+    #[test]
+    fn nothing_old_is_left_around_a_sprite() {
+        const N: usize = ATLAS_SIZE as usize;
+        let mut a = Atlas::new();
+        a.reset();
+        let mut texture = vec![255u8; N * N];
+        let mut placed = Vec::new();
+        for i in 0..400u32 {
+            let (w, h) = (3 + i * 7 % 61, 3 + i * 13 % 47);
+            let (x, y) = a.add(w, h, vec![9; (w * h) as usize]).unwrap();
+            placed.push((x as usize, y as usize, w as usize, h as usize));
+        }
+        let mut uploads = Vec::new();
+        a.take_uploads(&mut uploads);
+        for u in uploads {
+            let Upload::Atlas { x, y, w, h, coverage } = u else { panic!("only the atlas") };
+            for (j, line) in coverage.chunks_exact(w as usize).enumerate() {
+                let at = (y as usize + j) * N + x as usize;
+                texture[at..at + line.len()].copy_from_slice(line);
+            }
+            assert_eq!(coverage.len(), (w * h) as usize);
+        }
+        for (x, y, w, h) in placed {
+            for v in y.saturating_sub(1)..(y + h + 1).min(N) {
+                for u in x.saturating_sub(1)..(x + w + 1).min(N) {
+                    let inside = (x..x + w).contains(&u) && (y..y + h).contains(&v);
+                    let want = if inside { 9 } else { 0 };
+                    assert_eq!(texture[v * N + u], want, "at {u},{v} by the {w}x{h} one at {x},{y}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn packed_rectangles_never_overlap() {

@@ -10,9 +10,9 @@ name: ci
 on:
   push:
     branches: [main]
-    paths-ignore: ["site/**", "netlify.toml"]
+    paths-ignore: ["netlify.toml"]
   pull_request:
-    paths-ignore: ["site/**", "netlify.toml"]
+    paths-ignore: ["netlify.toml"]
   workflow_dispatch:
 
 # A newer push makes a run for the same branch pointless.

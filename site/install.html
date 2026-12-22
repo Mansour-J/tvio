@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install: Tvio</title>
+<meta name="description" content="How to install Tvio on an Android TV or Google TV with just the remote: get Downloader, type one address, and make Tvio your home screen. Plus Watched Lately, and what to do if something's not right.">
+<link rel="canonical" href="https://tvio.mansour.co.nz/install.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0F0E0E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tvio.mansour.co.nz/install.html">
+<meta property="og:title" content="Install Tvio">
+<meta property="og:description" content="On your TV in a few minutes, with just the remote.">
+<meta property="og:image" content="https://tvio.mansour.co.nz/img/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Tvio, home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>
+      Tvio
+    </a>
+    <nav class="pages" aria-label="Pages">
+      <a href="/features.html">Features</a>
+      <a href="/themes.html">Themes</a>
+      <a href="/plugins.html">Plugins</a>
+      <a href="/speed.html">Speed</a>
+      <a href="/developers.html">Developers</a>
+    </nav>
+    <a class="button primary small" href="/install.html" aria-current="page">Install</a>
+    <details class="menu">
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</summary>
+      <nav aria-label="Pages">
+        <a href="/">Home</a>
+        <a href="/features.html">Features</a>
+        <a href="/themes.html">Themes</a>
+        <a href="/plugins.html">Plugins</a>
+        <a href="/speed.html">Speed</a>
+        <a href="/install.html" aria-current="page">Install</a>
+        <a href="/developers.html">Developers</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero page">
+    <div class="wrap">
+      <p class="eyebrow">Install</p>
+      <h1>On your TV in a few minutes.</h1>
+      <p class="lede">Four steps to install it, three to make it your home screen, all with the remote. You can go back to your old home screen whenever you like.</p>
+      <div class="callout" role="note">
+        <span class="dot" aria-hidden="true"></span>
+        <p><b>Before the first release.</b> Tvio 0.1 hasn't been published yet, so the address in step 2 doesn't work until it is.</p>
+        <p>Until then, the newest build is on GitHub: open the <a href="https://github.com/Mansour-J/tvio/actions/workflows/ci.yml?query=branch%3Amain+is%3Asuccess">latest build</a>, download <b>tvio-apk</b> (a free GitHub account is needed), unzip it, and install it from a computer or a USB stick, as below under "Installing from a computer instead".</p>
+      </div>
+      <ul class="chips" aria-label="On this page">
+        <li><a href="#devices">Will it run?</a></li>
+        <li><a href="#install">Install it</a></li>
+        <li><a href="#home">Make it your home</a></li>
+        <li><a href="#watched-lately">Watched Lately</a></li>
+        <li><a href="#help">If something's not right</a></li>
+      </ul>
+    </div>
+  </div>
+
+  <section id="devices" style="padding-top: 72px;" aria-labelledby="devices-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="devices-title">Will it run on my TV?</h2>
+        <p>Tvio is for TVs and boxes with Android TV or Google TV, from Android 5.0 on: if your TV has the Google Play Store, it almost certainly works. The <a href="https://github.com/Mansour-J/tvio/blob/main/docs/DEVICES.md">device list</a> says what has been checked where.</p>
+      </div>
+      <div class="devices">
+        <div class="card">
+          <h3><span class="badge ok" aria-hidden="true"></span>Verified on emulator</h3>
+          <ul>
+            <li>Android TV, Android 6.0</li>
+            <li>Android TV, Android 9</li>
+            <li>Google TV, Android 14</li>
+            <li>Google TV, Android 16, with 16&nbsp;KB memory pages</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="badge maybe" aria-hidden="true"></span>Expected, not yet tested</h3>
+          <ul>
+            <li>Google TV Streamer</li>
+            <li>Chromecast with Google TV, 4K and HD</li>
+            <li>NVIDIA Shield TV</li>
+            <li>onn. Google TV 4K Pro</li>
+            <li>Xiaomi TV Box S (2nd Gen)</li>
+            <li>Fire TV Stick 4K Max (2nd gen)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="badge no" aria-hidden="true"></span>Not supported</h3>
+          <ul>
+            <li>Fire TV devices with Vega OS, such as the Fire TV Stick 4K Select. Vega OS can't run Android apps.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Step by step</p>
+        <h2 id="install-title">Install it</h2>
+        <p>Tvio isn't in the Play Store, so you install it with a free app that downloads it for you. Everything is done with the remote.</p>
+      </div>
+      <ol class="steps four">
+        <li><h3>Get Downloader</h3>On the TV, open the <b>Play Store</b>, search for <b>Downloader</b> by AFTVnews, and install it. It's free. On Fire TV it's in the Amazon Appstore.</li>
+        <li><h3>Type the address</h3>Open Downloader, choose the address box, type this, and press <b>Go</b>:<span class="address">tvio.mansour.co.nz<wbr>/get</span></li>
+        <li><h3>Allow it, once</h3>The TV asks whether Downloader may install apps. Choose <b>Settings</b>, switch on <b>Allow from this source</b>, and press <b>Back</b>.</li>
+        <li><h3>Install and open</h3>Choose <b>Install</b>, then <b>Open</b>. Downloader offers to delete the file it fetched: say <b>Delete</b>, Tvio doesn't need it.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="home" aria-labelledby="home-title">
+    <div class="wrap split media flip">
+      <div>
+        <div class="head" style="margin-bottom: 28px;">
+          <p class="eyebrow">Step by step</p>
+          <h2 id="home-title">Make it your home screen</h2>
+          <p>So the Home button on your remote brings you to Tvio. In Tvio, press up to the top and choose <b>Settings</b>, the sliders beside Search, then <b>Home button</b>.</p>
+        </div>
+        <ol class="steps" style="grid-template-columns: 1fr;">
+          <li>Choose <b>Choose home app</b> and pick <b>Tvio</b>. On many Android TV boxes, that's all.</li>
+          <li>If Home still opens the old home screen, as on most Google TV devices, switch on <b>Catch the Home button</b> and allow Tvio in the list Android shows. It acts only on Home, lets every other button through, and can't read the screen.</li>
+          <li>Android 13 or later may say it's a <b>restricted setting</b>. Open <b>Settings, Apps, Tvio</b>, choose <b>Allow restricted settings</b>, and try again.</li>
+        </ol>
+      </div>
+      <figure class="shot">
+        <img class="on-tv" src="/img/lamp-960.webp" srcset="/img/lamp-960.webp 960w, /img/lamp-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="Tvio's home screen in the Lamp theme: the clock, Search and Settings at the top, then Continue watching, a plugin's rows and inputs.">
+        <figcaption>Settings is the sliders at the top right.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="watched-lately" aria-labelledby="plugin-title">
+    <div class="wrap split media">
+      <div>
+        <div class="head" style="margin-bottom: 28px;">
+          <p class="eyebrow">Optional</p>
+          <h2 id="plugin-title">Add Watched Lately</h2>
+          <p>Shows what you were part way through on Plex, Jellyfin, Emby, Kodi or Stremio, on Tvio's home screen. Install it the same way, in Downloader:</p>
+          <span class="address" style="max-width: 420px;">tvio.mansour.co.nz<wbr>/get/watched-lately</span>
+          <p>Then in Tvio's <b>Settings, Plugins</b>, switch it on and choose <b>Set up Watched Lately</b> to connect your service.</p>
+        </div>
+        <div class="links"><a class="button quiet small" href="/plugins.html#watched-lately">More about Watched Lately</a></div>
+      </div>
+      <figure class="shot">
+        <img class="on-tv" src="/img/watched-lately-960.webp" srcset="/img/watched-lately-960.webp 960w, /img/watched-lately-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="The Watched Lately row: a programme part watched on Jellyfin, shown large, with Next up below.">
+        <figcaption>Watched Lately, at the top of the home screen.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="help" aria-labelledby="help-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="help-title">If something's not right</h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>"App not installed"</summary>
+          <div><p>An earlier Tvio is probably still installed and was signed differently, as test builds are. Uninstall it in <b>Settings, Apps, Tvio</b>, then install again. To keep your rows and settings, save them first in Tvio's <b>Settings, Backup</b>.</p></div>
+        </details>
+        <details>
+          <summary>The TV didn't ask to allow Downloader</summary>
+          <div>
+            <p>Allow it yourself, then try again. Where depends on the TV:</p>
+            <p><b>Google TV:</b> Settings, Apps, Security &amp; restrictions, Unknown sources, Downloader.<br><b>Android TV:</b> Settings, Device Preferences, Security &amp; restrictions, Unknown sources.<br><b>Fire TV:</b> Settings, My Fire TV, Developer options, Install unknown apps. If Developer options isn't there, open About and press OK on the device's name seven times.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Home still opens the old home screen</summary>
+          <div><p>Switch on <b>Catch the Home button</b> in Tvio's <b>Settings, Home button</b>, as in step 2 above. If an update to your TV stops it working, please <a href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md#reporting-a-problem">tell us</a>, with the TV's model and software version.</p></div>
+        </details>
+        <details>
+          <summary>Catch the Home button won't switch on</summary>
+          <div><p>Android 13 and later hold back that permission from apps that didn't come from an app store. Open <b>Settings, Apps, Tvio</b>, choose <b>Allow restricted settings</b> (on some TVs it's in a menu on that page), then switch it on again. <a href="https://support.google.com/android/answer/12623953">Google explains why.</a></p></div>
+        </details>
+        <details>
+          <summary>Going back to the old home screen</summary>
+          <div><p>In Tvio's <b>Settings, Home button</b>, switch off <b>Catch the Home button</b>, or choose your old home app in <b>Choose home app</b>. To remove Tvio altogether, uninstall it in <b>Settings, Apps</b>. Nothing else on the TV is changed.</p></div>
+        </details>
+        <details>
+          <summary>Installing from a computer instead</summary>
+          <div>
+            <p>With developer options and network debugging on, from a computer on the same network:</p>
+            <pre><code>adb connect <span class="k">your-tv's-address</span>
+adb install tvio.apk</code></pre>
+            <p>Or copy the file to a USB stick and open it on the TV with a file manager. To build Tvio yourself, see <a href="/developers.html">Developers</a>.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Something else</summary>
+          <div><p><a href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md#reporting-a-problem">Report it on GitHub</a>, with your TV's model, its software version, and what happened. It helps everyone with the same TV.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="about">
+      <a class="brand" href="/" aria-label="Tvio, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>Tvio</a>
+      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+    </div>
+    <nav aria-label="Site">
+      <h2>Tvio</h2>
+      <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/features.html">Features</a></li>
+        <li><a href="/themes.html">Themes</a></li>
+        <li><a href="/plugins.html">Plugins</a></li>
+        <li><a href="/speed.html">Speed</a></li>
+        <li><a href="/developers.html">Developers</a></li>
+        <li><a href="/install.html">Install</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Project">
+      <h2>Project</h2>
+      <ul>
+        <li><a href="https://github.com/Mansour-J/tvio">Source on GitHub</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md#reporting-a-problem">Report a problem</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a></li>
+        <li><a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">What's next</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="wrap legal">
+    <p>© 2026 Tvio contributors. <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/Mansour-J/tvio/blob/main/LICENSE-APACHE">Apache-2.0</a>.</p>
+    <p>An independent project. The pictures are drawn by Tvio itself; the apps, programmes and artwork in them are made up. Android TV and Google TV are trademarks of Google LLC, and other services named here belong to their owners. Typeface: Atkinson Hyperlegible Next (<a href="/fonts/OFL.txt">SIL OFL</a>).</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -57,6 +57,10 @@ doesn't recommend anything.
 
 ## Installing
 
+[tvio.mansour.co.nz/install](https://tvio.mansour.co.nz/install.html) has it step by step,
+with just the remote: get Downloader on the TV and type `tvio.mansour.co.nz/get`. That
+address points at the newest release's `tvio.apk`, so it works from the first release on.
+
 There's no published release yet. To build one yourself:
 
 ```sh

@@ -104,6 +104,16 @@ jobs:
             out/SHA256SUMS
           if-no-files-found: error
 
+      # For plugin authors: a working plugin to start from and try. See docs/PLUGINS.md.
+      - name: Sample plugin
+        run: cargo xtask plugin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvio-sample-plugin
+          path: out/tvio-sample-plugin.apk
+          if-no-files-found: error
+
   emulator:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

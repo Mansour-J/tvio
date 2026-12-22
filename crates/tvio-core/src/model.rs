@@ -137,8 +137,9 @@ impl Plugin {
 
 impl PluginRow {
     /// A line `row`, `package/row`, `title`, `style`, separated by tabs, starts a row; each
-    /// line after it until the next is one of its titles, laid out as for [`Program::parse`]. A row from a plugin that is
-    /// not the one named in its source is dropped, so no plugin can pose as another.
+    /// line after it until the next is one of its titles, laid out as for [`Program::parse`].
+    /// The host writes the package itself, from the plugin it asked, so no plugin can pose
+    /// as another.
     pub fn parse(tsv: &str) -> Vec<PluginRow> {
         let mut rows: Vec<PluginRow> = Vec::new();
         for f in records(tsv) {

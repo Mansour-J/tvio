@@ -28,6 +28,8 @@ pub enum Tell {
     Announce = 13,
     /// The first complete picture is on screen.
     Ready = 14,
+    /// The plugins the user switched on, one package a line: ask these for rows.
+    Plugins = 15,
 }
 
 /// Pictures Java can make. The numbers are repeated in `Native.java`.

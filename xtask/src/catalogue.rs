@@ -134,7 +134,7 @@ fn manifest(name: &str) -> String {
     )
 }
 
-fn encode(rgba: &[u8], w: u32, h: u32) -> Res<Vec<u8>> {
+pub fn encode(rgba: &[u8], w: u32, h: u32) -> Res<Vec<u8>> {
     let mut out = Vec::new();
     let mut e = png::Encoder::new(&mut out, w, h);
     e.set_color(png::ColorType::Rgba);

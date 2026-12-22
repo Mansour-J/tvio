@@ -131,6 +131,8 @@ mod exports {
         Java_app_tvio_Native_apps => Apps,
         Java_app_tvio_Native_inputs => Inputs,
         Java_app_tvio_Native_programs => Programs,
+        Java_app_tvio_Native_plugins => Plugins,
+        Java_app_tvio_Native_pluginRows => PluginRows,
         Java_app_tvio_Native_locale => Locale
     }
 

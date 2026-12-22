@@ -216,9 +216,9 @@ pub fn crowd(count: usize) -> Vec<App> {
 /// Generated art for an app key or poster address.
 pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
     if let Some(title) = source.strip_prefix("demo:") {
-        let color = color_of(title);
-        let px = scene(320, 180, color, hash(&[title]));
-        return art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius);
+        // Drawn at the size it is shown when that is larger, so a spotlight stays sharp.
+        let (w, h) = if m.art_w > 320 { (m.art_w, m.art_h) } else { (320, 180) };
+        return art::banner(pixels(w, h, &poster(title, w, h)), m.art_w, m.art_h, m.art_radius);
     }
     let known = |list: &'static [(&str, Rgb)]| {
         list.iter().find(|(n, _)| source.starts_with(&format!("demo.{}/", n.to_lowercase().replace(' ', ""))))
@@ -237,6 +237,11 @@ pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
     };
     let px = titled(fonts, &name, color);
     art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius)
+}
+
+/// A made-up programme still: a landscape in the title's own colour, four bytes a pixel.
+pub fn poster(title: &str, w: u32, h: u32) -> Vec<u8> {
+    scene(w, h, color_of(title), hash(&[title]))
 }
 
 /// A banner for a made-up app: 320 by 180 pixels, four bytes each. The benchmark installs

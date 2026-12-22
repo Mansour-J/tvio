@@ -187,10 +187,19 @@ impl Engine {
         let now = ndk::now();
         let stage = &mut self.stage;
         match e {
-            Effect::NeedArt { tile, source, .. } => {
+            Effect::NeedArt { tile, source, big, .. } => {
                 let (id, metrics) = (stage.id, *stage.launcher.metrics());
+                let metrics = if big { metrics.for_spotlight() } else { metrics };
                 stage.outstanding += 1;
                 self.send_job(Job::DemoArt { stage: id, tile, source, metrics });
+            }
+            // The made-up plugin answers at once, as in the headless tests.
+            Effect::Plugins(on) => {
+                let ours = |r: &tvio_core::model::PluginRow| {
+                    on.iter().any(|p| r.source.starts_with(&format!("{p}/")))
+                };
+                let rows = demo::plugin_rows().into_iter().filter(ours).collect();
+                stage.launcher.set_plugin_rows(now, rows);
             }
             Effect::NeedWallpaper { w, h } => {
                 stage.launcher.set_wallpaper(now, Some(demo::wallpaper(w, h)));

@@ -76,6 +76,9 @@ final class Actions {
                     HomeActivity.current.announce(text);
                 }
                 break;
+            case Native.PLUGINS:
+                Plugins.enabled(text);
+                break;
             case Native.READY:
                 if (HomeActivity.current != null) {
                     HomeActivity.current.reportFullyDrawn();

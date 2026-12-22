@@ -9,6 +9,7 @@ mod emulator;
 mod firstrun;
 mod lint;
 mod matrix;
+mod plugin;
 mod tools;
 mod tv;
 mod zip;
@@ -35,6 +36,7 @@ On this computer
 
 Building and connecting
   apk [--release]         build the app into out/
+  plugin                  build the sample plugin into out/; see docs/PLUGINS.md
   devices                 list what is connected
   emu <api> [--window]    start a television emulator, set up on first use
   emu stop                switch off the emulators started here
@@ -42,6 +44,7 @@ Building and connecting
 
 On a television (-s <name> chooses one, --wake turns its screen on)
   tv run [--release]      build, install and open
+  tv plugin               build and install the sample plugin
   tv test [scenario]      play the scenarios on its screen and compare every picture
   tv bench                measure start-up, smoothness, memory and idle use
   tv compare              measure Tvio against other launchers; see docs/BENCHMARK.md
@@ -123,6 +126,12 @@ fn run(mut args: Args) -> Res {
             println!("{} ({:.1} MB, for every kind of processor)", out.display(), size as f64 / 1e6);
             Ok(())
         }
+        "plugin" => {
+            args.done()?;
+            let out = plugin::build()?;
+            println!("{}", out.display());
+            Ok(())
+        }
         "devices" => device::list(),
         "benchmark" => {
             let check = args.flag("--check");
@@ -172,6 +181,10 @@ fn on_tv(mut args: Args) -> Res {
             let flavour = flavour(&mut args);
             args.done()?;
             tv::run(&d, flavour, wake)
+        }
+        "plugin" => {
+            args.done()?;
+            plugin::install(&d)
         }
         "test" => {
             let only = args.word();

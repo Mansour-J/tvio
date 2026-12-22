@@ -79,6 +79,7 @@ final class Content {
         later(Content::watchNetwork);
         later(Content::watchAccessibility);
         soon(device, 0);
+        Plugins.start();
     }
 
     /** Runs slow work off the main thread. */
@@ -133,10 +134,12 @@ final class Content {
         soon(programs, 0);
         soon(reader, 0);
         observe();
+        Plugins.shown();
     }
 
     static void hidden() {
         App.app.unregisterReceiver(ticks);
+        Plugins.hidden();
         if (observing) {
             App.app.getContentResolver().unregisterContentObserver(watching);
             observing = false;
@@ -218,6 +221,7 @@ final class Content {
                 // An update arrives as several messages in a row; wait for the last.
                 soon(apps, 700);
                 soon(device, 700);
+                Plugins.packagesChanged();
             }
         };
         App.app.registerReceiver(changed, f);
@@ -298,7 +302,7 @@ final class Content {
         return s == null ? "" : s.toString().replaceAll("[\\t\\n\\r]+", " ").trim();
     }
 
-    private static void line(StringBuilder out, String... fields) {
+    static void line(StringBuilder out, String... fields) {
         for (int i = 0; i < fields.length; i++) {
             out.append(i == 0 ? "" : "\t").append(field(fields[i]));
         }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sample library</string>
+    <string name="about">Made-up titles, for trying plugins out</string>
+    <string name="playing">Playing %1$s.\nThis is the sample plugin: press Back to return to Tvio.</string>
+</resources>

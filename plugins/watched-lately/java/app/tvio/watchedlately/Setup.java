@@ -31,6 +31,7 @@ import app.tvio.watchedlately.core.Lately;
 import app.tvio.watchedlately.core.MediaBrowser;
 import app.tvio.watchedlately.core.Plex;
 import app.tvio.watchedlately.core.Stremio;
+import app.tvio.watchedlately.core.Waiting;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -429,10 +430,6 @@ public final class Setup extends Activity {
         void run() throws IOException;
     }
 
-    interface Check<T> {
-        T get() throws IOException;
-    }
-
     private void background(int me, Step step) {
         background(me, step, null);
     }
@@ -466,22 +463,10 @@ public final class Setup extends Activity {
     }
 
     /** Asks until there's an answer, the code has run out, or the user has gone elsewhere. */
-    private <T> T poll(int me, Check<T> check) throws IOException {
-        long until = System.currentTimeMillis() + CODE_LIFE_MS;
-        while (me == screen && System.currentTimeMillis() < until) {
-            try {
-                Thread.sleep(POLL_MS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return null;
-            }
-            if (me != screen) {
-                return null;
-            }
-            T t = check.get();
-            if (t != null) {
-                return t;
-            }
+    private <T> T poll(int me, Waiting.Check<T> check) throws IOException {
+        T t = Waiting.until(() -> me == screen, POLL_MS, CODE_LIFE_MS, check);
+        if (t != null) {
+            return t;
         }
         if (me == screen) {
             ui(me, () -> {

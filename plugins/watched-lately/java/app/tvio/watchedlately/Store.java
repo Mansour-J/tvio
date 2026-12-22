@@ -16,6 +16,7 @@ import app.tvio.watchedlately.core.Lately;
 import app.tvio.watchedlately.core.Links;
 import app.tvio.watchedlately.core.Source;
 import app.tvio.watchedlately.core.Title;
+import app.tvio.watchedlately.core.Turns;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -61,8 +62,7 @@ final class Store {
 
     /** What Tvio is shown: the rows, ready to hand over, and where each picture comes from. */
     private Json.Obj shown;
-    private boolean reading;
-    private long readAt;
+    private final Turns turns = new Turns(FRESH_MS);
 
     static synchronized Store get(Context c) {
         if (store == null) {
@@ -100,14 +100,14 @@ final class Store {
         return shown;
     }
 
-    /** Reads every account again, unless that was done a moment ago or is under way. */
-    synchronized void refresh(boolean now) {
-        long t = System.currentTimeMillis();
-        if (reading || (!now && t - readAt < FRESH_MS)) {
-            return;
+    /**
+     * Reads every account again, unless that was done a moment ago. {@code changed}: the
+     * accounts are not what they were, so a read under way is followed by another.
+     */
+    void refresh(boolean changed) {
+        if (turns.start(System.currentTimeMillis(), changed)) {
+            worker.execute(this::read);
         }
-        reading = true;
-        worker.execute(this::read);
     }
 
     private void read() {
@@ -127,8 +127,6 @@ final class Store {
         }
         boolean changed;
         synchronized (this) {
-            reading = false;
-            readAt = System.currentTimeMillis();
             changed = next != null && !rowsOf(next).equals(rowsOf(shown));
             if (next != null) {
                 shown = next;
@@ -144,6 +142,9 @@ final class Store {
             r.run();
         }
         tidyPictures();
+        if (turns.finish(System.currentTimeMillis())) {
+            worker.execute(this::read);
+        }
     }
 
     void listen(Runnable r) {

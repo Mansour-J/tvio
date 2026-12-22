@@ -15,6 +15,7 @@ import app.tvio.watchedlately.core.Json;
 import app.tvio.watchedlately.core.Kodi;
 import app.tvio.watchedlately.core.Lately;
 import app.tvio.watchedlately.core.Links;
+import app.tvio.watchedlately.core.Plex;
 
 import java.io.IOException;
 
@@ -69,13 +70,9 @@ public final class Open extends Activity {
 
     /** Plex's app takes its own plex: addresses; failing that, it opens at its home screen. */
     private void plex(Json.Obj w) {
-        String key = w.str("key");
-        String server = w.str("server");
-        if (key.matches("\\d+") && server.matches("[0-9a-fA-F]+")) {
-            Uri title = Uri.parse("plex://server://" + server + "/com.plexapp.plugins.library/library/metadata/" + key);
-            if (start(new Intent(Intent.ACTION_VIEW, title).setPackage(PLEX))) {
-                return;
-            }
+        String title = Plex.link(w);
+        if (!title.isEmpty() && start(new Intent(Intent.ACTION_VIEW, Uri.parse(title)).setPackage(PLEX))) {
+            return;
         }
         launch("Plex", PLEX);
     }

@@ -57,6 +57,18 @@ jobs:
             echo "\`ci-emulator-api-36.toml\` in bench/results/ and run \`cargo xtask benchmark\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Enough to tell an emulator that died from one that restarted or stopped answering.
+      - name: What the emulator was doing
+        if: failure()
+        run: |
+          mkdir -p target/diagnostics
+          { adb devices -l; free -m; pgrep -a qemu || echo "no emulator running"; } > target/diagnostics/host.txt 2>&1
+          timeout 60 adb -s emulator-5632 shell 'uptime; getprop sys.boot_completed; dumpsys meminfo | head -40' \
+            > target/diagnostics/device.txt 2>&1 || true
+          timeout 60 adb -s emulator-5632 logcat -d -b crash,system > target/diagnostics/logcat.txt 2>&1 || true
+          sudo dmesg | tail -80 > target/diagnostics/dmesg.txt 2>&1 || true
+          cat target/diagnostics/host.txt
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -65,4 +77,5 @@ jobs:
             bench/results/ci-emulator-api-36.toml
             docs/BENCHMARK.md
             target/avd/*.log
+            target/diagnostics/
           if-no-files-found: ignore

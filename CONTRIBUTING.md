@@ -72,6 +72,14 @@ from a real television are welcome too: `--name` names them.
 is done. To add or move an item, edit that file and run `cargo xtask backlog`, which remakes
 the board in `docs/backlog.html`; commit both. Picking something from Next is a good way in.
 
+## The product page
+
+The page at https://tvio.mansour.co.nz is the plain files in `site/`, published by Netlify
+when they change on `main`. Its pictures of Tvio are drawn by Tvio itself: after a change
+that shows, run `cargo xtask pictures`, which needs Python with Pillow
+(`pip install pillow`), and commit the new files in `site/img/`. The page has no scripts;
+keep it that way, since its security policy blocks them.
+
 ## Licence
 
 Tvio is dual licensed under MIT or Apache-2.0. Unless you say otherwise, anything you

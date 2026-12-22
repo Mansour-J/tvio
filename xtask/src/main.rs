@@ -9,6 +9,7 @@ mod emulator;
 mod firstrun;
 mod lint;
 mod matrix;
+mod pictures;
 mod plugin;
 mod tools;
 mod tv;
@@ -33,6 +34,7 @@ On this computer
   matrix [--check]        make docs/DEVICES.md from what devices/ knows
   benchmark [--check]     make docs/BENCHMARK.md from what bench/ knows
   backlog [--check]       make docs/backlog.html from docs/BACKLOG.md
+  pictures                draw the product page's pictures into site/img (needs Pillow)
 
 Building and connecting
   apk [--release]         build the app into out/
@@ -137,6 +139,10 @@ fn run(mut args: Args) -> Res {
             let check = args.flag("--check");
             args.done()?;
             compare::page(check)
+        }
+        "pictures" => {
+            args.done()?;
+            pictures::run()
         }
         "backlog" => {
             let check = args.flag("--check");

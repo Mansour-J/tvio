@@ -11,8 +11,6 @@ as #12.
 
 ## Now
 
-- **A new product page** — The product preview and the benchmark in the first screen, and a page of themes. `site` `medium`
-
 ## Next
 
 - **Plex through Halo's feed** — A plugin that reads Continue Watching from the feed of [Halo](https://github.com/Mansour-J/halo-launcher), so a Plex server's titles appear as a spotlight. `plugins` `medium`
@@ -33,6 +31,7 @@ as #12.
 
 ## Done
 
+- **A new product page** — The product preview and the benchmark in the first screen, sections for the spotlight, themes and plugins, and a page of themes. `cargo xtask pictures` draws its pictures. `site` `medium` #10
 - **Plugins** — Other apps offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on. See [PLUGINS.md](PLUGINS.md). `plugins` `large` #9
 - **Spotlight** — A row of titles as one large card with the next ones fanned out behind it, the details beside it, and the room lit in its colour. Off unless the user turns it on; nothing moves while idle. `core` `large` #9
 - **Themes** — Six named themes that set colours, accent, backdrop, corners and card size in one go, each still adjustable afterwards. `core` `medium` #9

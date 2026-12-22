@@ -185,6 +185,11 @@ fn render(columns: &[Column]) -> String {
             escape(&c.name),
             c.items.len()
         ));
+        if c.items.is_empty() {
+            line("    <p class=\"none\">Nothing here at the moment.</p>");
+            line("  </section>");
+            continue;
+        }
         line("    <ul>");
         for i in &c.items {
             line(&format!("      <li class=\"item\" data-area=\"{}\">", i.area));
@@ -242,6 +247,7 @@ body:has(#area-all:checked) label[for="area-all"] { background: var(--lamp); col
 .column.now h2 { color: var(--lamp); }
 .column.done { opacity: 0.8; }
 .count { color: var(--muted); font-weight: 400; }
+.none { color: var(--muted); margin: 0; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .item { background: #ffffff08; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .item h3 { font-size: 16px; margin: 0 0 6px; }
@@ -298,6 +304,7 @@ mod tests {
     fn the_backlog_reads() {
         let text = String::from_utf8(read(&root().join("docs/BACKLOG.md")).unwrap()).unwrap();
         let columns = parse(&text.replace("\r\n", "\n")).unwrap();
-        assert!(columns.iter().any(|c| c.name == "Now" && !c.items.is_empty()));
+        assert!(columns.iter().any(|c| c.name == "Now"));
+        assert!(columns.iter().any(|c| !c.items.is_empty()));
     }
 }

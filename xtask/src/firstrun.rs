@@ -112,7 +112,7 @@ fn key(d: &Device, code: u32) -> Res {
 
 /// The activity in front, as Android names it: package/.Class.
 pub fn front(d: &Device) -> Res<String> {
-    let line = d.shell("dumpsys activity activities | grep -m1 topResumedActivity")?;
+    let line = d.shell("dumpsys activity activities | grep -m1 topResumedActivity || true")?;
     Ok(line.split_whitespace().find(|w| w.contains('/')).unwrap_or("").to_string())
 }
 
@@ -184,7 +184,7 @@ pub fn add_apps(d: &Device, button: &str) -> Res<usize> {
     let open = nodes.iter().find(|n| n.text.eq_ignore_ascii_case(button));
     press_on(d, open.ok_or_else(|| format!("no {button:?} on the launcher's screen"))?.centre())?;
     pause(2000);
-    if d.shell("dumpsys input_method | grep -m1 mInputShown")?.contains("=true") {
+    if d.shell("dumpsys input_method | grep -m1 mInputShown || true")?.contains("=true") {
         key(d, BACK)?;
         pause(800);
     }

@@ -168,6 +168,9 @@ public final class Tests {
         two.addresses(seen);
         same("the address that answered goes first", "http://10.0.0.2:8080", new Accounts(file).find("kodi1").server);
         same("and the other one after", "http://kodi:8080", new Accounts(file).find("kodi1").others.strs().get(0));
+        check("latest is off to start with", !two.latest());
+        two.latest(true);
+        check("latest kept", new Accounts(file).latest());
         two.remove("kodi1");
         same("account removed", null, new Accounts(file).find("kodi1"));
         Files.write(file.toPath(), "{not json".getBytes(StandardCharsets.UTF_8));
@@ -236,7 +239,7 @@ public final class Tests {
                     + "\"parentIndex\":3,\"index\":1,\"duration\":2700000,\"lastViewedAt\":1766300000},"
                     + "{\"ratingKey\":\"900\",\"type\":\"track\",\"title\":\"A song\"}]}}";
         });
-        Source.Found f = plex.read(a, 20);
+        Source.Found f = plex.read(a, 20, false);
         same("plex in progress", 2, f.lately.size());
         same("plex next", 1, f.next.size());
         Title ep = f.lately.get(0);
@@ -252,13 +255,52 @@ public final class Tests {
         same("plex next episode", "S3 E1 \u00b7 Plex", f.next.get(0).detail());
         same("plex remembers the address that answered", home, a.server);
         check("plex picture headers", plex.pictureHeaders(a).get("X-Plex-Token").equals("server-token"));
+        same("plex no latest unless asked", 0, f.latest.size());
+
+        AtomicInteger recent = new AtomicInteger();
+        server.on("GET /library/recentlyAdded", x -> {
+            recent.incrementAndGet();
+            same("plex recently added token", "server-token", x.getRequestHeaders().getFirst("X-Plex-Token"));
+            check("plex recently added asks for no more than it shows",
+                    x.getRequestURI().getQuery().contains("X-Plex-Container-Size=20"));
+            return "{\"MediaContainer\":{\"size\":4,\"mixedParents\":true,\"Metadata\":["
+                    + "{\"ratingKey\":\"610\",\"type\":\"season\",\"title\":\"Season 3\",\"parentTitle\":\"Two Rivers\","
+                    + "\"index\":3,\"parentSummary\":\"Two towns.\",\"art\":\"/library/metadata/600/art/9\","
+                    + "\"thumb\":\"/library/metadata/610/thumb/9\",\"addedAt\":1766400000,\"leafCount\":4},"
+                    + "{\"ratingKey\":\"901\",\"type\":\"album\",\"title\":\"Songs\",\"addedAt\":1766399000},"
+                    + "{\"ratingKey\":\"778\",\"type\":\"movie\",\"title\":\"Saltmarsh\",\"year\":2026,"
+                    + "\"summary\":\"Birds.\",\"art\":\"/library/metadata/778/art/1\",\"addedAt\":1766398000},"
+                    + "{\"ratingKey\":\"503\",\"type\":\"episode\",\"title\":\"Low Tide\",\"grandparentTitle\":\"Harbour Lights\","
+                    + "\"parentIndex\":2,\"index\":7,\"duration\":2700000,\"addedAt\":1766390000}]}}";
+        });
+        f = plex.read(a, 20, true);
+        same("plex latest, not music", 3, f.latest.size());
+        same("plex still reads the rest", 2, f.lately.size());
+        Title season = f.latest.get(0);
+        same("plex latest season", "Two Rivers", season.name);
+        same("plex latest season detail", "Season 3 \u00b7 Plex", season.detail());
+        same("plex latest season summary", "Two towns.", season.about());
+        same("plex latest when added", 1766400000000L, season.when);
+        same("plex latest season opens", "610", season.open.what.str("key"));
+        same("plex latest picture", home + "/photo/:/transcode?width=960&height=540&minSize=1&upscale=1&url="
+                + "%2Flibrary%2Fmetadata%2F600%2Fart%2F9", season.picture);
+        same("plex latest film", "2026 \u00b7 Plex", f.latest.get(1).detail());
+        same("plex latest episode", "S2 E7 \u00b7 Plex", f.latest.get(2).detail());
+        plex.read(a, 20, false);
+        same("plex asks for latest only when on", 1, recent.get());
+        server.on("GET /library/recentlyAdded", x -> {
+            throw new Status(500);
+        });
+        f = plex.read(a, 20, true);
+        same("plex keeps going without latest", 2, f.lately.size());
+        same("plex no latest when it fails", 0, f.latest.size());
 
         server.on("GET /hubs/continueWatching/items", x -> {
             throw new Status(401);
         });
         boolean out = false;
         try {
-            plex.read(a, 20);
+            plex.read(a, 20, false);
         } catch (IOException e) {
             out = Lately.signedOut(e);
         }
@@ -268,7 +310,7 @@ public final class Tests {
         });
         server.on("GET /library/onDeck", x -> "{\"MediaContainer\":{\"Metadata\":[{\"ratingKey\":\"1\",\"type\":\"movie\","
                 + "\"title\":\"Old\",\"viewOffset\":10,\"duration\":100}]}}");
-        same("plex falls back to on deck", "Old", plex.read(a, 20).lately.get(0).name);
+        same("plex falls back to on deck", "Old", plex.read(a, 20, false).lately.get(0).name);
         server.stop();
         web.stop();
     }
@@ -294,6 +336,18 @@ public final class Tests {
             + "{\"Name\":\"Pilot\",\"Id\":\"e7\",\"Type\":\"Episode\",\"SeriesName\":\"The Night Desk\",\"SeriesId\":\"de5c\","
             + "\"IndexNumber\":5,\"ParentIndexNumber\":1,\"UserData\":{\"PlaybackPositionTicks\":0},\"ImageTags\":{\"Primary\":\"p7\"}}"
             + "],\"TotalRecordCount\":2}";
+
+    /** As Jellyfin's Latest answers: a bare list, new episodes of one series as the series. */
+    static final String LATEST = "["
+            + "{\"Name\":\"Marlow Street\",\"Id\":\"5e7135\",\"Type\":\"Series\",\"ProductionYear\":2019,\"ChildCount\":3,"
+            + "\"DateCreated\":\"2024-03-01T10:00:00Z\",\"DateLastMediaAdded\":\"2026-12-22T06:00:00Z\","
+            + "\"ImageTags\":{\"Primary\":\"p9\",\"Thumb\":\"t9\"},\"BackdropImageTags\":[\"b9\"],\"UserData\":{}},"
+            + "{\"Name\":\"Saltmarsh\",\"Id\":\"5a17\",\"Type\":\"Movie\",\"ProductionYear\":2026,"
+            + "\"DateCreated\":\"2026-12-21T12:00:00.0000000Z\",\"ImageTags\":{\"Primary\":\"p8\"},\"UserData\":{}},"
+            + "{\"Name\":\"Second\",\"Id\":\"e8\",\"Type\":\"Episode\",\"SeriesName\":\"The Night Desk\",\"SeriesId\":\"de5c\","
+            + "\"IndexNumber\":2,\"ParentIndexNumber\":1,\"UserData\":{}},"
+            + "{\"Name\":\"Songs\",\"Id\":\"a1b\",\"Type\":\"MusicAlbum\",\"DateCreated\":\"2026-12-22T07:00:00Z\"}"
+            + "]";
 
     static void jellyfin() throws Exception {
         Fake s = new Fake();
@@ -338,6 +392,12 @@ public final class Tests {
             check("jellyfin next up for the user", x.getRequestURI().getQuery().contains("UserId=u1"));
             return NEXT_UP;
         });
+        s.on("GET /Users/u1/Items/Latest", x -> {
+            String q = x.getRequestURI().getQuery();
+            check("jellyfin latest asks for dates", q.contains("DateLastMediaAdded") && q.contains("DateCreated"));
+            check("jellyfin latest groups episodes", q.contains("GroupItems=true"));
+            return LATEST;
+        });
 
         MediaBrowser jf = new MediaBrowser(Account.Service.JELLYFIN, CLIENT);
         same("jellyfin about", "Den", jf.about(s.base()).name);
@@ -358,7 +418,7 @@ public final class Tests {
         check("jellyfin wrong password", refused);
         same("jellyfin password", "jf-token", jf.signIn("jellyfin2", s.base(), "sam", "right").token);
 
-        Source.Found f = jf.read(a, 20);
+        Source.Found f = jf.read(a, 20, false);
         same("jellyfin in progress, not music", 2, f.lately.size());
         Title ep = f.lately.get(0);
         same("jellyfin series", "Harbour Lights", ep.name);
@@ -373,11 +433,26 @@ public final class Tests {
         same("jellyfin opens the item", "e5a1b2c3d4e5f60718293a4b5c6d7e8f", ep.open.what.str("item"));
         same("jellyfin next up leaves out what's in progress", 1, f.next.size());
         same("jellyfin next up", "The Night Desk", f.next.get(0).name);
+        same("jellyfin no latest unless asked", 0, f.latest.size());
+
+        f = jf.read(a, 20, true);
+        same("jellyfin latest, not music", 3, f.latest.size());
+        Title series = f.latest.get(0);
+        same("jellyfin latest series", "Marlow Street", series.name);
+        same("jellyfin latest series detail", "2019 \u00b7 Jellyfin", series.detail());
+        same("jellyfin latest series: when its newest episode came", Time.iso("2026-12-22T06:00:00Z"), series.when);
+        same("jellyfin latest series opens", "5e7135", series.open.what.str("item"));
+        same("jellyfin latest series picture", s.base() + "/Items/5e7135/Images/Thumb?maxWidth=960&quality=85&tag=t9",
+                series.picture);
+        same("jellyfin latest film", "Saltmarsh", f.latest.get(1).name);
+        same("jellyfin latest film when", Time.iso("2026-12-21T12:00:00Z"), f.latest.get(1).when);
+        same("jellyfin latest episode", "S1 E2 \u00b7 Jellyfin", f.latest.get(2).detail());
+        same("jellyfin latest undated keeps the server's order", f.latest.get(1).when, f.latest.get(2).when);
 
         a.token = "stale";
         boolean out = false;
         try {
-            jf.read(a, 20);
+            jf.read(a, 20, false);
         } catch (IOException e) {
             out = Lately.signedOut(e);
         }
@@ -404,14 +479,26 @@ public final class Tests {
         s.on("GET /Shows/NextUp", x -> {
             throw new Status(500);
         });
+        s.on("GET /Users/eu1/Items/Latest", x -> {
+            throw new Status(500);
+        });
         MediaBrowser emby = new MediaBrowser(Account.Service.EMBY, CLIENT);
         Account a = emby.signIn("emby1", s.base(), "sam", "pw");
         same("emby name", "Attic", a.name);
         same("emby server id", "em1", a.extra.str("serverId"));
-        Source.Found f = emby.read(a, 20);
+        Source.Found f = emby.read(a, 20, false);
         same("emby in progress", 2, f.lately.size());
         same("emby detail", "S2 E5 \u00b7 18 min left \u00b7 Emby", f.lately.get(0).detail());
         same("emby keeps going without next up", 0, f.next.size());
+        f = emby.read(a, 20, true);
+        same("emby keeps going without latest", 2, f.lately.size());
+        same("emby no latest when it fails", 0, f.latest.size());
+        s.on("GET /Users/eu1/Items/Latest", x -> {
+            same("emby latest sends the token", "emby-token", x.getRequestHeaders().getFirst("X-Emby-Token"));
+            return LATEST;
+        });
+        Title latest = emby.read(a, 20, true).latest.get(0);
+        same("emby latest", "Marlow Street: 2019 \u00b7 Emby", latest.name + ": " + latest.detail());
         check("emby pictures send the token", "emby-token".equals(emby.pictureHeaders(a).get("X-Emby-Token")));
         s.stop();
     }
@@ -459,6 +546,20 @@ public final class Tests {
                     result = "{\"tvshows\":[{\"tvshowid\":30,\"title\":\"Cold Kitchen\",\"lastplayed\":\"2026-12-21 21:30:00\"},"
                             + "{\"tvshowid\":31,\"title\":\"Glasshouse\",\"lastplayed\":\"2026-12-19 20:00:00\"}]}";
                     break;
+                case "VideoLibrary.GetRecentlyAddedMovies":
+                    same("kodi recently added asks for when", true, p.arr("properties").strs().contains("dateadded"));
+                    result = "{\"limits\":{\"start\":0,\"end\":2,\"total\":2},\"movies\":["
+                            + "{\"movieid\":14,\"label\":\"Saltmarsh\",\"title\":\"Saltmarsh\",\"year\":2026,\"plot\":\"Birds.\","
+                            + "\"dateadded\":\"2026-12-21 12:00:00\",\"resume\":{\"position\":0,\"total\":0},"
+                            + "\"art\":{\"fanart\":\"image://saltmarsh.jpg/\"}},"
+                            + "{\"movieid\":12,\"title\":\"The Quiet Planet\",\"year\":2023,\"dateadded\":\"2026-11-02 09:00:00\","
+                            + "\"art\":{}}]}";
+                    break;
+                case "VideoLibrary.GetRecentlyAddedEpisodes":
+                    result = "{\"episodes\":[{\"episodeid\":90,\"title\":\"Thaw\",\"showtitle\":\"Glasshouse\","
+                            + "\"season\":2,\"episode\":4,\"dateadded\":\"2026-12-22 06:30:00\","
+                            + "\"art\":{\"tvshow.fanart\":\"image://glasshouse.jpg/\"}}]}";
+                    break;
                 case "Player.Open":
                     played.add(p.toString());
                     result = "\"OK\"";
@@ -472,7 +573,7 @@ public final class Tests {
         Account a = Kodi.account("kodi1", s.base(), "kodi", "pw");
         kodi.check(a);
         same("kodi name", "Kodi (Lounge)", a.name);
-        Source.Found f = kodi.read(a, 20);
+        Source.Found f = kodi.read(a, 20, false);
         same("kodi in progress", 2, f.lately.size());
         Title ep = f.lately.get(0);
         same("kodi newest first", "Cold Kitchen", ep.name);
@@ -481,13 +582,22 @@ public final class Tests {
         same("kodi film detail", "2023 \u00b7 1 h 10 min left \u00b7 Kodi", f.lately.get(1).detail());
         same("kodi next, not the show in progress", 1, f.next.size());
         same("kodi next episode", "S2 E3 \u00b7 Kodi", f.next.get(0).detail());
+        same("kodi no latest unless asked", 0, f.latest.size());
+        f = kodi.read(a, 20, true);
+        same("kodi latest", 3, f.latest.size());
+        same("kodi latest newest first", "Glasshouse", f.latest.get(0).name);
+        same("kodi latest episode", "S2 E4 \u00b7 Kodi", f.latest.get(0).detail());
+        same("kodi latest when added", Time.iso("2026-12-22T06:30:00Z"), f.latest.get(0).when);
+        same("kodi latest picture", s.base() + "/image/image%3A%2F%2Fsaltmarsh.jpg%2F", f.latest.get(1).picture);
+        same("kodi latest plays", "movie", f.latest.get(1).open.what.str("kind"));
+        same("kodi latest, at most", 2, kodi.read(a, 2, true).latest.size());
         kodi.play(a, "episode", 41);
         same("kodi plays from where it was left", "{\"item\":{\"episodeid\":41},\"options\":{\"resume\":true}}",
                 played.get(0));
         Account wrong = Kodi.account("kodi2", s.base(), "kodi", "nope");
         boolean out = false;
         try {
-            kodi.read(wrong, 20);
+            kodi.read(wrong, 20, false);
         } catch (IOException e) {
             out = Lately.signedOut(e);
         }
@@ -561,7 +671,7 @@ public final class Tests {
         same("stremio before approval", null, st.done("stremio1", c));
         Account a = st.done("stremio1", c);
         same("stremio key", "st-key", a.token);
-        Source.Found f = st.read(a, 20);
+        Source.Found f = st.read(a, 20, false);
         same("stremio continue watching", 3, f.lately.size());
         same("stremio newest first", "Ninth Floor", f.lately.get(0).name);
         same("stremio episode", "S1 E2 \u00b7 30 min left \u00b7 Stremio", f.lately.get(0).detail());
@@ -573,7 +683,7 @@ public final class Tests {
         a.token = "lost";
         boolean out = false;
         try {
-            st.read(a, 20);
+            st.read(a, 20, false);
         } catch (IOException e) {
             out = Lately.signedOut(e);
         }
@@ -614,6 +724,29 @@ public final class Tests {
         same("together: a server that is off", "the server isn't answering", rows.trouble.get("kodi1"));
         same("together: nothing connected", 0, lately.read(new ArrayList<>()).lately.size());
         same("together: ids are unique and plain", "jellyfin1-e5a1b2c3d4e5f60718293a4b5c6d7e8f", rows.lately.get(0).id());
+        same("together: no latest unless asked", 0, rows.latest.size());
+        // Latest holds what's new, less what is already in the other rows.
+        jf.on("GET /Users/u1/Items/Latest", x -> "["
+                + "{\"Name\":\"The Quiet Planet\",\"Id\":\"f11f\",\"Type\":\"Movie\",\"DateCreated\":\"2026-12-22T00:00:00Z\"},"
+                + "{\"Name\":\"Saltmarsh\",\"Id\":\"5a17\",\"Type\":\"Movie\",\"DateCreated\":\"2026-12-21T00:00:00Z\"},"
+                + "{\"Name\":\"Pilot\",\"Id\":\"e7\",\"Type\":\"Episode\",\"SeriesName\":\"The Night Desk\","
+                + "\"DateCreated\":\"2026-12-20T00:00:00Z\"}]");
+        rows = lately.read(java.util.Arrays.asList(good, out, gone), true);
+        same("together: latest leaves out what's in the other rows", 1, rows.latest.size());
+        same("together: latest", "Saltmarsh", rows.latest.get(0).name);
+        same("together: latest doesn't change the others", 2, rows.lately.size());
+        same("together: a server that is off, with latest", "the server isn't answering", rows.trouble.get("kodi1"));
+
+        List<Title> order = new ArrayList<>();
+        long[] dates = {0, 500, 900, 0, 100};
+        for (int i = 0; i < dates.length; i++) {
+            Title t = new Title(good, "o" + i, Title.Open.of());
+            t.when = dates[i];
+            order.add(t);
+        }
+        Lately.inOrder(order);
+        same("in order: as the server put them", "0 500 500 500 100", order.get(0).when + " " + order.get(1).when + " "
+                + order.get(2).when + " " + order.get(3).when + " " + order.get(4).when);
         jf.stop();
         slow.stop();
     }

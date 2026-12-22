@@ -19,8 +19,9 @@ your own network, and rows that aren't about resuming.
 There are two plugins in [plugins/](../plugins):
 
 - [Watched Lately](../plugins/watched-lately) shows what you were part way through on Plex,
-  Jellyfin, Emby, Kodi and Stremio, with what comes next. It's a full plugin, with its own
-  set-up screen, and the one to read for signing in to a service and opening its app.
+  Jellyfin, Emby, Kodi and Stremio, with what comes next and, if switched on, what's newly
+  added. It's a full plugin, with its own set-up screen, and the one to read for signing in
+  to a service and opening its app.
 - [Sample library](../plugins/sample) offers two rows of made-up titles. It's the one to
   copy from.
 

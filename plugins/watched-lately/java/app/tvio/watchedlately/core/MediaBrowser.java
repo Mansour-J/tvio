@@ -11,7 +11,8 @@ import java.util.Set;
 /**
  * Jellyfin and Emby, which grew from the same server and still answer to the same calls,
  * apart from how a client says who it is. Jellyfin can also sign in with Quick Connect: we
- * show a code, and the user approves it in Jellyfin on another device.
+ * show a code, and the user approves it in Jellyfin on another device. Latest is the
+ * server's own: several new episodes of one series come as the series.
  */
 public final class MediaBrowser implements Source {
     private final Account.Service service;
@@ -121,7 +122,7 @@ public final class MediaBrowser implements Source {
     // ----- Reading ---------------------------------------------------------------------------
 
     @Override
-    public Found read(Account a, int most) throws IOException {
+    public Found read(Account a, int most, boolean latest) throws IOException {
         String common = "&Fields=Overview&EnableImageTypes=" + IMAGES + "&ImageTypeLimit=1&EnableUserData=true";
         Json.Obj resume = Http.get(a.server + "/Users/" + a.user + "/Items/Resume?Limit=" + most
                 + "&MediaTypes=Video&Recursive=true" + common).headers(who(a.token, a.user)).object();
@@ -136,7 +137,7 @@ public final class MediaBrowser implements Source {
                 }
             }
         }
-        Json.Obj next;
+        Json.Obj next = null;
         try {
             next = Http.get(a.server + "/Shows/NextUp?UserId=" + a.user + "&Limit=" + most + common)
                     .headers(who(a.token, a.user)).object();
@@ -144,16 +145,66 @@ public final class MediaBrowser implements Source {
             if (e.signedOut()) {
                 throw e;
             }
-            return f;
         }
-        for (Json.Obj i : next.arr("Items").objs()) {
-            // Something part way through is already in the other row.
-            Title t = series.contains(i.str("SeriesId")) ? null : title(a, i);
-            if (t != null && !t.started()) {
-                f.next.add(t);
+        if (next != null) {
+            for (Json.Obj i : next.arr("Items").objs()) {
+                // Something part way through is already in the other row.
+                Title t = series.contains(i.str("SeriesId")) ? null : title(a, i);
+                if (t != null && !t.started()) {
+                    f.next.add(t);
+                }
             }
         }
+        if (latest) {
+            latest(a, most, f);
+        }
         return f;
+    }
+
+    /** What the server added lately, newest first, as its own home screen shows it. */
+    private void latest(Account a, int most, Found f) throws IOException {
+        Json.Arr added;
+        try {
+            added = Http.get(a.server + "/Users/" + a.user + "/Items/Latest?Limit=" + most
+                    + "&IncludeItemTypes=Movie,Episode,Video&GroupItems=true&Fields=Overview,DateCreated,DateLastMediaAdded"
+                    + "&EnableImageTypes=" + IMAGES + "&ImageTypeLimit=1&EnableUserData=true")
+                    .headers(who(a.token, a.user)).array();
+        } catch (Http.Refused e) {
+            if (e.signedOut()) {
+                throw e;
+            }
+            return;
+        } catch (IOException e) {
+            return;
+        }
+        for (Json.Obj i : added.objs()) {
+            String type = i.str("Type");
+            Title t = type.equals("Series") || type.equals("Season") ? group(a, i) : title(a, i);
+            if (t != null) {
+                // A series' own date is when it first arrived; its newest episode's is wanted.
+                long last = Time.iso(i.str("DateLastMediaAdded"));
+                t.when = last > 0 ? last : Time.iso(i.str("DateCreated"));
+                f.latest.add(t);
+            }
+        }
+        Lately.inOrder(f.latest);
+    }
+
+    /** Several new episodes of one series, shown as the series. */
+    private Title group(Account a, Json.Obj i) {
+        String id = i.str("Id");
+        if (!id.matches("[0-9A-Za-z-]+")) {
+            return null;
+        }
+        Title t = new Title(a, id, Title.Open.of("app", service.code, "item", id, "server", a.extra.str("serverId")));
+        boolean season = i.str("Type").equals("Season");
+        t.name = season ? i.str("SeriesName") : i.str("Name");
+        t.episode = season ? i.str("Name") : "";
+        t.year = (int) i.num("ProductionYear", 0);
+        t.summary = i.str("Overview");
+        // A season's own pictures are tall; its series' are wide.
+        t.picture = picture(a, i, season);
+        return t;
     }
 
     Title title(Account a, Json.Obj i) {

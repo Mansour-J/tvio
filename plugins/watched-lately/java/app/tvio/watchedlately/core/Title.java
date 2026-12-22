@@ -17,7 +17,10 @@ public final class Title {
     public double progress = -1;
     /** Minutes still to watch, or a negative number if that isn't known. */
     public long minutesLeft = -1;
-    /** When it was last watched, in milliseconds since 1970; 0 if never or not known. */
+    /**
+     * When it was last watched, in milliseconds since 1970; 0 if never or not known. For
+     * something in the Latest row, when it was added to the library.
+     */
     public long when;
     public String summary = "";
     /** A wide picture for it, on the account's server or the web; empty for none. */

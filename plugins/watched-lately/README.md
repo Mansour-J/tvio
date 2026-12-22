@@ -2,15 +2,20 @@
 
 A Tvio plugin that shows what you were part way through on your media servers and apps, in
 one row at the top of the home screen, with what comes next in each series in a row beside
-it. OK on a title opens it in that service's own app, or plays it on Kodi.
+it. A third row, **Latest**, shows what's newly added to each library; it's off until you
+switch it on in the set-up screen. OK on a title opens it in that service's own app, or
+plays it on Kodi.
 
-| Service | Signing in | Part way through | Next up | OK opens |
-|---|---|---|---|---|
-| Plex | A code at plex.tv/link, or its QR code | Continue Watching hub, or On Deck on older servers | The rest of Continue Watching | The Plex app, at that title |
-| Jellyfin | Found on the network or by address; Quick Connect, or a password that isn't kept | Resume | Next Up | The Jellyfin app, at that title |
-| Emby | Found on the network or by address; a password that isn't kept | Resume | Next Up | The Emby app, at that title |
-| Kodi | Kodi's address, with the web server's name and password | Films and episodes in progress | The next unwatched episode of shows in progress | Plays it on that Kodi |
-| Stremio | A link to open on the phone, or its QR code | Your library, by when you last watched | | The Stremio app, at that title |
+| Service | Signing in | Part way through | Next up | Latest | OK opens |
+|---|---|---|---|---|---|
+| Plex | A code at plex.tv/link, or its QR code | Continue Watching hub, or On Deck on older servers | The rest of Continue Watching | Recently Added, with new episodes of a season as the season | The Plex app, at that title |
+| Jellyfin | Found on the network or by address; Quick Connect, or a password that isn't kept | Resume | Next Up | Latest, with new episodes of a series as the series | The Jellyfin app, at that title |
+| Emby | Found on the network or by address; a password that isn't kept | Resume | Next Up | Latest, with new episodes of a series as the series | The Emby app, at that title |
+| Kodi | Kodi's address, with the web server's name and password | Films and episodes in progress | The next unwatched episode of shows in progress | Recently added films and episodes | Plays it on that Kodi |
+| Stremio | A link to open on the phone, or its QR code | Your library, by when you last watched | | | The Stremio app, at that title |
+
+Stremio has no Latest: its library is only what you saved yourself, and what it streams
+comes from its add-ons rather than a library of yours.
 
 Netflix, Disney+, Prime Video and YouTube don't let other apps see what you watch, so they
 aren't here. Infuse is only on Apple devices. Those that tell the TV appear in Tvio's own
@@ -21,6 +26,7 @@ Continue watching row.
 1. Install it next to Tvio.
 2. In Tvio, open **Settings, Plugins** and switch on **Watched Lately**.
 3. Choose **Set up Watched Lately** and connect a service.
+4. For the Latest row, choose **Latest row: off** there to switch it on.
 
 ## Privacy
 

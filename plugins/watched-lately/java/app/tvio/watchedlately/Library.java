@@ -19,9 +19,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What Tvio reads: two rows, "Watched Lately" (part way through, newest first, as a
- * spotlight if the user allows them) and "Up next". With nothing connected yet, the first
- * row holds one card that opens the setup screen. See docs/PLUGINS.md for the contract.
+ * What Tvio reads: "Watched Lately" (part way through, newest first, as a spotlight if the
+ * user allows them), "Up next", and "Latest" (newly added) if switched on in the setup
+ * screen. With nothing connected yet, the first row holds one card that opens the setup
+ * screen. See docs/PLUGINS.md for the contract.
  */
 public final class Library extends ContentProvider {
     /** Tvio, and its development build. Nobody else is told anything. */
@@ -59,6 +60,9 @@ public final class Library extends ContentProvider {
             if (!none && shown.arr("next").size() > 0) {
                 c.addRow(new Object[] {"next", getContext().getString(R.string.row_next), ""});
             }
+            if (!none && s.accounts.latest() && shown.arr("latest").size() > 0) {
+                c.addRow(new Object[] {"latest", getContext().getString(R.string.row_latest), ""});
+            }
             return c;
         }
         if (path.size() == 3 && path.get(0).equals("rows") && path.get(2).equals("items")) {
@@ -70,7 +74,10 @@ public final class Library extends ContentProvider {
                 }
                 return c;
             }
-            Json.Arr items = shown.arr(row.equals("next") ? "next" : "lately");
+            if (row.equals("latest") && !s.accounts.latest()) {
+                return c;
+            }
+            Json.Arr items = shown.arr(row.equals("next") || row.equals("latest") ? row : "lately");
             for (Json.Obj i : items.objs()) {
                 c.addRow(new Object[] {i.str("id"), i.str("title"), i.str("detail"), progress(i), poster(i),
                         open(i), i.str("summary")});

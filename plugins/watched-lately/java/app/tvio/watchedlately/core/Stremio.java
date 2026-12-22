@@ -9,7 +9,9 @@ import java.util.Map;
 /**
  * Stremio. Signing in is by code: Stremio's link service gives one, the user opens it on a
  * phone or computer where they are signed in, and the service then hands us a key. The
- * library comes from Stremio's own servers, as it does for Stremio's apps.
+ * library comes from Stremio's own servers, as it does for Stremio's apps. It has no Latest:
+ * Stremio's library is only what the user saved themselves, and the catalogues it streams
+ * from belong to its add-ons, not to the user.
  */
 public final class Stremio implements Source {
     private final String link;
@@ -60,7 +62,7 @@ public final class Stremio implements Source {
     }
 
     @Override
-    public Found read(Account a, int most) throws IOException {
+    public Found read(Account a, int most, boolean latest) throws IOException {
         // Each item's last change, then the most recent ones in full.
         Json.Obj ask = new Json.Obj().put("authKey", a.token).put("collection", "libraryItem");
         List<Object[]> changed = new ArrayList<>();

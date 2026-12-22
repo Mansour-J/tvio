@@ -53,7 +53,16 @@ public final class Stand {
                 + item("e3", "Episode", "Two Rivers", "Where They Meet", 3, 1, 0, "", "")
                 + "," + item("e4", "Episode", "The Night Desk", "Late Edition", 1, 5, 0, "", "")
                 + "]}");
-        for (String id : new String[] {"e1", "m1", "e2", "e3", "e4"}) {
+        // Latest: a bare list, newest first, with new episodes of one series as the series.
+        s.on("GET /Users/u1/Items/Latest", x -> "["
+                + added("s9", "Series", "Lantern Bay", "2026-12-22T07:00:00Z",
+                        "A coastguard station on an island with one road and too many secrets.")
+                + "," + added("m2", "Movie", "Saltmarsh", "2026-12-21T18:30:00Z",
+                        "A year in the life of an estuary, from the birds that stop there on their way south.")
+                + "," + added("m3", "Movie", "The Long Field", "2026-12-20T12:00:00Z",
+                        "Two brothers inherit a farm, and one of them wants to sell it.")
+                + "]");
+        for (String id : new String[] {"e1", "m1", "e2", "e3", "e4", "s9", "m2", "m3"}) {
             for (String kind : new String[] {"Primary", "Thumb", "Backdrop"}) {
                 s.on("GET /Items/" + id + "/Images/" + kind, x -> Tests.PICTURE + id);
             }
@@ -73,6 +82,18 @@ public final class Stand {
                     .put("SeriesId", "s-" + name.hashCode());
         } else {
             o.put("Name", name).put("ProductionYear", 2023);
+        }
+        return o.toString();
+    }
+
+    /** Something newly added: a film, or a series with new episodes. */
+    static String added(String id, String type, String name, String when, String overview) {
+        Json.Obj o = new Json.Obj().put("Id", id).put("Type", type).put("Name", name).put("ProductionYear", 2026)
+                .put("Overview", overview).put("DateCreated", type.equals("Series") ? "2025-01-10T09:00:00Z" : when)
+                .put("ImageTags", new Json.Obj().put("Primary", "p-" + id).put("Thumb", "t-" + id))
+                .put("BackdropImageTags", Json.Arr.of("b-" + id)).put("UserData", new Json.Obj());
+        if (type.equals("Series")) {
+            o.put("DateLastMediaAdded", when).put("ChildCount", 3);
         }
         return o.toString();
     }
@@ -103,6 +124,16 @@ public final class Stand {
                 case "VideoLibrary.GetTVShows":
                     result = "{\"tvshows\":[{\"tvshowid\":31,\"title\":\"Glasshouse\",\"lastplayed\":\"2026-12-19 20:00:00\"}]}";
                     break;
+                case "VideoLibrary.GetRecentlyAddedMovies":
+                    result = "{\"movies\":[{\"movieid\":20,\"title\":\"Paper Moon Hotel\",\"year\":2026,"
+                            + "\"dateadded\":\"2026-12-21 22:00:00\",\"plot\":\"A night porter, a lost key and a wedding "
+                            + "that nobody remembers booking.\",\"art\":{\"fanart\":\"image://paper-moon/\"}}]}";
+                    break;
+                case "VideoLibrary.GetRecentlyAddedEpisodes":
+                    result = "{\"episodes\":[{\"episodeid\":10,\"title\":\"Thaw\",\"showtitle\":\"Glasshouse\","
+                            + "\"season\":2,\"episode\":4,\"dateadded\":\"2026-12-22 06:30:00\","
+                            + "\"art\":{\"tvshow.fanart\":\"image://glasshouse/\"}}]}";
+                    break;
                 case "Player.Open":
                     System.out.println("Kodi was asked to play " + ask.obj("params"));
                     result = "\"OK\"";
@@ -114,5 +145,6 @@ public final class Stand {
         });
         s.on("GET /image/image://cold-kitchen/", x -> Tests.PICTURE + "cold-kitchen");
         s.on("GET /image/image://glasshouse/", x -> Tests.PICTURE + "glasshouse");
+        s.on("GET /image/image://paper-moon/", x -> Tests.PICTURE + "paper-moon");
     }
 }

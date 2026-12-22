@@ -247,6 +247,32 @@ final class PlexTests {
                     lately().read(java.util.Arrays.asList(account(s.base()))).lately.get(0).name);
             s.stop();
         });
+        scenario("rows: what the Halo layout shows beside a film", () -> {
+            Tests.Fake s = server(hub("{\"ratingKey\":\"7\",\"type\":\"movie\",\"title\":\"Film\",\"year\":2023,"
+                    + "\"viewOffset\":3600000,\"duration\":6000000,\"contentRating\":\"PG-13\",\"thumb\":\"/t/7\",\"art\":\"/a/7\","
+                    + "\"Genre\":[{\"tag\":\"Drama\"},{\"tag\":\"Mystery|Crime\"},{\"tag\":\"War\"},{\"tag\":\"Fourth\"}]}"));
+            Title t = lately().read(java.util.Arrays.asList(account(s.base()))).lately.get(0);
+            Tests.same("halo: a film's tags", "2023|Drama|Mystery/Crime|War|PG-13", t.tags());
+            Tests.same("halo: no episode code", "", t.code());
+            Tests.same("halo: times", "6000 3600", t.length + " " + t.at);
+            Tests.same("halo: upright poster", s.base()
+                    + "/photo/:/transcode?width=360&height=540&minSize=1&upscale=1&url=%2Ft%2F7", t.tall);
+            s.stop();
+        });
+        scenario("rows: what the Halo layout shows beside an episode", () -> {
+            Source.Found f = read(hub("{\"ratingKey\":\"9\",\"type\":\"episode\",\"grandparentTitle\":\"Series\",\"title\":\"Frost\","
+                    + "\"parentIndex\":2,\"index\":15,\"viewOffset\":60001,\"duration\":2700000,"
+                    + "\"thumb\":\"/still\",\"grandparentThumb\":\"/poster\"}"));
+            Title t = f.lately.get(0);
+            Tests.same("halo: an episode's code", "S02\u00b7E15", t.code());
+            Tests.same("halo: what is left, in whole seconds", 2639L, t.length - t.at);
+            Tests.same("halo: an episode's tags", "Series", t.tags());
+            Tests.check("halo: the series' poster, not a still", t.tall.endsWith("url=%2Fposter"));
+        });
+        scenario("rows: a title with nothing more to say", () -> {
+            Title t = read(hub("{\"ratingKey\":\"1\",\"type\":\"movie\",\"title\":\"Bare\"}")).next.get(0);
+            Tests.same("halo: no poster, tags or length", "  0", t.tall + " " + t.tags() + " " + t.length);
+        });
         scenario("rows: one card a series, not one for each episode", () -> {
             Tests.Fake s = server(hub(episode("1", "Harbour Lights", 2, 5, 600000), episode("2", "Harbour Lights", 2, 6, 0),
                     episode("3", "Two Rivers", 1, 1, 0)));

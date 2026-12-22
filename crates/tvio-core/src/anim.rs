@@ -93,6 +93,76 @@ impl Spring {
     }
 }
 
+/// A move that takes a set time and slows into its place. The Halo layout is made of these:
+/// it was designed with them, and springs would feel different.
+#[derive(Clone, Copy, Debug)]
+pub struct Glide {
+    from: f32,
+    to: f32,
+    start: Time,
+    time: f32,
+    moving: bool,
+}
+
+impl Glide {
+    pub const fn new(value: f32) -> Self {
+        Self { from: value, to: value, start: 0.0, time: 1.0, moving: false }
+    }
+
+    pub fn target(&self) -> f32 {
+        self.to
+    }
+
+    pub fn moving(&self) -> bool {
+        self.moving
+    }
+
+    pub fn value(&self, now: Time) -> f32 {
+        if !self.moving {
+            return self.to;
+        }
+        self.from + (self.to - self.from) * ease((now - self.start) as f32 / self.time)
+    }
+
+    /// Sets off for `to` from wherever it is now, unless it is already on its way there.
+    pub fn go(&mut self, now: Time, to: f32, time: f32) {
+        if to != self.to {
+            *self = Self { from: self.value(now), to, start: now, time, moving: true };
+        }
+    }
+
+    pub fn jump(&mut self, to: f32) {
+        *self = Self::new(to);
+    }
+
+    /// Retires a move that has arrived. Returns whether it is still going.
+    pub fn tick(&mut self, now: Time) -> bool {
+        self.moving &= now - self.start < self.time as Time;
+        self.moving
+    }
+}
+
+/// Quick away and slow to settle: the curve (.16, .84) (.24, 1), from 0 to 1.
+pub fn ease(t: f32) -> f32 {
+    if t <= 0.0 {
+        return 0.0;
+    }
+    if t >= 1.0 {
+        return 1.0;
+    }
+    let curve = |a: f32, b: f32, s: f32| {
+        let r = 1.0 - s;
+        3.0 * r * r * s * a + 3.0 * r * s * s * b + s * s * s
+    };
+    // The curve gives both time and distance; find where its time is `t`.
+    let (mut lo, mut hi) = (0.0f32, 1.0f32);
+    for _ in 0..18 {
+        let mid = (lo + hi) * 0.5;
+        if curve(0.16, 0.24, mid) < t { lo = mid } else { hi = mid }
+    }
+    curve(0.84, 1.0, (lo + hi) * 0.5)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,6 +211,42 @@ mod tests {
         s.go(0.05, -40.0);
         assert!((s.value(0.05) - x).abs() < 1e-3);
         assert!((s.velocity(0.05) - v).abs() < 1e-1);
+    }
+
+    #[test]
+    fn a_glide_takes_its_time_and_no_longer() {
+        let mut g = Glide::new(0.0);
+        g.go(1.0, 10.0, 0.65);
+        assert_eq!(g.value(1.0), 0.0);
+        let mut last = 0.0;
+        for i in 1..39 {
+            let v = g.value(1.0 + i as f64 / 60.0);
+            assert!(v > last && v < 10.0, "{v} after {last}");
+            last = v;
+        }
+        // Most of the way there in the first third.
+        assert!(g.value(1.22) > 8.0, "{}", g.value(1.22));
+        assert!(g.tick(1.6) && !g.tick(1.66));
+        assert_eq!(g.value(1.66), 10.0);
+    }
+
+    #[test]
+    fn a_glide_changes_its_mind_where_it_stands() {
+        let mut g = Glide::new(0.0);
+        g.go(0.0, 10.0, 0.5);
+        let at = g.value(0.1);
+        g.go(0.1, 10.0, 0.5);
+        assert_eq!(
+            g.value(0.2),
+            {
+                let mut h = Glide::new(0.0);
+                h.go(0.0, 10.0, 0.5);
+                h.value(0.2)
+            },
+            "same place"
+        );
+        g.go(0.1, 0.0, 0.5);
+        assert!((g.value(0.1) - at).abs() < 1e-4);
     }
 
     #[test]

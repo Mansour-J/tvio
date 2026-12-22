@@ -252,6 +252,36 @@ pub fn rasterise(icon: Icon, px: u32) -> Vec<u8> {
     out
 }
 
+/// Eight teeth and a hole, for the Halo layout. On the same scale as the button it was
+/// drawn for: 46 across.
+pub(crate) fn cog(px: u32) -> Vec<u8> {
+    const FINE: u32 = 4;
+    let k = 46.0 / (px * FINE) as f32;
+    let inside = |x: u32, y: u32| {
+        let (dx, dy) = ((x as f32 + 0.5) * k - 23.0, (y as f32 + 0.5) * k - 23.0);
+        // Every half tooth is the same: flat on top, a slope, and flat in the gap.
+        let step = TAU / 64.0;
+        let turn = dy.atan2(dx).rem_euclid(8.0 * step);
+        let turn = turn.min(8.0 * step - turn);
+        let d = dx.hypot(dy);
+        let p = (d * turn.cos(), d * turn.sin());
+        let at = |r: f32, steps: f32| (r * (steps * step).cos(), r * (steps * step).sin());
+        let (a, b) = match turn / step {
+            t if t < 1.0 => (at(11.0, -1.0), at(11.0, 1.0)),
+            t if t < 3.0 => (at(11.0, 1.0), at(8.2, 3.0)),
+            _ => (at(8.2, 3.0), at(8.2, 5.0)),
+        };
+        (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0) >= 0.0 && d >= 4.0
+    };
+    (0..px * px)
+        .map(|i| {
+            let (x, y) = (i % px * FINE, i / px * FINE);
+            let hits = (0..FINE * FINE).filter(|s| inside(x + s % FINE, y + s / FINE)).count() as u32;
+            (hits * 255 / (FINE * FINE)) as u8
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

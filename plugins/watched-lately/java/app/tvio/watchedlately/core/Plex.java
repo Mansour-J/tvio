@@ -205,6 +205,7 @@ public final class Plex implements Source {
         t.episode = m.str("title");
         t.summary = m.str("summary").isEmpty() ? m.str("parentSummary") : m.str("summary");
         t.picture = picture(a, first(m, new String[] {"art", "parentArt", "thumb", "parentThumb"}));
+        t.tall = poster(a, first(m, new String[] {"thumb", "parentThumb"}));
         return t;
     }
 
@@ -245,6 +246,15 @@ public final class Plex implements Source {
             t.minutesLeft = (duration - offset) / 60_000;
         }
         t.when = m.num("lastViewedAt", 0) * 1000;
+        t.length = duration / 1000;
+        // So that what is left comes out in whole seconds too.
+        t.at = t.length - Math.max(0, duration - offset) / 1000;
+        for (Json.Obj g : m.arr("Genre").objs()) {
+            t.genre(g.str("tag"));
+        }
+        t.rating = m.str("contentRating");
+        t.tall = poster(a, first(m, type.equals("episode")
+                ? new String[] {"grandparentThumb", "parentThumb"} : new String[] {"thumb"}));
         t.summary = m.str("summary");
         String picture = first(m, type.equals("episode")
                 ? new String[] {"grandparentArt", "art", "thumb", "grandparentThumb"}
@@ -255,11 +265,19 @@ public final class Plex implements Source {
 
     /** A wide copy of one of the server's pictures, made by the server. */
     private static String picture(Account a, String path) {
+        return copy(a, path, 960, 540);
+    }
+
+    private static String poster(Account a, String path) {
+        return copy(a, path, 360, 540);
+    }
+
+    private static String copy(Account a, String path, int w, int h) {
         if (path.isEmpty()) {
             return "";
         }
         String base = Servers.addresses(a).get(0);
-        return base + "/photo/:/transcode?width=960&height=540&minSize=1&upscale=1&url=" + Http.enc(path);
+        return base + "/photo/:/transcode?width=" + w + "&height=" + h + "&minSize=1&upscale=1&url=" + Http.enc(path);
     }
 
     private static String first(Json.Obj m, String[] keys) {

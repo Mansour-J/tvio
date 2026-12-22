@@ -140,16 +140,14 @@ fn card(env: &Env, cache: &Path, tile: u64, stamp: u64, source: &Source, m: &Met
         return Some(a);
     }
     let size = (m.art_w, m.art_h);
-    let banner = |w, h, stride, data: &[u8]| {
-        Some(art::banner(Pixels::new(w, h, stride, data)?, m.art_w, m.art_h, m.art_radius))
-    };
+    let banner = |w, h, stride, data: &[u8]| Some(art::from_picture(Pixels::new(w, h, stride, data)?, m));
+    let icon = |w, h, stride, data: &[u8]| Some(art::from_icon(Pixels::new(w, h, stride, data)?, m));
     let made = match source {
         Source::Poster(address) => env.load(Load::Poster, address, size, banner),
-        Source::App(key) => env.load(Load::Banner, key, size, banner).or_else(|| {
-            env.load(Load::Icon, key, size, |w, h, stride, data| {
-                Some(art::icon(Pixels::new(w, h, stride, data)?, m.art_w, m.art_h, m.art_radius))
-            })
-        }),
+        Source::App(key) if m.art_kind.wide() => {
+            env.load(Load::Banner, key, size, banner).or_else(|| env.load(Load::Icon, key, size, icon))
+        }
+        Source::App(key) => env.load(Load::Icon, key, size, icon),
     }?;
     // Losing a cached card costs nothing but time, so there is no need to wait for storage.
     let _ = std::fs::write(&path, made.pack(stamp));

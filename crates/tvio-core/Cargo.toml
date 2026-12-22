@@ -12,7 +12,7 @@ ab_glyph_rasterizer = "0.1"
 lz4_flex = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-ttf-parser = { version = "0.25", default-features = false, features = ["std", "opentype-layout"] }
+ttf-parser = { version = "0.25", default-features = false, features = ["std", "opentype-layout", "variable-fonts"] }
 
 [lints]
 workspace = true

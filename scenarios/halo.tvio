@@ -1,0 +1,38 @@
+# The Halo layout: titles in a ring to the left with the details beside them, and every app
+# in a dock below. The gear at the top is one press above the ring.
+press settings
+choose "Plugins"
+choose "Sample library"
+press back
+choose "Appearance"
+choose "Layout"
+expect item "Layout" "Halo"
+expect item "Theme" "Your own"
+press back x2
+expect screen home
+expect focus "Low Tide Radio"
+snap ring
+press right
+expect focus "The Glass Orchard"
+snap ring-next
+press down
+expect row "Apps"
+snap dock
+press right x5
+snap dock-end
+press up x2
+snap gear
+press ok
+expect screen panel
+press back
+press home
+press ok
+expect asked "program Low Tide Radio"
+
+# Back to rows, with everything where it was.
+press settings
+choose "Appearance"
+choose "Layout"
+expect item "Layout" "Rows"
+press back x2
+expect card "Up next" "Low Tide Radio"

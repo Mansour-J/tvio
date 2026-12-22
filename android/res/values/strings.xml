@@ -6,7 +6,7 @@
     <string name="episode">S%1$s E%2$s</string>
     <string name="minutes_left">%1$d min left</string>
     <string name="catch_name">Tvio Home button</string>
-    <string name="catch_description">Opens Tvio when you press Home, on televisions that would otherwise open their own home screen. It sees only the Home button and the name of the screen being opened. It cannot read what is on screen, and nothing leaves this device.</string>
+    <string name="catch_description">Opens Tvio when you press Home, on televisions that would otherwise open their own home screen. It also opens the apps you gave the remote\'s app buttons. It sees only those buttons and the name of the screen being opened. It cannot read what is on screen, and nothing leaves this device.</string>
     <string name="import_picture">Tvio background</string>
     <string name="import_backup">Tvio settings</string>
     <string name="use_picture">Use this picture as Tvio\'s background?</string>

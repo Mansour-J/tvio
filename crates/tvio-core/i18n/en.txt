@@ -17,6 +17,18 @@ spot.play = Play
 spot.resume = Resume
 spot.watched = {} watched
 
+# The Halo layout. Small print is in capitals there.
+halo.resume = RESUME
+halo.saved = SAVED
+halo.apps = APPS
+halo.open = OPEN
+halo.remaining = REMAINING
+halo.resuming = RESUMING
+halo.launching = LAUNCHING
+halo.nothing = Nothing to resume right now. What you start watching shows up here.
+layout.rows = Rows
+layout.halo = Halo
+
 # Top bar
 bar.search = Search
 bar.settings = Settings
@@ -44,7 +56,7 @@ menu.down = Move down
 menu.delete_row = Delete this row
 
 move.hint = Arrows to move, OK when done
-bind.hint = Press a number or colour button on your remote. Back to cancel.
+bind.hint = Press a number, colour or app button on your remote. Back to cancel.
 
 # Settings pages
 page.look = Appearance
@@ -66,6 +78,7 @@ value.hidden = Hidden
 value.ask = Needs permission
 
 look.theme = Theme
+look.layout = Layout
 look.palette = Colours
 look.spotlight = Spotlight
 look.turn = Spotlight turns

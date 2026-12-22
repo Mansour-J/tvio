@@ -116,6 +116,7 @@ functions! {
     tex_sub_image_2d = "glTexSubImage2D"
         (c_uint, c_int, c_int, c_int, c_int, c_int, c_uint, c_uint, *const c_void);
     uniform_1i = "glUniform1i" (c_int, c_int);
+    uniform_1f = "glUniform1f" (c_int, f32);
     uniform_4f = "glUniform4f" (c_int, f32, f32, f32, f32);
     use_program = "glUseProgram" (c_uint);
     vertex_attrib_pointer = "glVertexAttribPointer"

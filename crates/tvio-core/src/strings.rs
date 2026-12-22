@@ -53,6 +53,7 @@ mod tests {
         [
             include_str!("config.rs"),
             include_str!("draw.rs"),
+            include_str!("halo.rs"),
             include_str!("launcher.rs"),
             include_str!("panel.rs"),
             include_str!("patterns.rs"),

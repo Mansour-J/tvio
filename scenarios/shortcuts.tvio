@@ -14,12 +14,27 @@ press home
 press blue
 expect asked "launch cabin"
 
+# The buttons some remotes have for one app each can be given another.
+press app4
+expect nothing asked
+press down x2
+hold ok
+choose "Remote button"
+press app4
+expect toast "That button now opens Cabin"
+press home
+press app4
+expect asked "launch cabin"
+press home
+press blue
+expect nothing asked
+
 # Changing your mind.
 press down x2
 hold ok
-expect item "Remote button" "blue"
+expect item "Remote button" "app4"
 choose "Remote button"
 press back
 expect screen home
-press blue
+press app4
 expect asked "launch cabin"

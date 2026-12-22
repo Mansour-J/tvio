@@ -405,7 +405,7 @@ impl Engine {
                     self.prove_healthy();
                 }
             }
-            Msg::Online(v) => mine.launcher.set_online(v),
+            Msg::Online(v) => mine.launcher.set_online(ndk::now(), v),
             Msg::Accessible(v) => mine.launcher.set_accessible(v),
             Msg::Apps(tsv) => {
                 mine.launcher.set_apps(now, App::parse(&tsv));
@@ -596,9 +596,8 @@ impl Engine {
             }
             let job = |j| drop(self.jobs.send(j));
             match e {
-                Effect::NeedArt { tile, stamp, source, big } => {
-                    let metrics = *self.stage.launcher.metrics();
-                    let metrics = if big { metrics.for_spotlight() } else { metrics };
+                Effect::NeedArt { tile, stamp, source, kind } => {
+                    let metrics = self.stage.launcher.metrics().for_art(kind);
                     job(Job::Art { stage, tile, stamp, source, metrics });
                 }
                 Effect::Plugins(on) => self.env.tell(Tell::Plugins, &on.join("\n")),

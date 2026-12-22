@@ -2,9 +2,9 @@
 //! a couple of hundred quads costs less than working out which ones to keep.
 
 use crate::anim::Time;
-use crate::art::RIM;
+use crate::art::{ArtKind, RIM};
 use crate::color::{Pen, Rgb};
-use crate::config::{Labels, Look, RingColor, RowKind, Shape, Wall};
+use crate::config::{Labels, Layout, Look, RingColor, RowKind, Shape, Wall};
 use crate::frame::{Backdrop, Frame, MESH_COLS, MESH_POINTS, MESH_ROWS};
 use crate::geom::Rect;
 use crate::icons::Icon;
@@ -20,15 +20,15 @@ const PANEL_W: f32 = 660.0;
 const NOTE_PX: f32 = 23.0;
 
 /// Text drawing that knows when to ask the host for help.
-struct Ink<'a> {
-    p: &'a mut Painter,
-    texts: &'a mut HashMap<u64, Option<HostText>>,
-    effects: &'a mut Vec<Effect>,
+pub(crate) struct Ink<'a> {
+    pub p: &'a mut Painter,
+    pub texts: &'a mut HashMap<u64, Option<HostText>>,
+    pub effects: &'a mut Vec<Effect>,
 }
 
 impl Ink<'_> {
     fn host(&mut self, text: &str, style: Style, max: f32) -> Option<HostText> {
-        let bold = style.weight == Weight::Bold;
+        let bold = style.weight.bold();
         let max_width = max.clamp(1.0, 4096.0) as u32;
         let id = hash(&[text])
             ^ (style.px as u64 | (bold as u64) << 16 | (max_width as u64) << 32)
@@ -39,8 +39,8 @@ impl Ink<'_> {
         })
     }
 
-    fn width(&mut self, text: &str, style: Style, max: f32) -> f32 {
-        if self.p.fonts.covers(text) {
+    pub fn width(&mut self, text: &str, style: Style, max: f32) -> f32 {
+        if self.p.fonts.covers(text, style.weight) {
             self.p.line(text, style, max).width
         } else {
             self.host(text, style, max).map_or(0.0, |t| t.w)
@@ -50,7 +50,7 @@ impl Ink<'_> {
     /// Draws one line with its baseline at `y`, returning its width. `align` is 0 for left,
     /// 0.5 for centred and 1 for right.
     #[allow(clippy::too_many_arguments)]
-    fn text(
+    pub fn text(
         &mut self,
         layer: Layer,
         text: &str,
@@ -63,7 +63,7 @@ impl Ink<'_> {
         if text.is_empty() {
             return 0.0;
         }
-        if self.p.fonts.covers(text) {
+        if self.p.fonts.covers(text, style.weight) {
             let run = self.p.line(text, style, max);
             self.p.stamp(layer, &run, (x - run.width * align).round(), y.round(), color);
             run.width
@@ -174,6 +174,11 @@ impl Launcher {
     }
 
     fn paint(&mut self, now: Time) {
+        if self.halo_on() {
+            self.paint_halo(now);
+            self.paint_overlays(now);
+            return self.paint_halo_over(now);
+        }
         self.paint_rows(now);
         self.paint_bar(now);
         self.paint_overlays(now);
@@ -194,6 +199,9 @@ impl Launcher {
     }
 
     fn paint_wall(&mut self, now: Time) {
+        if self.halo_on() && self.light_room(now) {
+            return;
+        }
         self.frame.backdrop = match (self.cfg.look.wall, self.wall) {
             (Wall::Picture, Some(tex)) => return self.frame.backdrop = Backdrop::Picture(tex),
             (Wall::Solid, _) => Backdrop::Solid([self.m.base.0, self.m.base.1, self.m.base.2]),
@@ -219,7 +227,7 @@ impl Launcher {
         let moving = matches!(self.overlays.last(), Some(Overlay::Moving { .. }));
         let hint = self.s.get("move.hint");
         let title_style = m.style(Weight::Bold, 27.0);
-        let mut near: Vec<(u64, u64, Source, bool)> = Vec::new();
+        let mut near: Vec<(u64, u64, Source, ArtKind)> = Vec::new();
         let limit = self.art_limit();
         let words = [self.s.get("spot.play"), self.s.get("spot.resume"), self.s.get("spot.watched")];
         let pen = self.wall_pen();
@@ -286,10 +294,10 @@ impl Launcher {
                                     tile: key,
                                     stamp: tile.stamp,
                                     source,
-                                    big: true,
+                                    kind: ArtKind::Spotlight,
                                 });
                             }
-                            Some(source) => near.push((key, tile.stamp, source, true)),
+                            Some(source) => near.push((key, tile.stamp, source, ArtKind::Spotlight)),
                         }
                     }
                     if !shown || i == row.focus {
@@ -378,11 +386,11 @@ impl Launcher {
                             }
                             Some(source) if shown => {
                                 asked.insert(tile.id);
-                                let need =
-                                    Effect::NeedArt { tile: tile.id, stamp: tile.stamp, source, big: false };
+                                let (stamp, kind) = (tile.stamp, ArtKind::Card);
+                                let need = Effect::NeedArt { tile: tile.id, stamp, source, kind };
                                 ink.effects.push(need);
                             }
-                            Some(source) => near.push((tile.id, tile.stamp, source, false)),
+                            Some(source) => near.push((tile.id, tile.stamp, source, ArtKind::Card)),
                         }
                     }
                     if !shown {
@@ -417,12 +425,12 @@ impl Launcher {
         // Fetch what is just out of sight, but only into spare room: evicting art to make
         // space for guesses would have it loading in circles.
         let mut room = limit.saturating_sub(asked.len());
-        for (tile, stamp, source, big) in near {
+        for (tile, stamp, source, kind) in near {
             if room == 0 {
                 break;
             }
             if asked.insert(tile) {
-                ink.effects.push(Effect::NeedArt { tile, stamp, source, big });
+                ink.effects.push(Effect::NeedArt { tile, stamp, source, kind });
                 room -= 1;
             }
         }
@@ -482,7 +490,7 @@ impl Launcher {
             Some(Overlay::Pin(p)) => self.pin_title(p, wait),
             _ => String::new(),
         };
-        let Self { p, texts, effects, overlays, leaving, toast, .. } = self;
+        let Self { p, texts, effects, overlays, leaving, toast, cfg, .. } = self;
         let mut ink = Ink { p, texts, effects };
         let panel = match open.map(|i| &overlays[i]) {
             Some(Overlay::Panel(p)) => Some(p),
@@ -522,7 +530,8 @@ impl Launcher {
         }
         // Calibration pictures must stay clean.
         let pattern = matches!(overlays.last(), Some(Overlay::Pattern(_)));
-        if let Some((text, _)) = toast.as_ref().filter(|_| !pattern) {
+        let elsewhere = cfg.look.layout == Layout::Halo;
+        if let Some((text, _)) = toast.as_ref().filter(|_| !pattern && !elsewhere) {
             let style = m.style(Weight::Regular, 26.0);
             let w = (ink.width(text, style, m.w * 0.8) + m.px(72.0)).round();
             let r = Rect::new(((m.w - w) * 0.5).round(), m.h - m.margin_y - m.px(76.0), w, m.px(68.0));
@@ -808,7 +817,7 @@ fn paint_details(
 
 /// Formats into a buffer on the stack, so a frame allocates nothing. Whatever does not fit
 /// is left off.
-fn on_stack<'a>(buf: &'a mut [u8], args: std::fmt::Arguments) -> &'a str {
+pub(crate) fn on_stack<'a>(buf: &'a mut [u8], args: std::fmt::Arguments) -> &'a str {
     use std::io::Write;
     let mut at = std::io::Cursor::new(&mut buf[..]);
     let _ = at.write_fmt(args);
@@ -821,7 +830,7 @@ fn on_stack<'a>(buf: &'a mut [u8], args: std::fmt::Arguments) -> &'a str {
 
 /// [`wrap`], remembered. Text the built-in fonts cannot draw stays on one line: measuring
 /// every way of breaking it would ask the host to draw each one.
-fn wrapped<'w>(
+pub(crate) fn wrapped<'w>(
     ink: &mut Ink,
     wraps: &'w mut HashMap<u64, Vec<String>>,
     text: &str,
@@ -831,9 +840,48 @@ fn wrapped<'w>(
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (text, style, max.to_bits()).hash(&mut h);
-    wraps.entry(h.finish()).or_insert_with(|| {
-        if ink.p.fonts.covers(text) { wrap(ink, text, style, max) } else { vec![text.to_string()] }
+    wraps.entry(h.finish()).or_insert_with(|| match ink.p.fonts.covers(text, style.weight) {
+        true if style.weight.whole() => even(ink, text, style, max),
+        true => wrap(ink, text, style, max),
+        false => vec![text.to_string()],
     })
+}
+
+/// Breaks text where its lines come out most alike in length, as Android does, rather than
+/// filling each in turn. For the Halo layout, whose lines should end where Halo's do.
+fn even(ink: &mut Ink, text: &str, style: Style, max: f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    let space = ink.width("n n", style, f32::MAX) - ink.width("nn", style, f32::MAX);
+    for para in text.lines() {
+        let words: Vec<&str> = para.split(' ').collect();
+        let widths: Vec<f32> = words.iter().map(|w| ink.width(w, style, f32::MAX)).collect();
+        // The least unevenness from each word to the end, and where its line then stops. The
+        // last line may be as short as it likes.
+        let mut best = vec![(0.0f32, words.len()); words.len() + 1];
+        for from in (0..words.len()).rev() {
+            let mut found = (f32::INFINITY, from + 1);
+            let mut used = -space;
+            for to in from + 1..=words.len() {
+                used += space + widths[to - 1];
+                if used > max && to > from + 1 {
+                    break;
+                }
+                let slack = if to == words.len() { 0.0 } else { (max - used).max(0.0) };
+                let cost = slack * slack + best[to].0;
+                if cost <= found.0 {
+                    found = (cost, to);
+                }
+            }
+            best[from] = found;
+        }
+        let mut from = 0;
+        while from < words.len() {
+            let to = best[from].1;
+            lines.push(words[from..to].join(" "));
+            from = to;
+        }
+    }
+    lines
 }
 
 /// Breaks text into lines no wider than `max`, honouring existing line breaks.

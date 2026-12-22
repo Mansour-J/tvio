@@ -65,7 +65,8 @@ skips ahead instead of slowing the whole movement down.
 spotlight's next turn) or *idle*. While idle nothing is drawn and no timer runs.
 
 **Text** ([text.rs](../crates/tvio-core/src/text.rs)) is laid out by the core and its
-glyphs outlined on first use, from Atkinson Hyperlegible Next. Strings the font can't show
+glyphs outlined on first use, from Atkinson Hyperlegible Next, or Sora and JetBrains Mono in
+the Halo layout ([halo.rs](../crates/tvio-core/src/halo.rs)). Strings the font can't show
 in full (Cyrillic, Arabic, CJK, emoji and so on) go to the host, which uses Android's own
 text system, and come back as pictures.
 
@@ -116,7 +117,9 @@ behind are sorted on the stack, so turning it allocates nothing.
   unstable provider clients, and sends their rows as text like every other list. See
   [PLUGINS.md](PLUGINS.md).
 - **The Home button**: Tvio can be the home app. On televisions that keep their own home
-  screen, an accessibility service sees the Home button and brings Tvio forward.
+  screen, an accessibility service sees the Home button and brings Tvio forward. It also
+  opens the apps given to the remote's app buttons, and leaves the television's own home
+  screen alone when voice search has brought it up.
 - **Development builds** add a link ([devlink.rs](../crates/tvio-android/src/devlink.rs))
   that a computer reaches through `adb forward`: one line of text per request, such as
   `press down` or `snap`. Release builds don't contain it.

@@ -29,6 +29,40 @@ pub enum Shape {
         icon: Icon,
         px: u16,
     },
+    /// A whole ring, thickness `t4` about a circle of radius `r4`, both in quarter pixels.
+    Hoop {
+        r4: u16,
+        t4: u16,
+    },
+    /// A whole disc, radius in quarter pixels.
+    Disc {
+        r4: u16,
+    },
+    /// A small rounded box drawn whole, in quarter pixels, so that it can be any size.
+    Pill {
+        w4: u16,
+        h4: u16,
+        r4: u16,
+    },
+    /// A rounded box this tall whose colour thins out downwards to a `last`th of 255.
+    Fade {
+        r: u16,
+        h: u16,
+        last: u8,
+    },
+    /// A rounded box of this size, blurred, in a box `margin` larger all round. Made at a
+    /// quarter of its size, which cannot be told apart once it is stretched.
+    Soft {
+        w: u16,
+        h: u16,
+        margin: u16,
+        r: u16,
+        blur: u16,
+    },
+    /// A cog, for the Halo layout's settings button.
+    Cog {
+        px: u16,
+    },
 }
 
 /// A packed shape.
@@ -37,6 +71,7 @@ pub struct Sprite {
     pub x: u32,
     pub y: u32,
     pub size: u32,
+    pub h: u32,
     /// Nine-slice border in pixels; 0 means the shape is drawn whole.
     pub inset: u32,
     /// How far the bitmap extends beyond the box it represents. At least one transparent
@@ -47,6 +82,7 @@ pub struct Sprite {
 /// A rasterised shape on its way into the atlas.
 struct Tile {
     size: u32,
+    h: u32,
     inset: u32,
     rim: u32,
     coverage: Vec<u8>,
@@ -155,9 +191,9 @@ impl Atlas {
         if let Some(s) = self.shapes.get(&shape) {
             return Some(*s);
         }
-        let Tile { size, inset, rim, coverage } = rasterise(shape);
-        let (x, y) = self.add(size, size, coverage)?;
-        let sprite = Sprite { x, y, size, inset, rim };
+        let Tile { size, h, inset, rim, coverage } = rasterise(shape);
+        let (x, y) = self.add(size, h, coverage)?;
+        let sprite = Sprite { x, y, size, h, inset, rim };
         self.shapes.insert(shape, sprite);
         Some(sprite)
     }
@@ -169,6 +205,28 @@ fn rounded_box(px: f32, py: f32, half: f32, r: f32) -> f32 {
     let qy = py.abs() - (half - r);
     let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
     outside + qx.max(qy).min(0.0) - r
+}
+
+/// The same for a box that need not be square.
+fn box_distance(px: f32, py: f32, hw: f32, hh: f32, r: f32) -> f32 {
+    let (qx, qy) = (px.abs() - (hw - r), py.abs() - (hh - r));
+    qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - r
+}
+
+/// Evaluates a coverage function at the middle of every texel.
+fn grid(w: u32, h: u32, cover: impl Fn(f32, f32) -> u8) -> Vec<u8> {
+    (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .map(|(x, y)| cover(x as f32 + 0.5, y as f32 + 0.5))
+        .collect()
+}
+
+/// A shape about a point, reaching `r` from it, as a function of the distance.
+fn round(r: f32, cover: impl Fn(f32) -> u8) -> Tile {
+    let size = (r.ceil() as u32 + 1) * 2;
+    let mid = size as f32 * 0.5;
+    let coverage = grid(size, size, |x, y| cover((x - mid).hypot(y - mid)));
+    Tile { size, h: size, inset: 0, rim: 0, coverage }
 }
 
 fn rasterise(shape: Shape) -> Tile {
@@ -185,7 +243,57 @@ fn rasterise(shape: Shape) -> Tile {
             byte(k * k * k)
         }),
         Shape::Icon { icon, px } => {
-            Tile { size: px as u32, inset: 0, rim: 0, coverage: icons::rasterise(icon, px as u32) }
+            let size = px as u32;
+            Tile { size, h: size, inset: 0, rim: 0, coverage: icons::rasterise(icon, size) }
+        }
+        Shape::Hoop { r4, t4 } => {
+            let (r, t) = (r4 as f32 / 4.0, t4 as f32 / 8.0);
+            round(r + t, |d| byte(t + 0.5 - (d - r).abs()))
+        }
+        Shape::Disc { r4 } => {
+            let r = r4 as f32 / 4.0;
+            round(r, |d| byte(r + 0.5 - d))
+        }
+        Shape::Pill { w4, h4, r4 } => {
+            let (w, h, r) = (w4 as f32 / 4.0, h4 as f32 / 4.0, r4 as f32 / 4.0);
+            let (tw, th) = (w.ceil() as u32 + 2, h.ceil() as u32 + 2);
+            let coverage = grid(tw, th, |x, y| {
+                byte(0.5 - box_distance(x - tw as f32 * 0.5, y - th as f32 * 0.5, w * 0.5, h * 0.5, r))
+            });
+            Tile { size: tw, h: th, inset: 0, rim: 1, coverage }
+        }
+        Shape::Fade { r, h, last } => {
+            let inset = r as u32 + 2;
+            let (tw, th) = (inset * 2 + 1, h as u32 + 2);
+            let coverage = grid(tw, th, |x, y| {
+                let (hw, hh) = (tw as f32 * 0.5 - 1.0, h as f32 * 0.5);
+                let d = box_distance(x - tw as f32 * 0.5, y - th as f32 * 0.5, hw, hh, r as f32);
+                let down = ((y - 1.0) / h as f32).clamp(0.0, 1.0);
+                byte((0.5 - d).clamp(0.0, 1.0) * (1.0 + (last as f32 / 255.0 - 1.0) * down))
+            });
+            Tile { size: tw, h: th, inset, rim: 1, coverage }
+        }
+        Shape::Soft { w, h, margin, r, blur } => {
+            let q = |v: u16| v as f32 / 4.0;
+            let (tw, th) = ((w + 2 * margin) as u32 / 4, (h + 2 * margin) as u32 / 4);
+            let mut c: Vec<f32> = Vec::with_capacity((tw * th) as usize);
+            let (cx, cy) = (q(margin) + q(w) * 0.5, q(margin) + q(h) * 0.5);
+            for y in 0..th {
+                for x in 0..tw {
+                    let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                    c.push((0.5 - box_distance(dx, dy, q(w) * 0.5, q(h) * 0.5, q(r))).clamp(0.0, 1.0));
+                }
+            }
+            // Three box blurs are as good as a true one.
+            let reach = (blur as usize / 8).max(1);
+            for _ in 0..3 {
+                crate::art::box_blur(&mut c, tw as usize, th as usize, reach);
+            }
+            Tile { size: tw, h: th, inset: 0, rim: 0, coverage: c.into_iter().map(byte).collect() }
+        }
+        Shape::Cog { px } => {
+            let size = px as u32;
+            Tile { size, h: size, inset: 0, rim: 0, coverage: icons::cog(size) }
         }
     }
 }
@@ -205,7 +313,7 @@ fn nine_slice(corner: u32, r: f32, rim: u32, cover: impl Fn(f32) -> u8) -> Tile 
             coverage.push(cover(d));
         }
     }
-    Tile { size, inset, rim, coverage }
+    Tile { size, h: size, inset, rim, coverage }
 }
 
 #[cfg(test)]

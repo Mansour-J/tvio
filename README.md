@@ -20,9 +20,11 @@ doesn't recommend anything.
 - **Continue watching**: what you were part way through, from apps that publish it to
   Android's Watch Next list. Android asks you once for permission.
 - **Hold OK on an app** to favourite, move, hide, lock with a PIN, add to a row, give it a
-  number or colour button on the remote, see its info, or uninstall it.
+  number, colour or app button on the remote, see its info, or uninstall it.
 - **Themes**: Lamp, Midnight, Forest, Cinema, Halo, Playroom and the light Linen set
   colours, accent, backdrop and cards in one go. Change any part and it becomes your own.
+- **The Halo layout**: titles in a ring with everything about the one in front beside them,
+  and your apps in a dock below. Choose it under Appearance, Layout, or with the Halo theme.
 - **Appearance**: colours, card size, corners, accent and focus colour, backdrop, a picture
   of your own, app names, screen margin and reduced motion.
 - **Spotlight**, if you want it: a row of titles shown as one large card with the next ones
@@ -83,8 +85,9 @@ Open Tvio's **Settings, Home button**.
    many Android TV devices.
 2. If the Home button still opens the old home screen, as on most Google TV devices, turn
    on **Catch the Home button**. This uses an accessibility service. Android tells it which
-   app comes to the front and which remote buttons are pressed; it acts only on Home and
-   lets every other button through. It can't read what's on screen.
+   app comes to the front and which remote buttons are pressed; it acts only on Home
+   and on app buttons, such as YouTube's, that you have given an app in Tvio, and lets
+   every other button through. It can't read what's on screen.
 
 Things to know:
 
@@ -138,8 +141,10 @@ Tvio is licensed under either of
 
 at your option.
 
-The bundled typeface, Atkinson Hyperlegible Next, is under the SIL Open Font License 1.1
-([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).
+The bundled typefaces are under the SIL Open Font License 1.1: Atkinson Hyperlegible Next
+([OFL.txt](assets/fonts/OFL.txt)), and for the Halo layout, Sora
+([Sora-OFL.txt](assets/fonts/Sora-OFL.txt)) and JetBrains Mono
+([JetBrainsMono-OFL.txt](assets/fonts/JetBrainsMono-OFL.txt)).
 
 Unless you say otherwise, anything you contribute for inclusion in Tvio, as defined in the
 Apache-2.0 licence, is dual licensed as above, without any additional terms or conditions.

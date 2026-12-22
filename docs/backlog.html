@@ -70,7 +70,7 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 <header>
   <p class="kicker">Tvio</p>
   <h1>Backlog</h1>
-  <p class="lede">25 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
+  <p class="lede">28 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
 </header>
 <fieldset class="filters">
   <legend>Show</legend>
@@ -124,8 +124,13 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     </ul>
   </section>
   <section class="column later" aria-labelledby="col-later">
-    <h2 id="col-later">Later <span class="count">3</span></h2>
+    <h2 id="col-later">Later <span class="count">4</span></h2>
     <ul>
+      <li class="item" data-area="plugins">
+        <h3>Plex from cold</h3>
+        <p>A Plex that wasn't running answers the first title with &quot;Can't Reach Server&quot; until OK is pressed on Retry. Asking again, with the same address or another, doesn't help.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span></p>
+      </li>
       <li class="item" data-area="core">
         <h3>Search</h3>
         <p>Find an app or title by typing or by voice.</p>
@@ -144,8 +149,18 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     </ul>
   </section>
   <section class="column done" aria-labelledby="col-done">
-    <h2 id="col-done">Done <span class="count">16</span></h2>
+    <h2 id="col-done">Done <span class="count">18</span></h2>
     <ul>
+      <li class="item" data-area="core">
+        <h3>The Halo layout</h3>
+        <p>Titles in a ring with everything about the one in front beside them, and apps in a dock, after the Halo launcher. A choice under Appearance, and part of the Halo theme. Plugins can send upright posters, tags, episode names and times for it.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size large">large</span></p>
+      </li>
+      <li class="item" data-area="android">
+        <h3>App buttons on the remote</h3>
+        <p>YouTube's, Netflix's and the like can be given any app, and with **Catch the Home button** on they work from inside other apps. Voice search results stay up, and held volume buttons keep repeating.</p>
+        <p class="tags"><span class="tag area">android</span><span class="tag size medium">medium</span></p>
+      </li>
       <li class="item" data-area="bench">
         <h3>Why Projectivy keeps drawing</h3>
         <p>A pulsing glow on whichever app is highlighted; the benchmark now keeps a screenshot of each launcher at the end of its idle period.</p>

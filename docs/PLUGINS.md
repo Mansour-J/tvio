@@ -75,6 +75,19 @@ Tvio lists the plugin under the app's own name. It asks the provider for two thi
 | `intent` | What OK opens: an address made with `Intent.toUri(Intent.URI_INTENT_SCHEME)`. |
 | `summary` | A few sentences, shown beside a spotlight. |
 
+The Halo layout shows more about each title. These columns are for it, and all of them can
+be left out, or left empty where there is nothing to say:
+
+| Column | |
+|---|---|
+| `tall` | An upright poster, 2:3, from the same places as `poster`. Without it, `poster` is cropped. |
+| `art` | A wide picture without writing on it, whose colours light the room. |
+| `code` | Which episode, such as `S02·E15`. |
+| `episode` | The episode's own name. |
+| `tags` | A few words with `|` between them, such as `2024|Drama|PG`. |
+| `length` | How long it runs, in seconds. |
+| `position` | How far in it was left, in seconds. |
+
 When anything changes, call `getContext().getContentResolver().notifyChange(uri, null)` on
 any address under your authority, and Tvio asks again while it is showing. Tvio also asks
 each time it comes back to the front.

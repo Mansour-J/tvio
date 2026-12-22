@@ -2,8 +2,8 @@
 
 use crate::anim::{Spring, Time};
 use crate::config::{
-    ACCENTS, CardSize, Corners, Edge, Labels, Look, Motion, Palette, RingColor, RowConfig, RowKind, Shape,
-    Sort, Spotlight, THEMES, Theme, Turn, Wall,
+    ACCENTS, CardSize, Corners, Edge, Labels, Layout, Look, Motion, Palette, RingColor, RowConfig, RowKind,
+    Shape, Sort, Spotlight, THEMES, Theme, Turn, Wall,
 };
 use crate::icons::Icon;
 use crate::launcher::{After, Effect, Key, Launcher, Overlay, System, WatchAccess};
@@ -42,6 +42,7 @@ pub enum Page {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
     Theme,
+    Layout,
     Palette,
     Spotlight,
     /// Whether spotlights turn by themselves; offered only while spotlights are allowed.
@@ -447,6 +448,7 @@ impl Launcher {
                 let at = Theme::of(&look).map_or(if by > 0 { 0 } else { -1 }, |i| i as i32 + by);
                 look = THEMES[at.rem_euclid(THEMES.len() as i32) as usize].applied(&look);
             }
+            Field::Layout => look.layout = look.layout.step(by),
             Field::Palette => look.palette = look.palette.step(by),
             Field::Spotlight => look.spotlight = look.spotlight.step(by),
             Field::Turn => look.turn = look.turn.step(by),
@@ -524,6 +526,7 @@ impl Launcher {
                 let theme = Theme::of(l).map_or_else(|| t("theme.own"), |i| t(THEMES[i].key));
                 let mut items = vec![
                     f("look.theme", theme, Field::Theme),
+                    f("look.layout", t(Layout::key(l.layout)), Field::Layout),
                     f("look.palette", t(Palette::key(l.palette)), Field::Palette),
                     f("look.spotlight", t(Spotlight::key(l.spotlight)), Field::Spotlight),
                 ];

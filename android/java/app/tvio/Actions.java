@@ -113,7 +113,7 @@ final class Actions {
         return Uri.fromParts("package", key.substring(0, key.indexOf('/')), null);
     }
 
-    private static void launch(String key) {
+    static void launch(String key) {
         int slash = key.indexOf('/');
         open(new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)

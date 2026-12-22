@@ -23,6 +23,10 @@ pub fn button(code: i32) -> Option<Key> {
         184 => Key::Green,
         185 => Key::Yellow,
         186 => Key::Blue,
+        // The remote's buttons for one app each. HomeKeyService.java counts them the same way.
+        188..=203 => Key::App((code - 187) as u8),
+        289..=304 => Key::App((code - 272) as u8),
+        313..=316 => Key::App((code - 280) as u8),
         84 => Key::Search,
         176 => Key::Settings,
         // F3 on a keyboard, so the overlay can be opened without going through settings.
@@ -46,6 +50,9 @@ mod tests {
         }
         assert_eq!(button(7), Some(Key::Digit(0)));
         assert_eq!(button(153), Some(Key::Digit(9)));
+        // YouTube, Netflix and the star on a Google TV Streamer's remote.
+        assert_eq!([190, 191, 313].map(button), [Some(Key::App(3)), Some(Key::App(4)), Some(Key::App(33))]);
+        assert!(all.iter().all(|k| Key::from_name(k.name()) == Some(*k)), "saved under its own name");
         // Volume up, volume down, power, mute, play/pause.
         assert!([24, 25, 26, 164, 85].into_iter().all(|c| button(c).is_none()));
     }

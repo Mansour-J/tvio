@@ -53,9 +53,10 @@ public final class Kodi implements Source {
     public Found read(Account a, int most, boolean latest) throws IOException {
         Found f = new Found();
         Json.Obj movies = result(call(a, "VideoLibrary.GetMovies", recent(most,
-                "title", "year", "plot", "art", "resume", "lastplayed")));
+                "title", "year", "genre", "mpaa", "runtime", "plot", "art", "resume", "lastplayed")));
         Json.Obj episodes = result(call(a, "VideoLibrary.GetEpisodes", recent(most,
-                "title", "showtitle", "season", "episode", "plot", "art", "resume", "lastplayed", "tvshowid")));
+                "title", "showtitle", "season", "episode", "runtime", "plot", "art", "resume",
+                "lastplayed", "tvshowid")));
         Set<Long> following = new HashSet<>();
         for (Json.Obj m : movies.arr("movies").objs()) {
             add(f.lately, movie(a, m));
@@ -85,7 +86,8 @@ public final class Kodi implements Source {
                     new Json.Obj().put("field", "playcount").put("operator", "is").put("value", "0"),
                     new Json.Obj().put("field", "season").put("operator", "greaterthan").put("value", "0")));
             Json.Obj params = new Json.Obj().put("tvshowid", show)
-                    .put("properties", Json.Arr.of("title", "showtitle", "season", "episode", "plot", "art", "lastplayed"))
+                    .put("properties", Json.Arr.of("title", "showtitle", "season", "episode", "runtime", "plot", "art",
+                            "lastplayed"))
                     .put("sort", new Json.Obj().put("method", "episode").put("order", "ascending"))
                     .put("filter", unseen)
                     .put("limits", new Json.Obj().put("start", 0).put("end", 1));
@@ -110,9 +112,9 @@ public final class Kodi implements Source {
         Json.Obj episodes;
         try {
             movies = result(call(a, "VideoLibrary.GetRecentlyAddedMovies", new Json.Obj().put("limits", limits)
-                    .put("properties", Json.Arr.of("title", "year", "plot", "art", "resume", "dateadded"))));
+                    .put("properties", Json.Arr.of("title", "year", "genre", "mpaa", "runtime", "plot", "art", "resume", "dateadded"))));
             episodes = result(call(a, "VideoLibrary.GetRecentlyAddedEpisodes", new Json.Obj().put("limits", limits)
-                    .put("properties", Json.Arr.of("title", "showtitle", "season", "episode", "plot", "art", "resume",
+                    .put("properties", Json.Arr.of("title", "showtitle", "season", "episode", "runtime", "plot", "art", "resume",
                             "dateadded"))));
         } catch (Http.Refused e) {
             if (e.signedOut()) {
@@ -186,14 +188,26 @@ public final class Kodi implements Source {
             t.minutesLeft = Math.round((total - position) / 60);
         }
         t.when = Time.local(o.str("lastplayed"), zone);
+        t.length = total > 0 ? Math.round(total) : o.num("runtime", 0);
+        t.at = Math.round(position);
+        for (String g : o.arr("genre").strs()) {
+            t.genre(g);
+        }
+        t.rating = o.str("mpaa").replaceFirst("(?i)^rated ", "");
         t.summary = o.str("plot");
+        t.picture = image(a, o, art);
+        t.tall = image(a, o, "tvshow.poster", "season.poster", "poster");
+    }
+
+    /** The first of these the library has. */
+    private static String image(Account a, Json.Obj o, String... art) {
         for (String k : art) {
             String image = o.obj("art").str(k);
             if (image.startsWith("image://")) {
-                t.picture = a.server + "/image/" + Http.enc(image);
-                break;
+                return a.server + "/image/" + Http.enc(image);
             }
         }
+        return "";
     }
 
     /** Asks Kodi to play something, from where it was left. */

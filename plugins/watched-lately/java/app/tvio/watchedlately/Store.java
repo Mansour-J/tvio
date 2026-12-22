@@ -114,7 +114,7 @@ final class Store {
         Json.Obj next;
         try {
             List<Account> all = accounts.all();
-            Lately.Rows rows = lately.read(all);
+            Lately.Rows rows = lately.read(all, accounts.latest());
             Json.Arr read = new Json.Arr();
             for (Account a : all) {
                 accounts.addresses(a);
@@ -159,14 +159,22 @@ final class Store {
         refresh(true);
     }
 
+    /** Switches the Latest row on or off. Tvio is told at once, and the rows are read again. */
+    void latest(boolean on) {
+        accounts.latest(on);
+        app.getContentResolver().notifyChange(ROWS, null);
+        changed();
+    }
+
     private static String rowsOf(Json.Obj o) {
-        return o == null ? "" : o.arr("lately").toString() + o.arr("next");
+        return o == null ? "" : o.arr("lately").toString() + o.arr("next") + o.arr("latest");
     }
 
     private Json.Obj shape(Lately.Rows rows) {
         String key = accounts.key();
         Json.Obj pics = new Json.Obj();
-        Json.Obj out = new Json.Obj().put("lately", items(rows.lately, key, pics)).put("next", items(rows.next, key, pics));
+        Json.Obj out = new Json.Obj().put("lately", items(rows.lately, key, pics)).put("next", items(rows.next, key, pics))
+                .put("latest", items(rows.latest, key, pics));
         Json.Obj trouble = new Json.Obj();
         for (Map.Entry<String, String> e : rows.trouble.entrySet()) {
             trouble.put(e.getKey(), e.getValue());

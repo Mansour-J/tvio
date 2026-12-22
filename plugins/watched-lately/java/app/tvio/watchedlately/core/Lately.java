@@ -15,7 +15,10 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Reads every connected account at once and puts what they have into two rows. */
+/**
+ * Reads every connected account at once and puts what they have into rows: part way
+ * through, up next, and if the user wants it, what's newly added.
+ */
 public final class Lately {
     /** Each row's length; Tvio takes up to 40. */
     public static final int MOST = 20;
@@ -44,10 +47,12 @@ public final class Lately {
         return sources.get(s);
     }
 
-    /** The two rows, and how each account fared. */
+    /** The rows, and how each account fared. */
     public static final class Rows {
         public final List<Title> lately = new ArrayList<>();
         public final List<Title> next = new ArrayList<>();
+        /** Empty unless asked for. */
+        public final List<Title> latest = new ArrayList<>();
         /** Accounts that couldn't be read, and why, in the user's words. */
         public final Map<String, String> trouble = new LinkedHashMap<>();
         /** Accounts that need signing in again. */
@@ -55,6 +60,11 @@ public final class Lately {
     }
 
     public Rows read(List<Account> accounts) {
+        return read(accounts, false);
+    }
+
+    /** Every account's rows; Latest as well if {@code latest}. */
+    public Rows read(List<Account> accounts, boolean latest) {
         Rows rows = new Rows();
         if (accounts.isEmpty()) {
             return rows;
@@ -63,11 +73,12 @@ public final class Lately {
         List<Future<Source.Found>> asked = new ArrayList<>();
         for (Account a : accounts) {
             Source s = sources.get(a.service);
-            asked.add(pool.submit(() -> s.read(a, MOST)));
+            asked.add(pool.submit(() -> s.read(a, MOST, latest)));
         }
         pool.shutdown();
         long until = System.currentTimeMillis() + PATIENCE_MS;
         List<Title> next = new ArrayList<>();
+        List<Title> added = new ArrayList<>();
         for (int i = 0; i < accounts.size(); i++) {
             Account a = accounts.get(i);
             try {
@@ -75,6 +86,7 @@ public final class Lately {
                 Source.Found f = asked.get(i).get(left, TimeUnit.MILLISECONDS);
                 rows.lately.addAll(f.lately);
                 next.addAll(f.next);
+                added.addAll(f.latest);
             } catch (TimeoutException e) {
                 asked.get(i).cancel(true);
                 rows.trouble.put(a.id, "took too long to answer");
@@ -107,7 +119,36 @@ public final class Lately {
             }
         }
         trim(rows.next);
+        // Latest: newest first, leaving out what is already in the other two rows.
+        Set<String> shown = new HashSet<>();
+        for (Title t : rows.lately) {
+            shown.add(t.id());
+        }
+        for (Title t : rows.next) {
+            shown.add(t.id());
+        }
+        Collections.sort(added, (x, y) -> Long.compare(y.when, x.when));
+        for (Title t : added) {
+            if (shown.add(t.id())) {
+                rows.latest.add(t);
+            }
+        }
+        trim(rows.latest);
         return rows;
+    }
+
+    /**
+     * Keeps a server's own order, newest first, where its dates disagree with it: a title
+     * with no date, or dated after the title before it, takes that title's date.
+     */
+    static void inOrder(List<Title> titles) {
+        long before = 0;
+        for (Title t : titles) {
+            if (before > 0 && (t.when <= 0 || t.when > before)) {
+                t.when = before;
+            }
+            before = t.when;
+        }
     }
 
     private static void trim(List<Title> list) {

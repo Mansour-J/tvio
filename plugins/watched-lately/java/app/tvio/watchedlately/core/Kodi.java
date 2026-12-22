@@ -12,7 +12,8 @@ import java.util.TimeZone;
 /**
  * Kodi, over its JSON-RPC web interface: Kodi's Settings, Services, Control, "Allow remote
  * control via HTTP". Kodi keeps no list of what comes next, so it is worked out: the first
- * episode not yet watched of each series that was being watched.
+ * episode not yet watched of each series that was being watched. Latest is Kodi's own
+ * recently added films and episodes, mixed by when each was added.
  */
 public final class Kodi implements Source {
     public static final int PORT = 8080;
@@ -49,7 +50,7 @@ public final class Kodi implements Source {
     }
 
     @Override
-    public Found read(Account a, int most) throws IOException {
+    public Found read(Account a, int most, boolean latest) throws IOException {
         Found f = new Found();
         Json.Obj movies = result(call(a, "VideoLibrary.GetMovies", recent(most,
                 "title", "year", "plot", "art", "resume", "lastplayed")));
@@ -96,7 +97,48 @@ public final class Kodi implements Source {
                 }
             }
         }
+        if (latest) {
+            latest(a, most, f);
+        }
         return f;
+    }
+
+    /** Films and episodes Kodi added lately, newest first. */
+    private void latest(Account a, int most, Found f) throws IOException {
+        Json.Obj limits = new Json.Obj().put("start", 0).put("end", most);
+        Json.Obj movies;
+        Json.Obj episodes;
+        try {
+            movies = result(call(a, "VideoLibrary.GetRecentlyAddedMovies", new Json.Obj().put("limits", limits)
+                    .put("properties", Json.Arr.of("title", "year", "plot", "art", "resume", "dateadded"))));
+            episodes = result(call(a, "VideoLibrary.GetRecentlyAddedEpisodes", new Json.Obj().put("limits", limits)
+                    .put("properties", Json.Arr.of("title", "showtitle", "season", "episode", "plot", "art", "resume",
+                            "dateadded"))));
+        } catch (Http.Refused e) {
+            if (e.signedOut()) {
+                throw e;
+            }
+            return;
+        } catch (IOException e) {
+            return;
+        }
+        for (Json.Obj m : movies.arr("movies").objs()) {
+            added(f.latest, movie(a, m), m);
+        }
+        for (Json.Obj e : episodes.arr("episodes").objs()) {
+            added(f.latest, episode(a, e), e);
+        }
+        Collections.sort(f.latest, (x, y) -> Long.compare(y.when, x.when));
+        while (f.latest.size() > most) {
+            f.latest.remove(f.latest.size() - 1);
+        }
+    }
+
+    private void added(List<Title> to, Title t, Json.Obj o) {
+        if (t != null) {
+            t.when = Time.local(o.str("dateadded"), zone);
+            to.add(t);
+        }
     }
 
     private static boolean add(List<Title> to, Title t) {

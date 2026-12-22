@@ -141,6 +141,14 @@ public final class Setup extends Activity {
             }
             states();
         }
+        sub(getString(R.string.latest_title));
+        text(getString(R.string.latest_note), QUIET);
+        Button latest = button(row(), latestLabel(), null);
+        latest.setOnClickListener(v -> {
+            store.latest(!store.accounts.latest());
+            latest.setText(latestLabel());
+            states();
+        });
         sub(getString(all.isEmpty() ? R.string.connect_first : R.string.connect_more));
         LinearLayout line = row();
         for (Account.Service s : Account.Service.values()) {
@@ -149,6 +157,10 @@ public final class Setup extends Activity {
         text(getString(R.string.closed_note), QUIET);
         // The services, rather than Remove: one press too many shouldn't lose a sign-in.
         line.getChildAt(0).requestFocus();
+    }
+
+    private String latestLabel() {
+        return getString(store.accounts.latest() ? R.string.latest_on : R.string.latest_off);
     }
 
     /** How each account did when last read: what it has, or what's wrong. */
@@ -169,7 +181,14 @@ public final class Setup extends Activity {
             } else {
                 int lately = count(shown.arr("lately"), a.id);
                 int next = count(shown.arr("next"), a.id);
-                state = lately + next == 0 ? getString(R.string.nothing_yet) : getString(R.string.counts, lately, next);
+                int latest = store.accounts.latest() ? count(shown.arr("latest"), a.id) : 0;
+                if (lately + next + latest == 0) {
+                    state = getString(R.string.nothing_yet);
+                } else if (store.accounts.latest()) {
+                    state = getString(R.string.counts_latest, lately, next, latest);
+                } else {
+                    state = getString(R.string.counts, lately, next);
+                }
             }
             t.setText(getString(R.string.account_state, a.describe(), state));
             t.setTextColor(trouble.has(a.id) ? LAMP : INK);
@@ -553,7 +572,7 @@ public final class Setup extends Activity {
         return r;
     }
 
-    private void button(LinearLayout to, String label, View.OnClickListener click) {
+    private Button button(LinearLayout to, String label, View.OnClickListener click) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -567,6 +586,7 @@ public final class Setup extends Activity {
         p.rightMargin = dp(12);
         p.topMargin = dp(6);
         to.addView(b, p);
+        return b;
     }
 
     /** Lit when focused, as Tvio's own lists are, so it's clear where the remote is. */

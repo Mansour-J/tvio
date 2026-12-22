@@ -10,6 +10,7 @@ import java.util.Map;
  * Plex. Signing in is by code: we ask plex.tv for one, the user enters it at plex.tv/link,
  * and plex.tv then gives us a token. With it we list the user's servers and read the chosen
  * one's Continue Watching, which holds both what is part way through and what is next.
+ * Latest is the server's Recently Added, where new episodes of one season come as the season.
  */
 public final class Plex implements Source {
     /** Where plex.tv is; tests point this elsewhere. */
@@ -133,7 +134,7 @@ public final class Plex implements Source {
     // ----- Reading ---------------------------------------------------------------------------
 
     @Override
-    public Found read(Account a, int most) throws IOException {
+    public Found read(Account a, int most, boolean latest) throws IOException {
         Json.Obj answer = null;
         IOException last = null;
         for (String base : Servers.addresses(a)) {
@@ -157,7 +158,48 @@ public final class Plex implements Source {
                 (t.started() ? f.lately : f.next).add(t);
             }
         }
+        if (latest) {
+            latest(a, most, f);
+        }
         return f;
+    }
+
+    /** What the server added lately, at the address that just answered. */
+    private void latest(Account a, int most, Found f) throws IOException {
+        String size = "X-Plex-Container-Start=0&X-Plex-Container-Size=" + most;
+        Json.Obj added;
+        try {
+            added = Http.get(a.server + "/library/recentlyAdded?" + size).headers(who(a.token)).object();
+        } catch (Http.Refused e) {
+            if (e.signedOut()) {
+                throw e;
+            }
+            return;
+        } catch (IOException e) {
+            return;
+        }
+        for (Json.Obj m : added.obj("MediaContainer").arr("Metadata").objs()) {
+            Title t = m.str("type").equals("season") ? season(a, m) : title(a, m);
+            if (t != null) {
+                t.when = m.num("addedAt", 0) * 1000;
+                f.latest.add(t);
+            }
+        }
+        Lately.inOrder(f.latest);
+    }
+
+    /** Several new episodes of one season, shown as the season. */
+    private Title season(Account a, Json.Obj m) {
+        String key = m.str("ratingKey");
+        if (key.isEmpty()) {
+            return null;
+        }
+        Title t = new Title(a, key, Title.Open.of("app", "plex", "server", a.extra.str("machine"), "key", key));
+        t.name = m.str("parentTitle");
+        t.episode = m.str("title");
+        t.summary = m.str("summary").isEmpty() ? m.str("parentSummary") : m.str("summary");
+        t.picture = picture(a, first(m, new String[] {"art", "parentArt", "thumb", "parentThumb"}));
+        return t;
     }
 
     private Json.Obj continueWatching(Account a, String base, int most) throws IOException {
@@ -199,11 +241,17 @@ public final class Plex implements Source {
         String picture = first(m, type.equals("episode")
                 ? new String[] {"grandparentArt", "art", "thumb", "grandparentThumb"}
                 : new String[] {"art", "thumb"});
-        if (!picture.isEmpty()) {
-            String base = Servers.addresses(a).get(0);
-            t.picture = base + "/photo/:/transcode?width=960&height=540&minSize=1&upscale=1&url=" + Http.enc(picture);
-        }
+        t.picture = picture(a, picture);
         return t;
+    }
+
+    /** A wide copy of one of the server's pictures, made by the server. */
+    private static String picture(Account a, String path) {
+        if (path.isEmpty()) {
+            return "";
+        }
+        String base = Servers.addresses(a).get(0);
+        return base + "/photo/:/transcode?width=960&height=540&minSize=1&upscale=1&url=" + Http.enc(path);
     }
 
     private static String first(Json.Obj m, String[] keys) {

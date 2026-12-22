@@ -5,6 +5,7 @@
 
     <string name="row_lately">Watched Lately</string>
     <string name="row_next">Up next</string>
+    <string name="row_latest">Latest</string>
     <string name="card_connect">Connect a service</string>
     <string name="card_connect_detail">Plex, Jellyfin, Emby, Kodi or Stremio</string>
     <string name="card_trouble">Check Watched Lately</string>
@@ -20,11 +21,16 @@
     <string name="reading">Reading…</string>
     <string name="nothing_yet">Nothing part way through</string>
     <string name="counts">Part way through: %1$d. Up next: %2$d.</string>
+    <string name="counts_latest">Part way through: %1$d. Up next: %2$d. Latest: %3$d.</string>
     <string name="account_state">%1$s \u00b7 %2$s</string>
     <string name="sign_in_again">Sign in again</string>
     <string name="remove">Remove</string>
     <string name="connect_first">Connect a service</string>
     <string name="connect_more">Connect another</string>
+    <string name="latest_title">Latest</string>
+    <string name="latest_note">A third row, of what\'s newly added to your Plex, Jellyfin, Emby and Kodi libraries. Stremio has no library of its own, so nothing comes from it.</string>
+    <string name="latest_on">Latest row: on</string>
+    <string name="latest_off">Latest row: off</string>
     <string name="closed_note">Netflix, Disney+, Prime Video and YouTube don\'t let other apps see what you watch, so they can\'t be shown here. Those that tell the television itself appear in Tvio\'s Continue watching row.</string>
     <string name="added">Connected to %1$s.</string>
     <string name="failed">That didn\'t work: %1$s.</string>

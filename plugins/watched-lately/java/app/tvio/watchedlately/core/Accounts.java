@@ -14,13 +14,14 @@ import java.util.List;
 /**
  * The connected accounts, kept in one file in the plugin's private storage, and a few
  * other things made once: an id for this installation, and a key that marks the plugin's
- * own links to titles.
+ * own links to titles. The user's one choice, whether to show the Latest row, goes in it too.
  */
 public final class Accounts {
     private final File file;
     private final List<Account> list = new ArrayList<>();
     private String install = "";
     private String key = "";
+    private boolean latest;
 
     public Accounts(File file) {
         this.file = file;
@@ -40,6 +41,7 @@ public final class Accounts {
                 }
                 install = all.str("install");
                 key = all.str("key");
+                latest = all.bool("latest");
             } catch (IOException | Json.Bad e) {
                 // A file we can't read is as good as none: the user signs in again.
                 list.clear();
@@ -124,12 +126,24 @@ public final class Accounts {
         return key;
     }
 
+    /** Whether to show what's newly added to each library. Off until the user switches it on. */
+    public synchronized boolean latest() {
+        return latest;
+    }
+
+    public synchronized void latest(boolean on) {
+        if (latest != on) {
+            latest = on;
+            save();
+        }
+    }
+
     private void save() {
         Json.Arr accounts = new Json.Arr();
         for (Account a : list) {
             accounts.add(a.save());
         }
-        Json.Obj all = new Json.Obj().put("accounts", accounts).put("install", install).put("key", key);
+        Json.Obj all = new Json.Obj().put("accounts", accounts).put("install", install).put("key", key).put("latest", latest);
         File temp = new File(file.getPath() + ".new");
         try {
             File dir = file.getParentFile();

@@ -134,8 +134,10 @@ public final class Plex implements Source {
     // ----- Opening ---------------------------------------------------------------------------
 
     /**
-     * The address that opens a title in Plex's own app: playing from where it was left if the
-     * title says where, or else its page. Empty if the title isn't one of a Plex server's.
+     * The address that plays a title in Plex's own app, from where it was left if the title
+     * says where. Empty if it isn't a title on a Plex server. This is the only kind that works:
+     * on a Google TV Streamer, Plex 2026.24 ignored plex://server:// addresses, and failed on
+     * the plex://movie/ and plex://season/ ones plex.tv knows titles by.
      */
     public static String link(Json.Obj w) {
         String key = w.str("key");
@@ -145,7 +147,7 @@ public final class Plex implements Source {
             return "";
         }
         String title = "server://" + server + "/com.plexapp.plugins.library/library/metadata/" + key;
-        return at.matches("\\d+") ? "plex://watch/video?uri=" + Http.enc(title) + "&offset=" + at : "plex://" + title;
+        return "plex://watch/video?uri=" + Http.enc(title) + "&offset=" + (at.matches("\\d+") ? at : "0");
     }
 
     // ----- Reading ---------------------------------------------------------------------------

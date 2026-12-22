@@ -334,13 +334,11 @@ final class PlexTests {
                 Plex.link(read(FILM).lately.get(0).open.what)));
         scenario("open: the next episode starts at its start", () -> Tests.check("open: the next episode",
                 Plex.link(read(hub(episode("8", "Show", 1, 2, 0))).next.get(0).open.what).endsWith("%2F8&offset=0")));
-        scenario("open: something new opens its page", () -> {
-            Tests.Fake s = server(FILM);
-            s.on("GET /library/recentlyAdded", x -> hub("{\"ratingKey\":\"9\",\"type\":\"season\",\"title\":\"Season 1\"}"));
-            Tests.same("open: something new", "plex://server://abc123/com.plexapp.plugins.library/library/metadata/9",
-                    Plex.link(plex().read(account(s.base()), 20, true).latest.get(0).open.what));
-            s.stop();
-        });
+        for (String type : new String[] {"movie", "episode", "season"}) {
+            scenario("open: a new " + type + " plays from its start", () ->
+                    Tests.same("open: a new " + type, "plex://watch/video?uri=server%3A%2F%2Fabc123%2Fcom.plexapp.plugins.library"
+                            + "%2Flibrary%2Fmetadata%2F9&offset=0", added(type)));
+        }
         scenario("open: watching more changes the link, so the card is made again", () -> {
             String before = Links.make("plex1", read(FILM).lately.get(0).open);
             String after = Links.make("plex1", read(FILM.replace("3600000", "3700000")).lately.get(0).open);
@@ -454,6 +452,17 @@ final class PlexTests {
         a.token = "t";
         a.extra.put("machine", "abc123");
         return a;
+    }
+
+    /** What OK opens for something just added to the library. */
+    private static String added(String type) throws IOException {
+        Tests.Fake s = server(FILM);
+        s.on("GET /library/recentlyAdded", x -> hub("{\"ratingKey\":\"9\",\"type\":\"" + type + "\",\"title\":\"New\"}"));
+        try {
+            return Plex.link(plex().read(account(s.base()), 20, true).latest.get(0).open.what);
+        } finally {
+            s.stop();
+        }
     }
 
     interface Attempt {

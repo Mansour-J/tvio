@@ -134,6 +134,32 @@ choice!(
     /// with its details beside it. Off unless the user wants it.
     Spotlight { #[default] Off = "value.off", On = "value.on" }
 );
+choice!(
+    /// Whether a spotlight moves on to its next title by itself, and how often. Off unless
+    /// the user wants it, because every turn wakes the screen to draw.
+    Turn {
+        #[default]
+        Off = "value.off",
+        #[serde(rename = "5s")]
+        Five = "turn.five",
+        #[serde(rename = "8s")]
+        Eight = "turn.eight",
+        #[serde(rename = "12s")]
+        Twelve = "turn.twelve",
+    }
+);
+
+impl Turn {
+    /// Seconds between turns, or `None` for a spotlight that stays where it is put.
+    pub fn every(self) -> Option<f64> {
+        match self {
+            Turn::Off => None,
+            Turn::Five => Some(5.0),
+            Turn::Eight => Some(8.0),
+            Turn::Twelve => Some(12.0),
+        }
+    }
+}
 
 impl Palette {
     /// The wall, panels, and cards without artwork. The dark sets are all near-black, so lit
@@ -185,6 +211,9 @@ pub struct Look {
     pub motion: Motion,
     pub palette: Palette,
     pub spotlight: Spotlight,
+    /// Whether spotlights turn by themselves. Not part of any theme: like motion, it is
+    /// about the person watching, not about taste.
+    pub turn: Turn,
 }
 
 impl Default for Look {
@@ -200,6 +229,7 @@ impl Default for Look {
             motion: Motion::default(),
             palette: Palette::default(),
             spotlight: Spotlight::default(),
+            turn: Turn::default(),
         }
     }
 }
@@ -209,8 +239,8 @@ fn accent(key: &str) -> Rgb {
 }
 
 /// A named look: colours, accent, backdrop, cards and whether to use the spotlight, set in
-/// one go. Screen margin and motion are left as they were: they are about the television
-/// and the person, not about taste.
+/// one go. Screen margin, motion and whether spotlights turn are left as they were: they are
+/// about the television and the person, not about taste.
 pub struct Theme {
     pub key: &'static str,
     pub palette: Palette,
@@ -571,6 +601,21 @@ mod tests {
         let p = Pin::new(&[4, 3, 2, 1], 1234);
         assert!(p.matches(&[4, 3, 2, 1]));
         assert!(!p.matches(&[1, 2, 3, 4]) && !p.matches(&[4, 3, 2]) && !p.matches(&[]));
+    }
+
+    #[test]
+    fn a_turning_spotlight_is_kept_and_backed_up() {
+        assert_eq!(Look::default().turn, Turn::Off, "nothing turns until asked");
+        let mut c = Config::default();
+        c.look.turn = Turn::Eight;
+        assert_eq!(Config::load(&c.save()).look.turn, Turn::Eight);
+        let b = c.backup();
+        assert!(b.contains("\"turn\": \"8s\""), "{b}");
+        assert_eq!(Config::parse(&b).unwrap().look.turn, Turn::Eight);
+        // Older files have no such setting, and a theme leaves it alone.
+        assert_eq!(Config::load(r#"{"look":{"spotlight":"on"}}"#).look.turn, Turn::Off);
+        assert_eq!(THEMES[4].applied(&c.look).turn, Turn::Eight);
+        assert_eq!(Turn::ALL.iter().filter_map(|t| t.every()).collect::<Vec<_>>(), [5.0, 8.0, 12.0]);
     }
 
     #[test]

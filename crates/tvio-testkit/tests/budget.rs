@@ -3,7 +3,7 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use tvio_core::config::{CardSize, Config, Look, Spotlight};
+use tvio_core::config::{CardSize, Config, Look, Motion, Spotlight, Turn};
 use tvio_core::{HostInfo, Key, Next, Phase};
 use tvio_testkit::{Driver, Headless, demo};
 
@@ -71,6 +71,21 @@ fn nothing_is_drawn_when_nothing_moves() {
     assert_eq!(d.frames, 1, "a clock change is one frame");
 }
 
+#[test]
+fn a_message_goes_away_when_its_time_is_up() {
+    let mut d = Headless::new(1920, 1080);
+    d.launcher.failed(d.now);
+    d.settle();
+    let Next::At(gone) = d.launcher.next_frame(d.now) else { panic!("a message should time out") };
+    // A host asking once the time has passed, as one woken a little late does, draws at once
+    // rather than being told to wait for a moment that has gone.
+    assert_eq!(d.launcher.next_frame(gone + 0.01), Next::Now);
+    d.now = gone + 0.01;
+    d.launcher.frame(d.now);
+    assert_eq!(d.launcher.next_frame(d.now), Next::Idle);
+    assert_eq!(d.view().unwrap().toast, None);
+}
+
 /// The sample plugin switched on, and spotlights allowed.
 fn spotlight() -> Headless {
     let mut cfg = Config { look: Look { spotlight: Spotlight::On, ..Look::default() }, ..Config::default() };
@@ -123,6 +138,49 @@ fn a_spotlight_is_still_when_nothing_moves() {
     }
     d.wait(3600.0);
     assert_eq!(d.frames, 0, "drew while idle");
+}
+
+/// Leaves a spotlight that turns every five seconds alone for a minute, waking only when the
+/// launcher asks to be woken. Returns how many times it woke, and the frames it drew.
+/// Continue watching, a spotlight with focus, is on screen: the dearest case, since the
+/// room's light follows its front card.
+fn turning_for_a_minute(motion: Motion) -> (u32, u32) {
+    let look = Look { spotlight: Spotlight::On, turn: Turn::Five, motion, ..Look::default() };
+    let mut cfg = Config { look, ..Config::default() };
+    cfg.plugins.insert(demo::PLUGIN.into());
+    let mut d = Headless::with(1920, 1080, cfg);
+    d.settle();
+    // Turns are due 5, 10 ... 60 s from now; the last has finished moving well before the end.
+    let (end, mut runs, mut frames) = (d.now + 62.5, 0, 0);
+    loop {
+        d.serve();
+        match d.launcher.next_frame(d.now) {
+            Next::Now => {}
+            Next::At(t) if t > end => break,
+            Next::At(t) => {
+                assert!(t - d.now > 4.0, "woke {:.2} s after the last frame", t - d.now);
+                d.now = d.now.max(t - 1.0 / 60.0);
+                runs += 1;
+            }
+            Next::Idle => panic!("a spotlight that turns always has a next turn"),
+        }
+        d.step();
+        frames += 1;
+        assert!(frames < 3600, "never came to rest");
+    }
+    (runs, frames)
+}
+
+#[test]
+fn a_turning_spotlight_wakes_once_a_turn_and_only_briefly() {
+    let full = turning_for_a_minute(Motion::Full);
+    let reduced = turning_for_a_minute(Motion::Reduced);
+    println!("a minute of turning every 5 s: (wakes, frames) {full:?}, with reduced motion {reduced:?}");
+    for (runs, frames) in [full, reduced] {
+        assert_eq!(runs, 12, "one wake for each turn");
+        assert!(frames <= runs * 45, "{frames} frames for {runs} turns");
+    }
+    assert!(reduced.1 < full.1, "reduced motion should draw less: {reduced:?} against {full:?}");
 }
 
 #[test]

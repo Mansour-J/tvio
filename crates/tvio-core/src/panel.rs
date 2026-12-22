@@ -3,7 +3,7 @@
 use crate::anim::{Spring, Time};
 use crate::config::{
     ACCENTS, CardSize, Corners, Edge, Labels, Look, Motion, Palette, RingColor, RowConfig, RowKind, Shape,
-    Sort, Spotlight, THEMES, Theme, Wall,
+    Sort, Spotlight, THEMES, Theme, Turn, Wall,
 };
 use crate::icons::Icon;
 use crate::launcher::{After, Effect, Key, Launcher, Overlay, System, WatchAccess};
@@ -44,6 +44,8 @@ pub enum Field {
     Theme,
     Palette,
     Spotlight,
+    /// Whether spotlights turn by themselves; offered only while spotlights are allowed.
+    Turn,
     Cards,
     Corners,
     Labels,
@@ -447,6 +449,7 @@ impl Launcher {
             }
             Field::Palette => look.palette = look.palette.step(by),
             Field::Spotlight => look.spotlight = look.spotlight.step(by),
+            Field::Turn => look.turn = look.turn.step(by),
             Field::Cards => look.cards = look.cards.step(by),
             Field::Corners => look.corners = look.corners.step(by),
             Field::Labels => look.labels = look.labels.step(by),
@@ -519,22 +522,23 @@ impl Launcher {
                     ACCENTS.iter().find(|a| a.1 == l.accent).map_or_else(|| l.accent.to_hex(), |a| t(a.0));
                 let f = |k, v: String, f| plain(t(k), v, Act::Step(f));
                 let theme = Theme::of(l).map_or_else(|| t("theme.own"), |i| t(THEMES[i].key));
-                (
-                    t("page.look"),
-                    vec![
-                        f("look.theme", theme, Field::Theme),
-                        f("look.palette", t(Palette::key(l.palette)), Field::Palette),
-                        f("look.spotlight", t(Spotlight::key(l.spotlight)), Field::Spotlight),
-                        f("look.cards", t(CardSize::key(l.cards)), Field::Cards),
-                        f("look.corners", t(Corners::key(l.corners)), Field::Corners),
-                        f("look.labels", t(Labels::key(l.labels)), Field::Labels),
-                        f("look.wall", t(Wall::key(l.wall)), Field::Wall),
-                        f("look.accent", accent, Field::Accent),
-                        f("look.ring", t(RingColor::key(l.ring)), Field::Ring),
-                        f("look.edge", t(Edge::key(l.edge)), Field::Edge),
-                        f("look.motion", t(Motion::key(l.motion)), Field::Motion),
-                    ],
-                )
+                let mut items = vec![
+                    f("look.theme", theme, Field::Theme),
+                    f("look.palette", t(Palette::key(l.palette)), Field::Palette),
+                    f("look.spotlight", t(Spotlight::key(l.spotlight)), Field::Spotlight),
+                ];
+                items.extend(self.turn_item());
+                items.extend([
+                    f("look.cards", t(CardSize::key(l.cards)), Field::Cards),
+                    f("look.corners", t(Corners::key(l.corners)), Field::Corners),
+                    f("look.labels", t(Labels::key(l.labels)), Field::Labels),
+                    f("look.wall", t(Wall::key(l.wall)), Field::Wall),
+                    f("look.accent", accent, Field::Accent),
+                    f("look.ring", t(RingColor::key(l.ring)), Field::Ring),
+                    f("look.edge", t(Edge::key(l.edge)), Field::Edge),
+                    f("look.motion", t(Motion::key(l.motion)), Field::Motion),
+                ]);
+                (t("page.look"), items)
             }
             Page::Rows => {
                 let mut items: Vec<Item> = self
@@ -693,6 +697,7 @@ impl Launcher {
                     t(Spotlight::key(l.spotlight)),
                     Act::Step(Field::Spotlight),
                 ));
+                items.extend(self.turn_item());
                 (t("page.plugins"), items)
             }
             Page::About => {
@@ -713,6 +718,14 @@ impl Launcher {
             }
         };
         (title, note, items)
+    }
+
+    /// How often spotlights turn by themselves, shown under the spotlight setting while
+    /// there are spotlights to turn.
+    fn turn_item(&self) -> Option<Item> {
+        let l = &self.cfg.look;
+        (l.spotlight == Spotlight::On)
+            .then(|| plain(self.s.get("look.turn"), self.s.get(Turn::key(l.turn)), Act::Step(Field::Turn)))
     }
 
     fn tile_items(&self, tile: &Tile, row: usize) -> Vec<Item> {

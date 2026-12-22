@@ -26,7 +26,8 @@ doesn't recommend anything.
 - **Appearance**: colours, card size, corners, accent and focus colour, backdrop, a picture
   of your own, app names, screen margin and reduced motion.
 - **Spotlight**, if you want it: a row of titles shown as one large card with the next ones
-  fanned out behind it, and the details beside it. Off until you turn it on.
+  fanned out behind it, and the details beside it. Off until you turn it on. It can also
+  move on to the next title by itself every 5, 8 or 12 seconds, if you ask it to.
 - **Plugins**: other apps can offer rows of titles. **Watched Lately** brings what you were
   part way through on Plex, Jellyfin, Emby, Kodi and Stremio. Nothing from a plugin shows
   until you switch it on. See [docs/PLUGINS.md](docs/PLUGINS.md).

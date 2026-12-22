@@ -75,6 +75,28 @@ on a desktop processor, so these figures say nothing about a real television's s
 
 Reports from real devices are what's missing; see [devices/README.md](../devices/README.md).
 
+## A spotlight that turns by itself
+
+This is the one setting that breaks "nothing drawn while idle", which is why it is off
+unless chosen. With it on, Tvio sleeps until the next turn is due, draws the turn, and
+sleeps again: one short run of frames per turn and nothing in between. It waits while
+buttons are being pressed, while a menu is open, while no spotlight is wholly on screen
+and while Tvio is out of sight.
+
+What a minute of it costs, counted by the headless test
+`a_turning_spotlight_wakes_once_a_turn_and_only_briefly` with the spotlight that has focus
+on screen, the dearest case, since the room's light follows its front card:
+
+| Turns | Frames a minute | With reduced motion |
+|---|---|---|
+| Every 5 seconds | about 456 (38 a turn) | 12 (one a turn) |
+| Every 8 seconds | about 285 | 7 or 8 |
+| Every 12 seconds | about 190 | 5 |
+
+That is about an eighth of what a 60 Hz screen would draw in the same minute every
+5 seconds, and a twentieth every 12. The figures for 8 and 12 seconds follow from the cost
+of one turn; `tv bench` does not yet measure this setting on a device.
+
 ## Compared with other launchers
 
 On the same Android 16 emulator, with the same 40 made-up apps, Tvio opened in 441 ms

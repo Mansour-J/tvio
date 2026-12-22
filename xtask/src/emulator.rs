@@ -65,9 +65,11 @@ pub fn start(api: u32, windowed: bool) -> Res {
     let home = root().join("target/avd");
     let name = format!("tvio-{api}");
     let device: PathBuf = home.join(format!("{name}.avd"));
-    if !device.exists() {
-        let ini = format!("path={}\ntarget=android-{api}\n", device.display());
-        write(&home.join(format!("{name}.ini")), ini)?;
+    // Written every time: it only says where the device is, and a cache that keeps
+    // folders but not files (as CI's does) would otherwise leave a device nobody can find.
+    let ini = format!("path={}\ntarget=android-{api}\n", device.display());
+    write(&home.join(format!("{name}.ini")), ini)?;
+    if !device.join("config.ini").exists() {
         let config = [
             ("abi.type", abi.as_str()),
             ("disk.dataPartition.size", "2G"),

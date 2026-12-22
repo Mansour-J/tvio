@@ -44,6 +44,7 @@ Google TV's own home screen is not in the list. Without a Google account it show
 ## Running it
 
 ```sh
+cargo xtask emu stop          # start from a freshly started emulator: memory fills up over time
 cargo xtask emu 36            # an Android 16 television emulator; or connect a television
 cargo xtask tv compare        # about 20 minutes; adds bench/results/<device>.toml
 cargo xtask benchmark         # remakes this page from bench/

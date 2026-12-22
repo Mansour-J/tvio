@@ -109,6 +109,7 @@ cargo xtask                 # everything else
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the pieces fit together
 - [docs/TESTING.md](docs/TESTING.md): testing on a computer, an emulator or a television
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): what keeps it fast, and how to measure it
+- [docs/BENCHMARK.md](docs/BENCHMARK.md): Tvio measured against other launchers
 - [docs/DEVICES.md](docs/DEVICES.md): the device support matrix
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to help
 

@@ -58,6 +58,14 @@ language, named by its language tag in lower case (`de.txt`, `pt-br.txt`).
 3. Look at it with `cargo xtask sim --locale de`, and run `cargo xtask check`: a test
    makes sure every line matches one in `en.txt`, with the same blanks.
 
+## The benchmark
+
+[docs/BENCHMARK.md](docs/BENCHMARK.md) compares Tvio with other launchers. To add one, or
+a newer version, give its entry in [bench/launchers.toml](bench/launchers.toml) an address
+on its maker's own release page and the file's SHA-256, then run `cargo xtask tv compare`
+on an emulator and commit the new file in `bench/results/` with the remade page. Results
+from a real television are welcome too: `--name` names them.
+
 ## Licence
 
 Tvio is dual licensed under MIT or Apache-2.0. Unless you say otherwise, anything you

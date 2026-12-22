@@ -1,9 +1,11 @@
 //! Tvio's developer commands. `cargo xtask` lists them.
 
 mod apk;
+mod catalogue;
 mod compare;
 mod device;
 mod emulator;
+mod firstrun;
 mod lint;
 mod matrix;
 mod tools;
@@ -27,6 +29,7 @@ On this computer
   probe [WxH ...]         check this computer's graphics card against the reference pictures
   accept [scenario]       take the current pictures as the right ones
   matrix [--check]        make docs/DEVICES.md from what devices/ knows
+  benchmark [--check]     make docs/BENCHMARK.md from what bench/ knows
 
 Building and connecting
   apk [--release]         build the app into out/
@@ -39,7 +42,8 @@ On a television (-s <name> chooses one, --wake turns its screen on)
   tv run [--release]      build, install and open
   tv test [scenario]      play the scenarios on its screen and compare every picture
   tv bench                measure start-up, smoothness, memory and idle use
-  tv compare <app> ...    measure any launchers the same way, by package name
+  tv compare              measure Tvio against other launchers; see docs/BENCHMARK.md
+  tv compare <app> ...    measure installed launchers the same way, by package name
   tv report [name]        test and measure, and add the outcome to the device matrix
   tv probe [WxH ...]      check its graphics chip, even while it is asleep
   tv shot <file.png>      save what Tvio is showing
@@ -118,6 +122,11 @@ fn run(mut args: Args) -> Res {
             Ok(())
         }
         "devices" => device::list(),
+        "benchmark" => {
+            let check = args.flag("--check");
+            args.done()?;
+            compare::page(check)
+        }
         "matrix" => {
             let check = args.flag("--check");
             args.done()?;
@@ -170,11 +179,14 @@ fn on_tv(mut args: Args) -> Res {
             Ok(())
         }
         "compare" => {
+            let rounds =
+                args.value("--rounds")?.map_or(Ok(3), |r| r.parse()).map_err(|_| "--rounds is a number")?;
+            let only = args.value("--only")?.map(|o| o.split(',').map(String::from).collect());
+            let name = args.value("--name")?;
+            let packages = std::mem::take(&mut args.0);
             tv::ready(&d, wake)?;
-            let measure = || args.0.iter().map(|p| compare::measure(&d, p)).collect::<Res<Vec<_>>>();
-            let scores = d.keeping_services(measure)?;
-            compare::print(&scores);
-            Ok(())
+            let options = compare::Options { rounds, only, name, packages };
+            d.keeping_services(|| compare::run(&d, &options))
         }
         "report" => {
             let name = args.word();
@@ -262,6 +274,7 @@ fn check() -> Res {
     cargo().args(["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"]).go()?;
     cargo().args(["test", "--workspace"]).go()?;
     matrix::run(true)?;
+    compare::page(true)?;
     if let Err(e) = Sdk::find() {
         println!("Everything that can be checked without the Android SDK is fine. The rest was skipped: {e}");
         return Ok(());

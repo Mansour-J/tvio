@@ -120,6 +120,14 @@ impl Device {
         Ok(self.shell("dumpsys power | grep -m1 mWakefulness=")?.contains("Awake"))
     }
 
+    /// Whether this is an emulator rather than a real device.
+    pub fn emulated(&self) -> Res<bool> {
+        Ok(self.serial.starts_with("emulator-")
+            || self.property("ro.kernel.qemu")? == "1"
+            || self.property("ro.boot.qemu")? == "1"
+            || matches!(self.property("ro.hardware")?.as_str(), "ranchu" | "goldfish"))
+    }
+
     /// Stops an app completely, so that its next start is a cold one. Something else comes to
     /// the front first: before Android 10, stopping the app on top makes the system start it
     /// again at once, and the next start would not be cold at all.

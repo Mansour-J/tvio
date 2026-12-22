@@ -1,0 +1,56 @@
+# Pushing a tag such as v0.1.0 builds the app as released, signs it with the release key
+# from the repository's secrets, and publishes it, with its checksum, as a GitHub release.
+# The tag has to match the version in Cargo.toml, and a release without the key is refused.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/android
+
+      - name: Version and key
+        env:
+          KEYSTORE: ${{ secrets.TVIO_KEYSTORE_BASE64 }}
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::the tag is $GITHUB_REF_NAME but Cargo.toml says $version"; exit 1
+          fi
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::add the release key as the TVIO_KEYSTORE_BASE64 and TVIO_KEYSTORE_PASSWORD secrets"; exit 1
+          fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "TVIO_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - run: cargo xtask check
+
+      - name: Build
+        env:
+          TVIO_KEYSTORE_PASSWORD: ${{ secrets.TVIO_KEYSTORE_PASSWORD }}
+          TVIO_KEY_ALIAS: ${{ secrets.TVIO_KEY_ALIAS }}
+        run: |
+          cargo xtask apk --release
+          cd out
+          sha256sum "tvio-$VERSION.apk" > SHA256SUMS
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "tvio-$VERSION.apk"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "out/tvio-$VERSION.apk" out/SHA256SUMS \
+            --title "Tvio $VERSION" --generate-notes --verify-tag

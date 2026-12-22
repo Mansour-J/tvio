@@ -65,9 +65,11 @@ pub fn start(api: u32, windowed: bool) -> Res {
     let home = root().join("target/avd");
     let name = format!("tvio-{api}");
     let device: PathBuf = home.join(format!("{name}.avd"));
-    if !device.exists() {
-        let ini = format!("path={}\ntarget=android-{api}\n", device.display());
-        write(&home.join(format!("{name}.ini")), ini)?;
+    // Written every time: it only says where the device is, and a cache that keeps
+    // folders but not files (as CI's does) would otherwise leave a device nobody can find.
+    let ini = format!("path={}\ntarget=android-{api}\n", device.display());
+    write(&home.join(format!("{name}.ini")), ini)?;
+    if !device.join("config.ini").exists() {
         let config = [
             ("abi.type", abi.as_str()),
             ("disk.dataPartition.size", "2G"),
@@ -87,10 +89,17 @@ pub fn start(api: u32, windowed: bool) -> Res {
         let lines: String = config.iter().map(|(k, v)| format!("{k}={v}\n")).collect();
         write(&device.join("config.ini"), lines)?;
     }
+    // The emulator gives Android this computer's adb key as it starts. On a computer that
+    // has never run adb there is no key until its server first starts, and an emulator
+    // started without one refuses adb ("unauthorized"), as happens on a fresh CI machine.
+    Command::new(Sdk::adb()).arg("start-server").read()?;
     let log = home.join(format!("{name}.log"));
     let output = || std::fs::File::create(&log).map_err(|e| e.to_string());
     let mut c = Command::new(sdk.home.join("emulator").join("emulator"));
-    c.args(["-avd", &name, "-port", &port(api).to_string(), "-gpu", "host"]);
+    // A computer without a graphics card, such as CI's, draws with the processor instead:
+    // TVIO_EMULATOR_GPU=swiftshader_indirect.
+    let gpu = std::env::var("TVIO_EMULATOR_GPU").unwrap_or_else(|_| "host".into());
+    c.args(["-avd", &name, "-port", &port(api).to_string(), "-gpu", &gpu]);
     c.args(["-no-snapshot", "-no-audio", "-no-boot-anim"]);
     if !windowed {
         c.arg("-no-window");

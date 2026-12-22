@@ -123,12 +123,27 @@ that code.
 - `tv bench`, `tv compare` and `tv report` **force-stop** the app they measure, several
   times. Android switches off an app's accessibility services when it's force-stopped, so
   these commands switch them back on afterwards, as they were.
+- `tv compare`, without package names, also installs the released Tvio (`app.tvio`), the
+  launchers in `bench/launchers.toml` and 40 made-up apps called `bench.app.*`, and clears
+  the launchers' data before each run. Use it on an emulator or a television you test on,
+  not one whose launcher settings you want to keep. The made-up apps can be removed with
+  `adb shell pm uninstall bench.app.amber` and so on, or by wiping the emulator.
 - `tv home set` makes Tvio the home app, and remembers the one before. `tv home restore`
   puts it back. On Android 6 and older, the home app can't be chosen from a computer; the
   command says so.
 - `tv remove` puts the old home app back first if the development build was the home app.
 
 Nothing else on the television is changed.
+
+### In CI
+
+Every push and pull request runs `cargo xtask check`, the tests and the simulator build on
+Windows and macOS, the release build (kept with the run as `tvio-apk`), and `tv test` and
+`tv bench` on an Android 16 Google TV emulator. The emulator there draws without a
+graphics card (`TVIO_EMULATOR_GPU=swiftshader_indirect`), so its timings are only good for
+comparing runs with each other. Every Monday, and when started by hand, the benchmark
+workflow runs `tv compare`; see [BENCHMARK.md](BENCHMARK.md). Pushing a tag such as
+`v0.1.0` publishes a release signed with the key in the repository's secrets.
 
 ## The device matrix
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tvio: a fast, open-source home screen for Android TV and Google TV</title>
-<meta name="description" content="Tvio is a free, open-source home screen for Android TV and Google TV. It opens quickly, moves smoothly on cheap boxes, and does nothing at all while you're not using it. No accounts, adverts or recommendations.">
+<meta name="description" content="Tvio is a free, open-source home screen for Android TV and Google TV. It opens quickly, moves smoothly on cheap boxes, and does nothing at all while you're not using it. Themes, an optional spotlight, and plugins for your media. No accounts, adverts or recommendations.">
 <link rel="canonical" href="https://tvio.mansour.co.nz/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0F0E0E">
@@ -18,190 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/semibold.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/fonts/regular.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("/fonts/semibold.woff2") format("woff2");
-  font-weight: 600;
-  font-display: swap;
-}
-:root {
-  --bg: #0F0E0E;
-  --surface: #181615;
-  --surface-2: #211E1C;
-  --line: rgba(255, 244, 230, 0.09);
-  --text: #F5F0EA;
-  --muted: #ABA39B;
-  --lamp: #FFB454;
-  --lamp-ink: #241503;
-  --radius: 18px;
-  --wide: 1160px;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 400 18px/1.6 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: var(--lamp); text-underline-offset: 3px; }
-a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; border-radius: 6px; }
-img { display: block; max-width: 100%; height: auto; }
-h1, h2, h3 { font-weight: 600; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
-p { margin: 0; }
-code, pre { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; }
-
-.wrap { width: min(var(--wide), 100% - 48px); margin-inline: auto; }
-.skip { position: absolute; left: -9999px; }
-.skip:focus { left: 16px; top: 16px; background: var(--lamp); color: var(--lamp-ink); padding: 8px 14px; z-index: 10; }
-
-/* Header */
-header.top {
-  position: sticky; top: 0; z-index: 5;
-  background: rgba(15, 14, 14, 0.82);
-  backdrop-filter: saturate(140%) blur(12px);
-  -webkit-backdrop-filter: saturate(140%) blur(12px);
-  border-bottom: 1px solid var(--line);
-}
-.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 21px; }
-.brand svg { width: 30px; height: 30px; }
-.top nav { display: flex; gap: 22px; margin-left: auto; }
-.top nav a { color: var(--muted); text-decoration: none; font-size: 16px; }
-.top nav a:hover { color: var(--text); }
-.button {
-  display: inline-flex; align-items: center; gap: 10px;
-  padding: 12px 20px; border-radius: 999px;
-  font-weight: 600; font-size: 17px; text-decoration: none;
-  border: 1px solid transparent; transition: transform .15s ease, background .15s ease;
-}
-.button:hover { transform: translateY(-1px); }
-.button.primary { background: var(--lamp); color: var(--lamp-ink); }
-.button.primary:hover { background: #FFC273; }
-.button.quiet { border-color: var(--line); color: var(--text); background: var(--surface); }
-.button.quiet:hover { background: var(--surface-2); }
-.button.small { padding: 8px 14px; font-size: 15px; }
-.button svg { width: 20px; height: 20px; flex: none; }
-@media (max-width: 760px) { .top nav { display: none; } .top .button.small { margin-left: auto; } }
-
-/* Hero */
-.hero { padding: 88px 0 40px; text-align: center; position: relative; overflow: hidden; }
-.hero::before {
-  content: ""; position: absolute; inset: -20% -10% auto; height: 760px; z-index: -1;
-  background: radial-gradient(60% 55% at 50% 35%, rgba(255, 180, 84, 0.16), transparent 70%);
-}
-.eyebrow { color: var(--lamp); font-weight: 600; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
-.hero h1 { font-size: clamp(40px, 6.4vw, 76px); margin: 18px auto 0; max-width: 14ch; }
-.hero .lede { font-size: clamp(19px, 2.1vw, 23px); color: var(--muted); max-width: 40ch; margin: 24px auto 0; }
-.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 36px; }
-.status {
-  display: inline-flex; gap: 10px; align-items: center; margin-top: 28px;
-  font-size: 15px; color: var(--muted);
-  padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
-}
-.status b { color: var(--text); font-weight: 600; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 10px var(--lamp); }
-
-.screen {
-  margin: 56px auto 0; max-width: 1080px;
-  border-radius: var(--radius); overflow: hidden;
-  border: 1px solid var(--line);
-  box-shadow: 0 40px 120px -30px rgba(255, 180, 84, 0.22), 0 30px 60px -20px rgba(0, 0, 0, 0.8);
-}
-.screen img { width: 100%; }
-.caption { color: var(--muted); font-size: 14px; margin-top: 14px; }
-
-/* Sections */
-section { padding: 96px 0; }
-section + section { border-top: 1px solid var(--line); }
-.head { max-width: 680px; margin-bottom: 48px; }
-.head h2 { font-size: clamp(32px, 4vw, 46px); }
-.head p { color: var(--muted); font-size: 20px; margin-top: 16px; }
-
-.grid { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
-@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
-.card {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 26px;
-}
-.card h3 { font-size: 20px; margin-bottom: 8px; }
-.card p { color: var(--muted); font-size: 17px; }
-.icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px; background: rgba(255, 180, 84, 0.12); }
-.icon svg { width: 22px; height: 22px; stroke: var(--lamp); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-.gallery { display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); margin-top: 56px; }
-.gallery figure { margin: 0; }
-.gallery img { border-radius: 14px; border: 1px solid var(--line); }
-.gallery figcaption { color: var(--muted); font-size: 15px; margin-top: 10px; }
-@media (max-width: 760px) { .gallery { grid-template-columns: 1fr; } }
-
-.split { display: grid; gap: 56px; grid-template-columns: 1.1fr 0.9fr; align-items: start; }
-@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
-.points { list-style: none; padding: 0; margin: 0; display: grid; gap: 26px; }
-.points h3 { font-size: 20px; }
-.points p { color: var(--muted); margin-top: 6px; font-size: 17px; }
-
-.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
-.stat b { display: block; font-size: 38px; font-weight: 600; color: var(--lamp); line-height: 1.1; }
-.stat span { color: var(--muted); font-size: 16px; }
-.note { color: var(--muted); font-size: 15px; margin-top: 16px; }
-.compare { margin-top: 72px; }
-.compare h3 { font-size: 26px; }
-.compare .lede { color: var(--muted); font-size: 18px; margin: 10px 0 24px; max-width: 760px; }
-.table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.table:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
-.table table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
-.table th, .table td { padding: 14px 18px; text-align: right; white-space: nowrap; }
-.table thead th { color: var(--muted); font-weight: 400; font-size: 14px; border-bottom: 1px solid var(--line); }
-.table tbody tr + tr { border-top: 1px solid var(--line); }
-.table th:first-child { text-align: left; }
-.table tbody th { font-weight: 600; }
-.table tr.us th, .table tr.us td { color: var(--lamp); }
-
-.devices { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
-@media (max-width: 900px) { .devices { grid-template-columns: 1fr; } }
-.devices h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.devices ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 17px; }
-.devices li + li { margin-top: 6px; }
-.badge { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.ok { background: #7BD88F; }
-.maybe { background: var(--lamp); }
-.no { background: #E06C6C; }
-
-.privacy { display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
-@media (max-width: 900px) { .privacy { grid-template-columns: repeat(2, 1fr); } }
-.privacy .card { text-align: center; padding: 28px 18px; }
-.privacy b { display: block; font-size: 22px; font-weight: 600; }
-.privacy span { color: var(--muted); font-size: 16px; }
-
-pre {
-  margin: 0; padding: 22px 24px; overflow-x: auto;
-  background: #0A0909; border: 1px solid var(--line); border-radius: 14px;
-  font-size: 15px; line-height: 1.75; color: var(--text);
-}
-pre .c { color: #7E766F; }
-.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
-
-.cta { text-align: center; }
-.cta h2 { font-size: clamp(32px, 4vw, 46px); }
-.cta p { color: var(--muted); font-size: 20px; max-width: 46ch; margin: 16px auto 0; }
-
-footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--muted); font-size: 15px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; }
-footer a { color: var(--muted); }
-</style>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -213,6 +30,8 @@ footer a { color: var(--muted); }
       Tvio
     </a>
     <nav aria-label="Sections">
+      <a href="/themes.html">Themes</a>
+      <a href="#plugins">Plugins</a>
       <a href="#features">Features</a>
       <a href="#speed">Speed</a>
       <a href="#devices">Devices</a>
@@ -230,22 +49,150 @@ footer a { color: var(--muted); }
     <div class="wrap">
       <p class="eyebrow">For Android TV and Google TV</p>
       <h1>A home screen that stays out of the way.</h1>
-      <p class="lede">Tvio opens quickly, moves smoothly on cheap boxes, and does nothing at all while you're not using it. Free and open source, with no accounts, adverts or recommendations.</p>
+      <p class="lede">Tvio opens quickly, moves smoothly on cheap boxes, and does nothing at all while you're not using it. Pick a theme, turn on a spotlight if you want one, and bring in your media with plugins.</p>
       <div class="actions">
         <a class="button primary" href="https://github.com/Mansour-J/tvio">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
           Get it on GitHub
         </a>
-        <a class="button quiet" href="#devices">Will it run on my TV?</a>
+        <a class="button quiet" href="/themes.html">See the themes</a>
       </div>
       <p class="status"><span class="dot" aria-hidden="true"></span><b>Early preview, 0.1</b> Tested on Google's TV emulators. Reports from real TVs wanted.</p>
 
-      <div class="screen">
-        <img src="/img/home-1600.webp" srcset="/img/home-960.webp 960w, /img/home-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 48px), 1080px" width="1600" height="900" alt="Tvio's home screen: a clock and date, a Continue watching row with three part-watched programmes, a row of HDMI inputs, and a row of colourful app cards." fetchpriority="high">
+      <div class="tv">
+        <div class="bezel">
+          <div class="glass">
+            <img style="--i: 0" src="/img/halo-1600.webp" srcset="/img/halo-960.webp 960w, /img/halo-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="Tvio with the Halo theme and the spotlight on: The Lighthouse Keepers shown large with two more programmes fanned out behind it, and beside it the episode, a summary, 62% watched and a Resume button." fetchpriority="high">
+            <img style="--i: 1" src="/img/lamp-1600.webp" srcset="/img/lamp-960.webp 960w, /img/lamp-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="Tvio's own Lamp theme: a clock, a Continue watching row of part-watched programmes, a plugin's Up next and New this week rows, and inputs." decoding="async">
+            <img style="--i: 2" src="/img/plugins-1600.webp" srcset="/img/plugins-960.webp 960w, /img/plugins-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="The Forest theme with the Plugins settings open: the Sample library plugin switched on, and the Spotlight setting." decoding="async">
+            <img style="--i: 3" src="/img/midnight-1600.webp" srcset="/img/midnight-960.webp 960w, /img/midnight-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="The Midnight theme: deep blue, with sky-blue focus and rounder corners." decoding="async">
+          </div>
+        </div>
+        <div class="stand" aria-hidden="true"></div>
       </div>
-      <p class="caption">Drawn by Tvio itself. The apps and artwork are made up.</p>
+      <ol class="turns" aria-label="What the television shows, in turn">
+        <li style="--i: 0">Spotlight, Halo theme</li>
+        <li style="--i: 1">Lamp theme</li>
+        <li style="--i: 2">Plugins</li>
+        <li style="--i: 3">Midnight theme</li>
+      </ol>
+      <p class="caption">Drawn by Tvio itself. The apps, programmes and artwork are made up.</p>
+
+      <div class="bench" role="region" aria-labelledby="bench-title">
+        <div class="bench-head">
+          <h2 id="bench-title">Measured against three other launchers</h2>
+          <p>Same TV emulator, same 40 apps, middle of three rounds. Shorter is better.</p>
+        </div>
+        <div class="charts">
+          <figure class="chart">
+            <figcaption>Opens in<span>milliseconds, from the Home button</span></figcaption>
+            <ol>
+              <li class="us" title="Tvio 0.1: 441 ms"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.479"></span></span><span class="value">441 ms</span></li>
+              <li title="TV Launcher 1.6.3: 462 ms"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.502"></span></span><span class="value">462 ms</span></li>
+              <li title="Projectivy Launcher 4.74: 697 ms"><span class="name">Projectivy</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.758"></span></span><span class="value">697 ms</span></li>
+              <li title="FLauncher 2025.07: 920 ms"><span class="name">FLauncher</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">920 ms</span></li>
+            </ol>
+          </figure>
+          <figure class="chart">
+            <figcaption>Processor, while moving<span>milliseconds of work each second</span></figcaption>
+            <ol>
+              <li class="us" title="Tvio 0.1: 108 ms/s"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.206"></span></span><span class="value">108</span></li>
+              <li title="TV Launcher 1.6.3: 161 ms/s"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.307"></span></span><span class="value">161</span></li>
+              <li title="Projectivy Launcher 4.74: 445 ms/s"><span class="name">Projectivy</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.849"></span></span><span class="value">445</span></li>
+              <li title="FLauncher 2025.07: 524 ms/s"><span class="name">FLauncher</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">524</span></li>
+            </ol>
+          </figure>
+          <figure class="chart">
+            <figcaption>Memory<span>megabytes, at rest on the home screen</span></figcaption>
+            <ol>
+              <li class="us" title="Tvio 0.1: 20 MB"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.233"></span></span><span class="value">20 MB</span></li>
+              <li title="TV Launcher 1.6.3: 28 MB"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.326"></span></span><span class="value">28 MB</span></li>
+              <li title="Projectivy Launcher 4.74: 86 MB"><span class="name">Projectivy</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">86 MB</span></li>
+              <li title="FLauncher 2025.07: 86 MB"><span class="name">FLauncher</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 1"></span></span><span class="value">86 MB</span></li>
+            </ol>
+          </figure>
+        </div>
+        <p class="note">Left alone, Tvio and TV Launcher used no processor time at all. FLauncher moved most smoothly. *TV Launcher shows at most 14 apps, so it had less to draw. Measured on an emulator on a desktop computer: this shows how the launchers compare on one machine, not how fast any of them will be on your TV. <a href="#speed">Every figure</a>, and <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">how to run it yourself</a>.</p>
+      </div>
     </div>
   </div>
+
+  <section id="spotlight" aria-labelledby="spotlight-title">
+    <div class="wrap split media">
+      <div>
+        <div class="head" style="margin-bottom: 28px;">
+          <p class="eyebrow">Spotlight</p>
+          <h2 id="spotlight-title">The big picture, if you want it.</h2>
+          <p>Turn on Spotlight and a row of programmes becomes one large picture, with the next ones fanned out behind it and everything about it alongside: the episode, a summary, how much you've watched, and Resume.</p>
+        </div>
+        <ul class="points tight">
+          <li><h3>Off until you turn it on</h3><p>Tvio starts plain. Spotlight is one setting, and any row can still go back to one line.</p></li>
+          <li><h3>The room takes its colour</h3><p>The light behind your rows follows the picture in front.</p></li>
+          <li><h3>Still when you are</h3><p>It moves only while you move through it, then draws nothing until you press a button.</p></li>
+        </ul>
+      </div>
+      <div class="gallery" style="margin-top: 0; grid-template-columns: 1fr;">
+        <figure>
+          <img src="/img/spotlight-on-960.webp" width="960" height="540" loading="lazy" alt="A plugin's Up next row as a spotlight: The Glass Orchard large, Low Tide Radio peeking out on the left, four more fanned out on the right, and its details beside it.">
+          <figcaption>Spotlight on: one programme large, the rest fanned out.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="themes" aria-labelledby="themes-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Themes</p>
+        <h2 id="themes-title">Six looks, one press each.</h2>
+        <p>A theme sets the colours, accent, backdrop, corners, card size and names in one go. Change any of them afterwards and it becomes your own.</p>
+      </div>
+      <div class="themes">
+        <a class="theme-card" href="/themes.html#lamp"><img src="/img/lamp-960.webp" width="960" height="540" loading="lazy" alt="The Lamp theme."><div><b>Lamp</b><span class="swatches" aria-hidden="true"><i style="--c: #0F0E0E"></i><i style="--c: #1C1B1C"></i><i style="--c: #FFB454"></i></span></div></a>
+        <a class="theme-card" href="/themes.html#midnight"><img src="/img/midnight-960.webp" width="960" height="540" loading="lazy" alt="The Midnight theme."><div><b>Midnight</b><span class="swatches" aria-hidden="true"><i style="--c: #090C15"></i><i style="--c: #141928"></i><i style="--c: #7ABEFF"></i></span></div></a>
+        <a class="theme-card" href="/themes.html#forest"><img src="/img/forest-960.webp" width="960" height="540" loading="lazy" alt="The Forest theme."><div><b>Forest</b><span class="swatches" aria-hidden="true"><i style="--c: #090F0C"></i><i style="--c: #141E19"></i><i style="--c: #76DBAA"></i></span></div></a>
+        <a class="theme-card" href="/themes.html#cinema"><img src="/img/cinema-960.webp" width="960" height="540" loading="lazy" alt="The Cinema theme."><div><b>Cinema</b><span class="swatches" aria-hidden="true"><i style="--c: #111112"></i><i style="--c: #202022"></i><i style="--c: #ECE8DE"></i></span></div></a>
+        <a class="theme-card" href="/themes.html#halo"><img src="/img/halo-960.webp" width="960" height="540" loading="lazy" alt="The Halo theme, with the spotlight on."><div><b>Halo</b><span class="swatches" aria-hidden="true"><i style="--c: #0F0A13"></i><i style="--c: #1E1625"></i><i style="--c: #B28CFF"></i></span></div></a>
+        <a class="theme-card" href="/themes.html#playroom"><img src="/img/playroom-960.webp" width="960" height="540" loading="lazy" alt="The Playroom theme."><div><b>Playroom</b><span class="swatches" aria-hidden="true"><i style="--c: #0F0A13"></i><i style="--c: #1E1625"></i><i style="--c: #FF7E67"></i></span></div></a>
+      </div>
+      <div class="more"><a class="button quiet" href="/themes.html">Every theme, and what you can mix</a></div>
+    </div>
+  </section>
+
+  <section id="plugins" aria-labelledby="plugins-title">
+    <div class="wrap split media flip">
+      <div>
+        <div class="head" style="margin-bottom: 28px;">
+          <p class="eyebrow">Plugins</p>
+          <h2 id="plugins-title">Bring in your media.</h2>
+          <p>A plugin is an app that gives Tvio rows of programmes: what you're part way through on a media server, what's new in your library, a playlist. Tvio draws them like its own, and OK opens them in the plugin.</p>
+        </div>
+        <ul class="points tight">
+          <li><h3>Nothing until you switch it on</h3><p>Installed plugins are listed in Settings, all off. Switch one off and its rows go with it.</p></li>
+          <li><h3>Streaming apps already work</h3><p>Apps that share what you're watching with Android appear in Continue watching with no plugin at all.</p></li>
+          <li><h3>Kept apart</h3><p>A plugin can't speak for another or point Tvio at other apps' files, and one that crashes only loses its own rows.</p></li>
+        </ul>
+        <div class="links">
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PLUGINS.md">Write a plugin</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/tree/main/plugins/sample">The sample plugin</a>
+        </div>
+      </div>
+      <div>
+        <figure class="shot">
+          <img src="/img/plugins-960.webp" srcset="/img/plugins-960.webp 960w, /img/plugins-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="Settings, Plugins: the Sample library plugin switched on, and its Up next and New this week rows on the home screen behind.">
+          <figcaption>A plugin's rows, and the switch that lets them in.</figcaption>
+        </figure>
+        <pre style="margin-top: 20px;"><code><span class="c">&lt;!-- in the plugin's manifest --&gt;</span>
+&lt;provider android:name=".Library"
+    android:authorities="com.example.library"
+    android:exported="true"&gt;
+  &lt;intent-filter&gt;
+    &lt;action android:name="<span class="k">app.tvio.action.PLUGIN</span>" /&gt;
+  &lt;/intent-filter&gt;
+&lt;/provider&gt;</code></pre>
+      </div>
+    </div>
+  </section>
 
   <section id="features" aria-labelledby="features-title">
     <div class="wrap">
@@ -257,7 +204,7 @@ footer a { color: var(--muted); }
         <div class="card">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></div>
           <h3>Rows you arrange</h3>
-          <p>Favourites, Continue watching, Inputs and Apps, plus rows of your own. Each is one line or a grid, sorted by name, by use, or by hand.</p>
+          <p>Favourites, Continue watching, Inputs and Apps, plus rows of your own and from plugins. Each is one line, a grid or a spotlight, sorted by name, by use, or by hand.</p>
         </div>
         <div class="card">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="8 5 19 12 8 19 8 5"/></svg></div>
@@ -272,7 +219,7 @@ footer a { color: var(--muted); }
         <div class="card">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-1.5 2-1.5H17a4 4 0 0 0 4-4c0-4.4-4-8.5-9-8.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></div>
           <h3>Make it yours</h3>
-          <p>Card size, corners, colours, a backdrop or a picture of your own, app names, screen margin and calmer motion.</p>
+          <p>Six themes to start from, then colours, card size, corners, a backdrop or a picture of your own, app names, screen margin and calmer motion.</p>
         </div>
         <div class="card">
           <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></div>
@@ -303,11 +250,11 @@ footer a { color: var(--muted); }
 
       <div class="gallery">
         <figure>
-          <img src="/img/options-960.webp" srcset="/img/options-960.webp 960w, /img/options-1600.webp 1600w" sizes="(max-width: 760px) calc(100vw - 48px), 570px" width="960" height="540" loading="lazy" alt="A grid of apps with a side panel open for the app Orbital, offering Open, Add to Favourites, Move, Add to a row, Hide, Lock with PIN, Remote button, App info and Uninstall.">
+          <img src="/img/options-960.webp" srcset="/img/options-960.webp 960w, /img/options-1600.webp 1600w" sizes="(max-width: 760px) calc(100vw - 48px), 570px" width="960" height="540" loading="lazy" alt="A grid of apps in the Midnight theme with a side panel open for the app Cartridge, offering Open, Add to Favourites, Move, Add to a row, Hide, Lock with PIN, Remote button, App info and Uninstall.">
           <figcaption>Hold OK on any app for its options.</figcaption>
         </figure>
         <figure>
-          <img src="/img/appearance-960.webp" srcset="/img/appearance-960.webp 960w, /img/appearance-1600.webp 1600w" sizes="(max-width: 760px) calc(100vw - 48px), 570px" width="960" height="540" loading="lazy" alt="The Appearance settings: card size, corners, app names, background, colour, focus colour, screen margin and motion.">
+          <img src="/img/appearance-960.webp" srcset="/img/appearance-960.webp 960w, /img/appearance-1600.webp 1600w" sizes="(max-width: 760px) calc(100vw - 48px), 570px" width="960" height="540" loading="lazy" alt="The Appearance settings: theme, colours, spotlight, card size, corners, app names, background, colour and focus colour.">
           <figcaption>Appearance settings, changed with left and right.</figcaption>
         </figure>
       </div>
@@ -328,7 +275,7 @@ footer a { color: var(--muted); }
           </li>
           <li>
             <h3>One texture read per pixel</h3>
-            <p>Artwork is resized once, with its rounded corners baked in, so even the weakest graphics chips have room to spare.</p>
+            <p>Artwork is resized once, with its rounded corners baked in, so even the weakest graphics chips have room to spare. A spotlight's big picture is made once at its own size.</p>
           </li>
           <li>
             <h3>Nothing moves, nothing runs</h3>
@@ -342,10 +289,10 @@ footer a { color: var(--muted); }
       </div>
       <div>
         <div class="stats">
-          <div class="stat"><b>0</b><span>frames drawn while left alone</span></div>
+          <div class="stat"><b>0</b><span>frames drawn while left alone, spotlight included</span></div>
           <div class="stat"><b>&lt;4&nbsp;ms</b><span>of processor time per frame, at most</span></div>
           <div class="stat"><b>4.5&nbsp;MB</b><span>for all four kinds of processor</span></div>
-          <div class="stat"><b>23/23</b><span>reference pictures right on Android 6, 9, 14 and 16</span></div>
+          <div class="stat"><b>33/33</b><span>reference pictures right on Google's Android&nbsp;16 TV emulator</span></div>
         </div>
         <p class="note">Measured on Google's TV emulators in December 2026. Emulators say nothing about a real TV's speed, so <a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">reports from real devices</a> come next. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">How it's measured</a>.</p>
       </div>
@@ -416,7 +363,7 @@ cargo xtask tv report my-tv</code></pre>
     <div class="wrap">
       <div class="head">
         <h2 id="privacy-title">It stays on your TV.</h2>
-        <p>Tvio only goes online to fetch posters for Continue watching. Your rows, settings and backups never leave the TV unless you take them.</p>
+        <p>Tvio only goes online to fetch posters for Continue watching and for plugins you switch on. Your rows, settings and backups never leave the TV unless you take them.</p>
       </div>
       <div class="privacy">
         <div class="card"><b>No accounts</b><span>Nothing to sign in to.</span></div>
@@ -437,8 +384,10 @@ cargo xtask tv report my-tv</code></pre>
         </div>
         <div class="links">
           <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/ARCHITECTURE.md">Architecture</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PLUGINS.md">Plugins</a>
           <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/TESTING.md">Testing</a>
           <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">Performance</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">Backlog</a>
           <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/CONTRIBUTING.md">Contributing</a>
         </div>
       </div>
@@ -450,6 +399,9 @@ cargo xtask emu 34
 
 <span class="c"># build, install and open on a TV or emulator</span>
 cargo xtask tv run
+
+<span class="c"># the sample plugin, on the same TV</span>
+cargo xtask tv plugin
 
 <span class="c"># the app, signed and ready to install</span>
 cargo xtask apk --release</code></pre>

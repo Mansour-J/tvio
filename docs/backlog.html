@@ -34,6 +34,7 @@ body:has(#area-all:checked) label[for="area-all"] { background: var(--lamp); col
 .column.now h2 { color: var(--lamp); }
 .column.done { opacity: 0.8; }
 .count { color: var(--muted); font-weight: 400; }
+.none { color: var(--muted); margin: 0; }
 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .item { background: #ffffff08; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .item h3 { font-size: 16px; margin: 0 0 6px; }
@@ -84,14 +85,8 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 </fieldset>
 <main class="board">
   <section class="column now" aria-labelledby="col-now">
-    <h2 id="col-now">Now <span class="count">1</span></h2>
-    <ul>
-      <li class="item" data-area="site">
-        <h3>A new product page</h3>
-        <p>The product preview and the benchmark in the first screen, and a page of themes.</p>
-        <p class="tags"><span class="tag area">site</span><span class="tag size medium">medium</span></p>
-      </li>
-    </ul>
+    <h2 id="col-now">Now <span class="count">0</span></h2>
+    <p class="none">Nothing here at the moment.</p>
   </section>
   <section class="column next" aria-labelledby="col-next">
     <h2 id="col-next">Next <span class="count">7</span></h2>
@@ -164,8 +159,13 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     </ul>
   </section>
   <section class="column done" aria-labelledby="col-done">
-    <h2 id="col-done">Done <span class="count">7</span></h2>
+    <h2 id="col-done">Done <span class="count">8</span></h2>
     <ul>
+      <li class="item" data-area="site">
+        <h3>A new product page</h3>
+        <p>The product preview and the benchmark in the first screen, sections for the spotlight, themes and plugins, and a page of themes. <code>cargo xtask pictures</code> draws its pictures.</p>
+        <p class="tags"><span class="tag area">site</span><span class="tag size medium">medium</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/10">#10</a></p>
+      </li>
       <li class="item" data-area="plugins">
         <h3>Plugins</h3>
         <p>Other apps offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on. See <a href="PLUGINS.md">PLUGINS.md</a>.</p>

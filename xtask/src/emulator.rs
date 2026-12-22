@@ -87,6 +87,10 @@ pub fn start(api: u32, windowed: bool) -> Res {
         let lines: String = config.iter().map(|(k, v)| format!("{k}={v}\n")).collect();
         write(&device.join("config.ini"), lines)?;
     }
+    // The emulator gives Android this computer's adb key as it starts. On a computer that
+    // has never run adb there is no key until its server first starts, and an emulator
+    // started without one refuses adb ("unauthorized"), as happens on a fresh CI machine.
+    Command::new(Sdk::adb()).arg("start-server").read()?;
     let log = home.join(format!("{name}.log"));
     let output = || std::fs::File::create(&log).map_err(|e| e.to_string());
     let mut c = Command::new(sdk.home.join("emulator").join("emulator"));

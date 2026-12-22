@@ -131,6 +131,8 @@ pub struct Results {
     pub api: u32,
     pub abi: String,
     pub screen: String,
+    /// The device's memory, in gigabytes.
+    pub memory_gb: f32,
     pub rounds: u32,
     /// Made-up apps installed, so that each launcher has the same ones to show.
     pub apps: u32,
@@ -323,6 +325,7 @@ pub fn run(d: &Device, o: &Options) -> Res {
         api,
         abi: d.abi()?.name.to_string(),
         screen: format!("{size}, {:.0} Hz", 1000.0 / period),
+        memory_gb: memory_gb(d)?,
         rounds: o.rounds,
         apps: catalogue::NAMES.len() as u32,
         launcher: outcomes,
@@ -467,6 +470,12 @@ fn refresh_rate(d: &Device) -> Res<f32> {
     let text = d.shell("dumpsys display | grep -m1 -o 'fps=[0-9.]*'")?;
     let rate = text.lines().find_map(|l| l.trim().strip_prefix("fps=")?.parse().ok());
     Ok(rate.unwrap_or(60.0))
+}
+
+fn memory_gb(d: &Device) -> Res<f32> {
+    let text = d.shell("grep MemTotal /proc/meminfo")?;
+    let kb: f32 = text.split_whitespace().nth(1).and_then(|k| k.parse().ok()).unwrap_or(0.0);
+    Ok((kb / 1_048_576.0 * 10.0).round() / 10.0)
 }
 
 /// The space an app takes on the device, in megabytes.
@@ -657,8 +666,8 @@ fn render(rivals: &[Rival], all: &[(String, Results)]) -> String {
         line(&format!("## {}, Android {} (API {})", r.device, r.android, r.api));
         line("");
         let mut about = format!(
-            "Measured {} as `{name}`: {}, {} processor, {} rounds, {} made-up apps installed.",
-            r.measured, r.screen, r.abi, r.rounds, r.apps
+            "Measured {} as `{name}`: {}, {} GB of memory, {} processor, {} rounds, {} made-up apps installed.",
+            r.measured, r.screen, r.memory_gb, r.abi, r.rounds, r.apps
         );
         if let Some(c) = &r.computer {
             let _ = write!(about, " The emulator ran on {c}.");
@@ -774,6 +783,7 @@ fn render(rivals: &[Rival], all: &[(String, Results)]) -> String {
     line("## Running it");
     line("");
     line("```sh");
+    line("cargo xtask emu stop          # start from a freshly started emulator: memory fills up over time");
     line("cargo xtask emu 36            # an Android 16 television emulator; or connect a television");
     line("cargo xtask tv compare        # about 20 minutes; adds bench/results/<device>.toml");
     line("cargo xtask benchmark         # remakes this page from bench/");

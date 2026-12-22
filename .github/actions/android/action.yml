@@ -30,7 +30,8 @@ runs:
         if [ "${{ inputs.emulator }}" = true ]; then
           packages+=("platform-tools" "emulator" "system-images;android-36;google-tv;x86_64")
         fi
-        yes | "$sdkmanager" --licenses > /dev/null
+        # `yes` is cut off once every licence is accepted; that is not a failure.
+        { yes || true; } | "$sdkmanager" --licenses > /dev/null
         "$sdkmanager" "${packages[@]}" > /dev/null
         echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 

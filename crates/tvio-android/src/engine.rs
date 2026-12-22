@@ -602,6 +602,7 @@ impl Engine {
                     job(Job::Art { stage, tile, stamp, source, metrics });
                 }
                 Effect::Plugins(on) => self.env.tell(Tell::Plugins, &on.join("\n")),
+                Effect::PluginSetup(package) => self.env.tell(Tell::PluginSetup, &package),
                 Effect::NeedText { id, text, px, bold, max_width } => {
                     job(Job::Text { stage, id, text, px, bold, max_width });
                 }

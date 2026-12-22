@@ -17,11 +17,24 @@ const FINE: &[&str] = &[
     "IconMissingDensityFolder",
 ];
 
+/// Tvio itself, and the plugins that have code of their own to check.
 pub fn run() -> Res {
+    module("tvio", &root().join("android"), "tvio-dev", "build the app first: cargo xtask apk")?;
+    let watched = root().join("plugins/watched-lately");
+    module(
+        "watched-lately",
+        &watched,
+        "watched-lately-plugin",
+        "build the plugin first: cargo xtask plugin watched-lately",
+    )
+}
+
+/// One app: its folder, the build workshop holding its resource numbers, and what to do if
+/// there is no build yet.
+fn module(name: &str, source: &Path, built: &str, first: &str) -> Res {
     let sdk = Sdk::find()?;
     let lint = sdk.lint()?;
-    let source = root().join("android");
-    let work = root().join("target/lint");
+    let work = root().join("target/lint").join(name);
     let manifest = String::from_utf8_lossy(&read(&source.join("AndroidManifest.xml"))?).into_owned();
     // The build passes these on the command line, so the file itself does not have them.
     let version = "<manifest android:versionCode=\"1\" android:versionName=\"1\"";
@@ -36,17 +49,17 @@ pub fn run() -> Res {
     // A file that is not listed is not checked, and nothing says so.
     let mut list = |line: std::fmt::Arguments| project.write_fmt(line).map_err(|e| e.to_string());
     list(format_args!(
-        "<module name=\"tvio\" android=\"true\" library=\"false\" compile-sdk-version=\"android-{TARGET_SDK}\" desugar=\"default\">\n"
+        "<module name=\"{name}\" android=\"true\" library=\"false\" compile-sdk-version=\"android-{TARGET_SDK}\" desugar=\"default\">\n"
     ))?;
     list(format_args!("<manifest file=\"{}\"/>\n", at(&work.join("AndroidManifest.xml"))))?;
     for f in files(&source.join("res")) {
         list(format_args!("<resource file=\"{}\"/>\n", at(&f)))?;
     }
     // The numbers that stand for resources come from the last build.
-    let made = workshop("tvio-dev").join("java");
+    let made = workshop(built).join("java");
     let java: Vec<_> = files(&source.join("java")).into_iter().chain(files(&made)).collect();
     if java.iter().all(|f| f.file_name().is_none_or(|n| n != "R.java")) {
-        return Err("build the app first: cargo xtask apk".into());
+        return Err(first.into());
     }
     for f in java {
         list(format_args!("<src file=\"{}\"/>\n", at(&f)))?;

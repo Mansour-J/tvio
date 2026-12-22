@@ -13,9 +13,8 @@ as #12.
 
 ## Next
 
-- **Plex through Halo's feed** — A plugin that reads Continue Watching from the feed of [Halo](https://github.com/Mansour-J/halo-launcher), so a Plex server's titles appear as a spotlight. `plugins` `medium`
-- **Jellyfin** — A plugin for Resume, Next Up and Latest from a Jellyfin server, opening titles in the Jellyfin app. `plugins` `medium`
-- **Plugin settings** — Let a plugin offer its own settings screen, opened from its entry in Tvio's plugin list. `plugins` `small`
+- **Watched Lately against real servers** — Its checks run against stand-ins built from each service's documentation, and Jellyfin's public demo. Try it with a real Plex, Emby, Kodi and Stremio account, and the deep links into each app. `plugins` `small`
+- **Latest in Watched Lately** — A third row, what's new in each library, for those who want it. `plugins` `small`
 - **Report from a real television** — Every check so far ran on emulators. One report per kind of device fills in the device matrix. `docs` `small`
 - **Signed releases** — Add the signing key to the repository's secrets, then tag v0.1.0 to publish the first release. `ci` `small`
 - **Update jni-sys** — Version 0.4 makes `jboolean` a real `bool`; the native code needs adjusting before Dependabot's #4 can merge. `android` `small`
@@ -30,6 +29,10 @@ as #12.
 - **Themes from plugins** — Let a plugin offer themes as well as rows. `plugins` `medium`
 
 ## Done
+
+- **Watched Lately** — A plugin with what you were part way through on Plex, Jellyfin, Emby, Kodi and Stremio, and what comes next, opening each in its own app or playing on Kodi. Signs in on the TV with codes for the phone; nothing leaves the TV except to those services. `plugins` `large` #11
+- **Plugin set-up screens** — A plugin can name a screen of its own, opened from **Set up** under its switch in Settings, Plugins. `plugins` `small` #11
+- **A plugins page** — The product page's Plugins goes to a page of its own: Watched Lately, the sample, what can't be shown and why, and how to write one. `site` `small` #11
 
 - **A new product page** — The product preview and the benchmark in the first screen, sections for the spotlight, themes and plugins, and a page of themes. `cargo xtask pictures` draws its pictures. `site` `medium` #10
 - **Plugins** — Other apps offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on. See [PLUGINS.md](PLUGINS.md). `plugins` `large` #9

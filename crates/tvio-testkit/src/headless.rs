@@ -173,6 +173,7 @@ pub fn describe(e: &Effect) -> String {
         Effect::AppInfo { key } => format!("info {}", short(key)),
         Effect::Uninstall { key } => format!("uninstall {}", short(key)),
         Effect::Open(s) => format!("open {}", format!("{s:?}").to_lowercase()),
+        Effect::PluginSetup(package) => format!("setup {package}"),
         other => format!("{other:?}"),
     }
 }

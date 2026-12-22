@@ -16,15 +16,22 @@ your own network, and rows that aren't about resuming.
 
 ## Trying one
 
-The sample plugin in [plugins/sample](../plugins/sample) offers two rows of made-up titles.
+There are two plugins in [plugins/](../plugins):
+
+- [Watched Lately](../plugins/watched-lately) shows what you were part way through on Plex,
+  Jellyfin, Emby, Kodi and Stremio, with what comes next. It's a full plugin, with its own
+  set-up screen, and the one to read for signing in to a service and opening its app.
+- [Sample library](../plugins/sample) offers two rows of made-up titles. It's the one to
+  copy from.
 
 ```sh
-cargo xtask plugin                  # builds out/tvio-sample-plugin.apk
-cargo xtask tv -s emulator-5554 plugin   # builds it and installs it on that device
+cargo xtask plugin                       # builds both into out/
+cargo xtask plugin sample                # or just one
+cargo xtask tv -s emulator-5554 plugin   # builds them and installs them on that device
 ```
 
-CI builds it as well and keeps the APK with each run. In Tvio, open **Settings, Plugins**
-and switch on **Sample library**.
+CI builds them as well and keeps the APKs with each run. In Tvio, open **Settings, Plugins**
+and switch one on.
 
 ## What a plugin provides
 
@@ -40,6 +47,8 @@ One content provider, exported, that answers to the action `app.tvio.action.PLUG
     </intent-filter>
     <!-- One line about the plugin: text, or a string resource. -->
     <meta-data android:name="app.tvio.plugin.about" android:resource="@string/about" />
+    <!-- Optional: a screen of the plugin's own, such as for signing in. -->
+    <meta-data android:name="app.tvio.plugin.setup" android:value=".Setup" />
 </provider>
 ```
 
@@ -71,6 +80,17 @@ each time it comes back to the front.
 
 [Library.java](../plugins/sample/java/app/tvio/sample/Library.java) does all of this in
 under 200 lines.
+
+## A set-up screen
+
+A plugin that needs something from the user first, such as a sign-in, names one of its
+activities in `app.tvio.plugin.setup`. Tvio then shows **Set up** and the plugin's name
+under its switch, and opens that activity. A name starting with a dot is in the plugin's
+own package. The activity must be exported and belong to the plugin, or Tvio leaves the
+line out.
+
+Until there's anything to show, a good plugin offers one small card that opens the same
+screen, as Watched Lately's **Connect a service** does, so the row explains itself.
 
 ## Spotlight
 
@@ -105,5 +125,4 @@ nothing until the next button press, like everywhere else.
 
 ## Ideas
 
-[BACKLOG.md](BACKLOG.md) lists plugins worth writing, such as Plex through
-[Halo](https://github.com/Mansour-J/halo-launcher)'s feed, and Jellyfin.
+[BACKLOG.md](BACKLOG.md) lists what's planned for plugins.

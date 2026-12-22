@@ -1,7 +1,9 @@
 package app.tvio;
 
+import android.content.ComponentName;
 import android.content.ContentProviderClient;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ResolveInfo;
@@ -34,6 +36,11 @@ final class Plugins {
     static final String ACTION = "app.tvio.action.PLUGIN";
     /** Meta-data on the provider: one line about the plugin, as text or a string resource. */
     static final String ABOUT = "app.tvio.plugin.about";
+    /**
+     * Meta-data on the provider: the plugin's own screen for setting it up, as an activity
+     * class name in the plugin's package (".Setup" is short for "package.Setup").
+     */
+    static final String SETUP = "app.tvio.plugin.setup";
 
     private static final int ROWS = 6;
     private static final int ITEMS = 40;
@@ -47,6 +54,8 @@ final class Plugins {
     private static Map<String, String> installed = Collections.emptyMap();
     /** Packages the user has switched on. Only touched on the worker. */
     private static Set<String> enabled = Collections.emptySet();
+    /** Each plugin's set-up screen, for those that have one. Replaced whole, never changed. */
+    private static volatile Map<String, ComponentName> setups = Collections.emptyMap();
     private static final List<ContentObserver> observers = new ArrayList<>();
     private static boolean showing;
 
@@ -119,6 +128,7 @@ final class Plugins {
         List<ResolveInfo> found =
                 pm.queryIntentContentProviders(new Intent(ACTION), PackageManager.GET_META_DATA);
         Map<String, String> now = new HashMap<>();
+        Map<String, ComponentName> screens = new HashMap<>();
         StringBuilder out = new StringBuilder();
         for (ResolveInfo r : found) {
             ProviderInfo p = r.providerInfo;
@@ -127,15 +137,23 @@ final class Plugins {
                 continue;
             }
             now.put(p.packageName, p.authority.split(";")[0]);
-            Content.line(out, p.packageName, p.applicationInfo.loadLabel(pm).toString(), about(pm, p));
+            ComponentName setup = setup(pm, p);
+            if (setup != null) {
+                screens.put(p.packageName, setup);
+            }
+            Content.line(out, p.packageName, p.applicationInfo.loadLabel(pm).toString(), about(pm, p),
+                    setup == null ? "" : "setup");
         }
         boolean changed = !now.equals(installed);
         installed = now;
+        setups = screens;
         Native.plugins(out.toString());
         if (changed) {
             observe();
-            soon(rows, 0);
         }
+        // Whether or not anything was installed, what the plugins have may be new: the user
+        // has probably just been watching something. PLUGINS.md promises this.
+        soon(rows, 0);
     }
 
     private static String about(PackageManager pm, ProviderInfo p) {
@@ -152,6 +170,36 @@ final class Plugins {
             }
         }
         return about == null ? "" : about.toString();
+    }
+
+    /**
+     * The plugin's set-up screen, if it names one that is really there: an activity in its own
+     * package that other apps may open. A plugin can't use this to send Tvio anywhere else.
+     */
+    private static ComponentName setup(PackageManager pm, ProviderInfo p) {
+        Bundle meta = p.metaData;
+        Object name = meta == null ? null : meta.get(SETUP);
+        if (!(name instanceof String) || ((String) name).isEmpty()) {
+            return null;
+        }
+        String cls = (String) name;
+        if (cls.startsWith(".")) {
+            cls = p.packageName + cls;
+        }
+        ComponentName c = new ComponentName(p.packageName, cls);
+        try {
+            ActivityInfo a = pm.getActivityInfo(c, 0);
+            return a.exported && a.packageName.equals(p.packageName) ? c : null;
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            Log.w(Content.TAG, "plugin " + p.packageName + " names a set-up screen it doesn't have");
+            return null;
+        }
+    }
+
+    /** What opens the plugin's set-up screen, or null if it has none. */
+    static Intent setup(String pkg) {
+        ComponentName c = setups.get(pkg);
+        return c == null ? null : new Intent(Intent.ACTION_MAIN).setComponent(c);
     }
 
     /** Follows changes from the plugins that are switched on, while Tvio is showing. */

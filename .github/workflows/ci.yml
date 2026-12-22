@@ -104,9 +104,19 @@ jobs:
             out/SHA256SUMS
           if-no-files-found: error
 
-      # For plugin authors: a working plugin to start from and try. See docs/PLUGINS.md.
-      - name: Sample plugin
-        run: cargo xtask plugin
+      # The plugins: Watched Lately, signed as the app is, and for plugin authors the sample
+      # to start from. See docs/PLUGINS.md.
+      - name: Plugins
+        env:
+          TVIO_KEYSTORE_PASSWORD: ${{ secrets.TVIO_KEYSTORE_PASSWORD }}
+          TVIO_KEY_ALIAS: ${{ secrets.TVIO_KEY_ALIAS }}
+        run: cargo xtask plugin --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvio-watched-lately
+          path: out/tvio-watched-lately.apk
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         with:

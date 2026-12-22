@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Watched Lately: a Tvio plugin with what the user was watching on Plex, Jellyfin, Emby,
+     Kodi and Stremio. See docs/PLUGINS.md for the contract, and README.md beside this. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="app.tvio.watchedlately">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- The apps a title can open in. Android 11 and later only let us see the ones named. -->
+    <queries>
+        <package android:name="com.plexapp.android" />
+        <package android:name="org.jellyfin.androidtv" />
+        <package android:name="org.jellyfin.mobile" />
+        <package android:name="tv.emby.embyatv" />
+        <package android:name="com.mb.android" />
+        <package android:name="org.xbmc.kodi" />
+        <package android:name="com.stremio.one" />
+    </queries>
+
+    <!-- Plex, Jellyfin, Emby and Kodi usually run on a computer at home, reached by plain
+         http at an address the user types. The services on the web, plex.tv and Stremio's,
+         are always asked over https.
+         targetApi: some of these settings are newer than the oldest Android we run on, which
+         skips them. Back is read from the remote, as in Tvio. -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/icon"
+        android:banner="@drawable/banner"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/backup"
+        android:fullBackupContent="false"
+        android:enableOnBackInvokedCallback="false"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        tools:targetApi="33">
+
+        <!-- Exported so Tvio can ask it; Library itself answers nobody else. -->
+        <provider
+            android:name=".Library"
+            android:authorities="app.tvio.watchedlately"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider">
+            <intent-filter>
+                <action android:name="app.tvio.action.PLUGIN" />
+            </intent-filter>
+            <meta-data android:name="app.tvio.plugin.about" android:resource="@string/about" />
+            <meta-data android:name="app.tvio.plugin.setup" android:value=".Setup" />
+        </provider>
+
+        <!-- Connecting services: from Tvio's Settings, Plugins, or the TV's list of apps. -->
+        <activity
+            android:name=".Setup"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- What a title opens. Follows only links signed by this installation. -->
+        <activity
+            android:name=".Open"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

@@ -279,3 +279,16 @@ pre .k { color: var(--lamp); }
 footer { border-top: 1px solid var(--line); padding: 40px 0 56px; color: var(--muted); font-size: 15px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; }
 footer a { color: var(--muted); }
+
+/* Plugins page */
+.plugin-list { display: grid; gap: 20px; grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 760px) { .plugin-list { grid-template-columns: 1fr; } }
+.plugin-list .theme-card div { align-items: flex-start; }
+.plugin-list .by { color: var(--muted); font-size: 15px; }
+.pill { flex: none; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255, 180, 84, 0.14); color: var(--lamp); white-space: nowrap; }
+.pill.quiet { background: var(--surface-2); color: var(--muted); }
+.grid.two { grid-template-columns: repeat(2, 1fr); }
+.split.code { grid-template-columns: 1fr 1fr; }
+@media (max-width: 900px) { .split.code { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .grid.two { grid-template-columns: 1fr; } }
+.head code, .steps code { font-size: 0.9em; background: var(--surface-2); padding: 1px 6px; border-radius: 6px; }

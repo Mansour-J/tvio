@@ -31,7 +31,7 @@
     </a>
     <nav aria-label="Sections">
       <a href="/themes.html">Themes</a>
-      <a href="#plugins">Plugins</a>
+      <a href="/plugins.html">Plugins</a>
       <a href="#features">Features</a>
       <a href="#speed">Speed</a>
       <a href="#devices">Devices</a>
@@ -64,7 +64,7 @@
           <div class="glass">
             <img style="--i: 0" src="/img/halo-1600.webp" srcset="/img/halo-960.webp 960w, /img/halo-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="Tvio with the Halo theme and the spotlight on: The Lighthouse Keepers shown large with two more programmes fanned out behind it, and beside it the episode, a summary, 62% watched and a Resume button." fetchpriority="high">
             <img style="--i: 1" src="/img/lamp-1600.webp" srcset="/img/lamp-960.webp 960w, /img/lamp-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="Tvio's own Lamp theme: a clock, a Continue watching row of part-watched programmes, a plugin's Up next and New this week rows, and inputs." decoding="async">
-            <img style="--i: 2" src="/img/plugins-1600.webp" srcset="/img/plugins-960.webp 960w, /img/plugins-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="The Forest theme with the Plugins settings open: the Sample library plugin switched on, and the Spotlight setting." decoding="async">
+            <img style="--i: 2" src="/img/plugins-1600.webp" srcset="/img/plugins-960.webp 960w, /img/plugins-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="The Forest theme with the Plugins settings open: the Sample library plugin switched on, Watched Lately off with its Set up line, and the Spotlight setting." decoding="async">
             <img style="--i: 3" src="/img/midnight-1600.webp" srcset="/img/midnight-960.webp 960w, /img/midnight-1600.webp 1600w" sizes="(max-width: 1128px) calc(100vw - 70px), 1058px" width="1600" height="900" alt="The Midnight theme: deep blue, with sky-blue focus and rounder corners." decoding="async">
           </div>
         </div>
@@ -165,31 +165,23 @@
         <div class="head" style="margin-bottom: 28px;">
           <p class="eyebrow">Plugins</p>
           <h2 id="plugins-title">Bring in your media.</h2>
-          <p>A plugin is an app that gives Tvio rows of programmes: what you're part way through on a media server, what's new in your library, a playlist. Tvio draws them like its own, and OK opens them in the plugin.</p>
+          <p>A plugin is an app that gives Tvio rows of programmes. Tvio draws them like its own, and nothing from a plugin shows until you switch it on in Settings.</p>
         </div>
         <ul class="points tight">
-          <li><h3>Nothing until you switch it on</h3><p>Installed plugins are listed in Settings, all off. Switch one off and its rows go with it.</p></li>
+          <li><h3>Watched Lately</h3><p>What you were part way through on Plex, Jellyfin, Emby, Kodi and Stremio, in one row at the top, with what comes next beside it. OK opens it in that service's app.</p></li>
           <li><h3>Streaming apps already work</h3><p>Apps that share what you're watching with Android appear in Continue watching with no plugin at all.</p></li>
-          <li><h3>Kept apart</h3><p>A plugin can't speak for another or point Tvio at other apps' files, and one that crashes only loses its own rows.</p></li>
+          <li><h3>Write your own</h3><p>A plugin answers which rows and what's in them. A sample shows how, and one that crashes only loses its own rows.</p></li>
         </ul>
         <div class="links">
-          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/blob/main/docs/PLUGINS.md">Write a plugin</a>
-          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/tree/main/plugins/sample">The sample plugin</a>
+          <a class="button primary small" href="/plugins.html">See the plugins</a>
+          <a class="button quiet small" href="/plugins.html#write">Write a plugin</a>
         </div>
       </div>
       <div>
         <figure class="shot">
-          <img src="/img/plugins-960.webp" srcset="/img/plugins-960.webp 960w, /img/plugins-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="Settings, Plugins: the Sample library plugin switched on, and its Up next and New this week rows on the home screen behind.">
-          <figcaption>A plugin's rows, and the switch that lets them in.</figcaption>
+          <img src="/img/watched-lately-960.webp" srcset="/img/watched-lately-960.webp 960w, /img/watched-lately-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="The Watched Lately row as a spotlight: Harbour Lights, season 2 episode 5, 18 minutes left on Jellyfin, 62% watched, with a Resume button, and a Next up row below.">
+          <figcaption>Watched Lately: your servers' half-watched programmes, on the home screen.</figcaption>
         </figure>
-        <pre style="margin-top: 20px;"><code><span class="c">&lt;!-- in the plugin's manifest --&gt;</span>
-&lt;provider android:name=".Library"
-    android:authorities="com.example.library"
-    android:exported="true"&gt;
-  &lt;intent-filter&gt;
-    &lt;action android:name="<span class="k">app.tvio.action.PLUGIN</span>" /&gt;
-  &lt;/intent-filter&gt;
-&lt;/provider&gt;</code></pre>
       </div>
     </div>
   </section>

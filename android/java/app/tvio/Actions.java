@@ -79,6 +79,12 @@ final class Actions {
             case Native.PLUGINS:
                 Plugins.enabled(text);
                 break;
+            case Native.PLUGIN_SETUP:
+                Intent setup = Plugins.setup(text);
+                if (setup != null) {
+                    open(setup);
+                }
+                break;
             case Native.READY:
                 if (HomeActivity.current != null) {
                     HomeActivity.current.reportFullyDrawn();

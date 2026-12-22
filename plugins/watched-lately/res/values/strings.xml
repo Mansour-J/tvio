@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Watched Lately</string>
+    <string name="about">What you were watching on Plex, Jellyfin, Emby, Kodi and Stremio</string>
+
+    <string name="row_lately">Watched Lately</string>
+    <string name="row_next">Up next</string>
+    <string name="card_connect">Connect a service</string>
+    <string name="card_connect_detail">Plex, Jellyfin, Emby, Kodi or Stremio</string>
+    <string name="card_trouble">Check Watched Lately</string>
+
+    <string name="no_app">To watch this, install the %1$s app on this television.</string>
+    <string name="kodi_playing">Playing on %1$s.</string>
+    <string name="kodi_failed">%1$s didn\'t play it: %2$s.</string>
+
+    <string name="setup_title">Watched Lately</string>
+    <string name="setup_intro">Shows what you were part way through on your media servers and apps, in a row on Tvio\'s home screen, with what comes next beside it. Nothing leaves this television except to the services you connect.</string>
+    <string name="connected">Connected</string>
+    <string name="working">Working…</string>
+    <string name="reading">Reading…</string>
+    <string name="nothing_yet">Nothing part way through</string>
+    <string name="counts">Part way through: %1$d. Up next: %2$d.</string>
+    <string name="account_state">%1$s \u00b7 %2$s</string>
+    <string name="sign_in_again">Sign in again</string>
+    <string name="remove">Remove</string>
+    <string name="connect_first">Connect a service</string>
+    <string name="connect_more">Connect another</string>
+    <string name="closed_note">Netflix, Disney+, Prime Video and YouTube don\'t let other apps see what you watch, so they can\'t be shown here. Those that tell the television itself appear in Tvio\'s Continue watching row.</string>
+    <string name="added">Connected to %1$s.</string>
+    <string name="failed">That didn\'t work: %1$s.</string>
+    <string name="refused">the server didn\'t accept the sign-in</string>
+    <string name="expired">The code has run out. Go back and try again.</string>
+    <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="waiting">Waiting for you…</string>
+
+    <string name="plex_steps">On your phone or computer, go to plex.tv/link and enter this code. Or scan it.</string>
+    <string name="plex_pick">Which server should Watched Lately read?</string>
+    <string name="plex_none">This Plex account has no servers to watch from.</string>
+
+    <string name="server_title">%1$s server</string>
+    <string name="server_address">The server\'s address</string>
+    <string name="server_hint">For example 192.168.1.20:8096</string>
+    <string name="looking">Looking for servers on your network…</string>
+    <string name="found_none">No server answered from this network. Type its address: it\'s in the server\'s dashboard, under Networking.</string>
+    <string name="found_some">Found on your network:</string>
+    <string name="quick_steps">In Jellyfin on your phone or computer, signed in to %1$s, open your profile, then Quick Connect, and enter this code.</string>
+    <string name="use_password">Use a name and password instead</string>
+    <string name="user_name">Name</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="password_note">The password goes to your server once, to sign in, and isn\'t kept.</string>
+
+    <string name="kodi_steps">In Kodi: Settings, Services, Control. Switch on \"Allow remote control via HTTP\", and give it a name and password there.</string>
+    <string name="kodi_hint">Kodi\'s address, for example 192.168.1.30:8080</string>
+    <string name="kodi_user">Name (usually kodi)</string>
+    <string name="kodi_note">Kodi has no sign-in of its own, so its password is kept on this television, where only Watched Lately can read it.</string>
+
+    <string name="stremio_steps">On your phone or computer, signed in to Stremio, open this address. Or scan it.</string>
+</resources>

@@ -27,8 +27,9 @@ doesn't recommend anything.
   of your own, app names, screen margin and reduced motion.
 - **Spotlight**, if you want it: a row of titles shown as one large card with the next ones
   fanned out behind it, and the details beside it. Off until you turn it on.
-- **Plugins**: other apps can offer rows of titles, such as a media server's. Nothing from
-  a plugin shows until you switch it on. See [docs/PLUGINS.md](docs/PLUGINS.md).
+- **Plugins**: other apps can offer rows of titles. **Watched Lately** brings what you were
+  part way through on Plex, Jellyfin, Emby, Kodi and Stremio. Nothing from a plugin shows
+  until you switch it on. See [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Home button**: Tvio can be the home app, or catch the Home button on televisions that
   keep their own home screen (most Google TV devices do).
 - **Open at start-up**: open an app once each time the television starts.
@@ -109,6 +110,7 @@ cargo xtask check           # formatting, lints, tests and an Android build
 cargo xtask emu 34          # a Google TV emulator, set up on first use
 cargo xtask tv run          # build, install and open on a television or emulator
 cargo xtask tv test         # play the scenarios there and compare every picture
+cargo xtask tv plugin       # build the plugins and install them there
 cargo xtask                 # everything else
 ```
 

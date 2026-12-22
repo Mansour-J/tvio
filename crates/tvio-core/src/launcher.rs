@@ -141,6 +141,8 @@ pub enum Effect {
     },
     /// The plugins the user has switched on, by package: ask these for rows, and only these.
     Plugins(Vec<String>),
+    /// Open this plugin's own set-up screen.
+    PluginSetup(String),
     /// Text in a script the bundled font does not cover.
     NeedText {
         id: u64,

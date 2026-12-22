@@ -62,7 +62,7 @@ mod exports {
                 version: text(version),
                 device: text(device),
                 boot,
-                crashed: crashed != 0,
+                crashed,
                 art_bytes: art_bytes.max(0) as usize,
                 size: (width.max(1) as u32, height.max(1) as u32),
             });
@@ -107,14 +107,14 @@ mod exports {
         up: jboolean,
         repeat: jint,
     ) -> jboolean {
-        let Some(key) = keys::button(code) else { return 0 };
-        let phase = match (up != 0, repeat) {
+        let Some(key) = keys::button(code) else { return false };
+        let phase = match (up, repeat) {
             (true, _) => Phase::Up,
             (false, 0) => Phase::Down,
             (false, _) => Phase::Repeat,
         };
         post(Msg::Key(key, phase));
-        1
+        true
     }
 
     macro_rules! texts {
@@ -140,7 +140,7 @@ mod exports {
         ($($name:ident => $msg:ident),+) => { $(
             #[unsafe(no_mangle)]
             pub extern "system" fn $name(_: *mut JNIEnv, _: jclass, on: jboolean) {
-                post(Msg::$msg(on != 0));
+                post(Msg::$msg(on));
             }
         )+ };
     }
@@ -191,7 +191,7 @@ mod exports {
             _ => WatchAccess::Granted,
         };
         let picture_path = unsafe { string(env, picture_path) }.unwrap_or_default();
-        post(Msg::Device { home: home != 0, caught: caught != 0, watch, picture_path });
+        post(Msg::Device { home, caught, watch, picture_path });
     }
 
     /// Where a backup went, or null if it could not be saved.

@@ -46,9 +46,11 @@ pub enum Load {
     Wallpaper = 6,
 }
 
+/// Calls a JNI function. Every Android that Tvio runs on has JNI 1.6, the version `attach`
+/// asks for.
 macro_rules! jni {
     ($env:expr, $name:ident $(, $arg:expr)*) => {
-        ((**$env).$name.expect("every JNI version has this"))($env $(, $arg)*)
+        ((**$env).v1_6.$name)($env $(, $arg)*)
     };
 }
 
@@ -93,10 +95,7 @@ impl Java {
         let mut args =
             JavaVMAttachArgs { version: JNI_VERSION_1_6, name: name.as_ptr().cast_mut(), group: null_mut() };
         let mut env: *mut c_void = null_mut();
-        let ok = unsafe {
-            let attach = (**self.vm).AttachCurrentThread.expect("every JNI version has this");
-            attach(self.vm, &mut env, (&raw mut args).cast())
-        };
+        let ok = unsafe { ((**self.vm).v1_1.AttachCurrentThread)(self.vm, &mut env, (&raw mut args).cast()) };
         (ok == JNI_OK).then_some(Env { env: env.cast(), java: self })
     }
 }
@@ -112,7 +111,7 @@ impl Env {
     /// our own Java code or refusals by the system, so they are logged and survived.
     fn check(&self) {
         unsafe {
-            if jni!(self.env, ExceptionCheck) != 0 {
+            if jni!(self.env, ExceptionCheck) {
                 jni!(self.env, ExceptionDescribe);
                 jni!(self.env, ExceptionClear);
             }

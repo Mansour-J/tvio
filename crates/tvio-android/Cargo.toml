@@ -19,7 +19,7 @@ devlink = ["dep:tvio-testkit"]
 tvio-core = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
-jni-sys = "0.3"
+jni-sys = "0.4"
 tvio-gl = { workspace = true }
 tvio-testkit = { workspace = true, optional = true }
 

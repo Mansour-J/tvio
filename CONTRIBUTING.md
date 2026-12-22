@@ -66,6 +66,12 @@ on its maker's own release page and the file's SHA-256, then run `cargo xtask tv
 on an emulator and commit the new file in `bench/results/` with the remade page. Results
 from a real television are welcome too: `--name` names them.
 
+## The backlog
+
+[docs/BACKLOG.md](docs/BACKLOG.md) lists what is being worked on, what comes next and what
+is done. To add or move an item, edit that file and run `cargo xtask backlog`, which remakes
+the board in `docs/backlog.html`; commit both. Picking something from Next is a good way in.
+
 ## Licence
 
 Tvio is dual licensed under MIT or Apache-2.0. Unless you say otherwise, anything you

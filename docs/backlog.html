@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<!-- Made by `cargo xtask backlog` from docs/BACKLOG.md. Edit that file, not this one. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tvio backlog</title>
+<style>
+:root {
+  --wall: #0f0e0e; --sheet: #1c1b1c; --line: #2e2c2d; --text: #f3efe8; --muted: #a9a29a;
+  --lamp: #ffb454; --ink: #18140e; --radius: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 48px clamp(16px, 4vw, 56px) 64px; background: var(--wall); color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--lamp); }
+code { font: 0.9em ui-monospace, "Cascadia Code", Menlo, monospace; background: #ffffff12; padding: 1px 5px; border-radius: 5px; }
+header { max-width: 900px; margin-bottom: 28px; }
+.kicker { color: var(--lamp); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; margin: 0; }
+h1 { font-size: clamp(32px, 5vw, 48px); margin: 4px 0 8px; letter-spacing: -0.02em; }
+.lede { color: var(--muted); margin: 0; }
+.filters { border: 0; padding: 0; margin: 0 0 28px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters legend { float: left; color: var(--muted); margin-right: 8px; font-size: 14px; }
+.filters input { position: absolute; opacity: 0; pointer-events: none; }
+.filters label { cursor: pointer; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; }
+.filters input:focus-visible + label { outline: 2px solid var(--lamp); outline-offset: 2px; }
+body:has(#area-all:checked) label[for="area-all"] { background: var(--lamp); color: var(--ink); }
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: start; }
+.column { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.column h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 14px; display: flex; justify-content: space-between; }
+.column.now h2 { color: var(--lamp); }
+.column.done { opacity: 0.8; }
+.count { color: var(--muted); font-weight: 400; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.item { background: #ffffff08; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.item h3 { font-size: 16px; margin: 0 0 6px; }
+.item p { margin: 0; color: var(--muted); font-size: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px !important; }
+.tag { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #ffffff10; color: var(--text); text-decoration: none; }
+.tag.area { background: #ffb45422; color: var(--lamp); }
+.tag.size.large { background: #ff7e6722; color: #ff9d8a; }
+.tag.size.medium { background: #7abeff22; color: #9ccfff; }
+.tag.size.small { background: #76dbaa22; color: #8fe6bc; }
+@media (prefers-color-scheme: light) {
+  :root { --wall: #f6f3ee; --sheet: #ffffff; --line: #e4ded5; --text: #1d1a17; --muted: #5f5850; --lamp: #b86a00; color-scheme: light; }
+  .item { background: #00000005; }
+  .tag { background: #00000010; }
+}
+body:has(#area-core:checked) .item:not([data-area="core"]) { display: none; }
+body:has(#area-core:checked) label[for="area-core"] { background: var(--lamp); color: var(--ink); }
+body:has(#area-android:checked) .item:not([data-area="android"]) { display: none; }
+body:has(#area-android:checked) label[for="area-android"] { background: var(--lamp); color: var(--ink); }
+body:has(#area-plugins:checked) .item:not([data-area="plugins"]) { display: none; }
+body:has(#area-plugins:checked) label[for="area-plugins"] { background: var(--lamp); color: var(--ink); }
+body:has(#area-site:checked) .item:not([data-area="site"]) { display: none; }
+body:has(#area-site:checked) label[for="area-site"] { background: var(--lamp); color: var(--ink); }
+body:has(#area-ci:checked) .item:not([data-area="ci"]) { display: none; }
+body:has(#area-ci:checked) label[for="area-ci"] { background: var(--lamp); color: var(--ink); }
+body:has(#area-bench:checked) .item:not([data-area="bench"]) { display: none; }
+body:has(#area-bench:checked) label[for="area-bench"] { background: var(--lamp); color: var(--ink); }
+body:has(#area-docs:checked) .item:not([data-area="docs"]) { display: none; }
+body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); color: var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <p class="kicker">Tvio</p>
+  <h1>Backlog</h1>
+  <p class="lede">20 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
+</header>
+<fieldset class="filters">
+  <legend>Show</legend>
+  <input type="radio" name="area" id="area-all" checked><label for="area-all">Everything</label>
+  <input type="radio" name="area" id="area-core"><label for="area-core">core</label>
+  <input type="radio" name="area" id="area-android"><label for="area-android">android</label>
+  <input type="radio" name="area" id="area-plugins"><label for="area-plugins">plugins</label>
+  <input type="radio" name="area" id="area-site"><label for="area-site">site</label>
+  <input type="radio" name="area" id="area-ci"><label for="area-ci">ci</label>
+  <input type="radio" name="area" id="area-bench"><label for="area-bench">bench</label>
+  <input type="radio" name="area" id="area-docs"><label for="area-docs">docs</label>
+</fieldset>
+<main class="board">
+  <section class="column now" aria-labelledby="col-now">
+    <h2 id="col-now">Now <span class="count">5</span></h2>
+    <ul>
+      <li class="item" data-area="plugins">
+        <h3>Plugins</h3>
+        <p>Other apps can offer rows of titles through a content provider; Tvio lists the plugins it finds and shows rows only from those the user switches on.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size large">large</span></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Spotlight</h3>
+        <p>A large carousel for rows of titles, with a fanned stack, the title's details and a glow taken from its artwork. Off unless the user turns it on; still nothing moves while idle.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size large">large</span></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Themes</h3>
+        <p>Named themes that set colours, accent, backdrop, corners and card size in one go, each still adjustable afterwards.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size medium">medium</span></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>A sample plugin</h3>
+        <p>A small plugin app in <code>plugins/sample</code>, built by <code>cargo xtask</code>, to copy from and to test with.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
+      </li>
+      <li class="item" data-area="site">
+        <h3>A new product page</h3>
+        <p>The product preview and the benchmark in the first screen, and a page of themes.</p>
+        <p class="tags"><span class="tag area">site</span><span class="tag size medium">medium</span></p>
+      </li>
+    </ul>
+  </section>
+  <section class="column next" aria-labelledby="col-next">
+    <h2 id="col-next">Next <span class="count">7</span></h2>
+    <ul>
+      <li class="item" data-area="plugins">
+        <h3>Plex through Halo's feed</h3>
+        <p>A plugin that reads Continue Watching from the feed of <a href="https://github.com/Mansour-J/halo-launcher">Halo</a>, so a Plex server's titles appear as a spotlight.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>Jellyfin</h3>
+        <p>A plugin for Resume, Next Up and Latest from a Jellyfin server, opening titles in the Jellyfin app.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>Plugin settings</h3>
+        <p>Let a plugin offer its own settings screen, opened from its entry in Tvio's plugin list.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="docs">
+        <h3>Report from a real television</h3>
+        <p>Every check so far ran on emulators. One report per kind of device fills in the device matrix.</p>
+        <p class="tags"><span class="tag area">docs</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="ci">
+        <h3>Signed releases</h3>
+        <p>Add the signing key to the repository's secrets, then tag v0.1.0 to publish the first release.</p>
+        <p class="tags"><span class="tag area">ci</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="android">
+        <h3>Update jni-sys</h3>
+        <p>Version 0.4 makes <code>jboolean</code> a real <code>bool</code>; the native code needs adjusting before Dependabot's <a href="https://github.com/Mansour-J/tvio/issues/4">#4</a> can merge.</p>
+        <p class="tags"><span class="tag area">android</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="bench">
+        <h3>Why Projectivy keeps drawing</h3>
+        <p>In one of three local rounds and in CI, Projectivy drew about 20 frames a second while idle. Find out what it shows then.</p>
+        <p class="tags"><span class="tag area">bench</span><span class="tag size small">small</span></p>
+      </li>
+    </ul>
+  </section>
+  <section class="column later" aria-labelledby="col-later">
+    <h2 id="col-later">Later <span class="count">5</span></h2>
+    <ul>
+      <li class="item" data-area="core">
+        <h3>A light theme</h3>
+        <p>Dark text on a light wall. Needs the remaining fixed text colours to come from the theme.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size medium">medium</span></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Spotlight that turns by itself</h3>
+        <p>An option to move the spotlight on every few seconds, for those who want it, with its cost in the benchmark.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Search</h3>
+        <p>Find an app or title by typing or by voice.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size large">large</span></p>
+      </li>
+      <li class="item" data-area="docs">
+        <h3>More languages</h3>
+        <p>Interface text is one file per language in <code>crates/tvio-core/i18n</code>.</p>
+        <p class="tags"><span class="tag area">docs</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>Themes from plugins</h3>
+        <p>Let a plugin offer themes as well as rows.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size medium">medium</span></p>
+      </li>
+    </ul>
+  </section>
+  <section class="column done" aria-labelledby="col-done">
+    <h2 id="col-done">Done <span class="count">3</span></h2>
+    <ul>
+      <li class="item" data-area="ci">
+        <h3>CI pipeline</h3>
+        <p>Checks, tests on Windows and macOS, the release APK, picture tests and measurements on an Android 16 TV emulator, a release workflow and Dependabot.</p>
+        <p class="tags"><span class="tag area">ci</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/1">#1</a></p>
+      </li>
+      <li class="item" data-area="bench">
+        <h3>Launcher benchmark</h3>
+        <p>Tvio against Projectivy, FLauncher and TV Launcher on the same emulator, rerun weekly in CI.</p>
+        <p class="tags"><span class="tag area">bench</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/1">#1</a><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/5">#5</a></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Art that finished fading in</h3>
+        <p>On a slow frame the last step of a fade could be skipped, leaving artwork part shown.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/5">#5</a></p>
+      </li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

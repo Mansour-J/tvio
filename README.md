@@ -111,6 +111,8 @@ cargo xtask                 # everything else
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): what keeps it fast, and how to measure it
 - [docs/BENCHMARK.md](docs/BENCHMARK.md): Tvio measured against other launchers
 - [docs/DEVICES.md](docs/DEVICES.md): the device support matrix
+- [docs/BACKLOG.md](docs/BACKLOG.md): what is being worked on and what comes next; also as
+  a board, [docs/backlog.html](docs/backlog.html)
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to help
 
 ## Licence

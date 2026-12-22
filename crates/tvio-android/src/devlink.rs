@@ -187,9 +187,8 @@ impl Engine {
         let now = ndk::now();
         let stage = &mut self.stage;
         match e {
-            Effect::NeedArt { tile, source, big, .. } => {
-                let (id, metrics) = (stage.id, *stage.launcher.metrics());
-                let metrics = if big { metrics.for_spotlight() } else { metrics };
+            Effect::NeedArt { tile, source, kind, .. } => {
+                let (id, metrics) = (stage.id, stage.launcher.metrics().for_art(kind));
                 stage.outstanding += 1;
                 self.send_job(Job::DemoArt { stage: id, tile, source, metrics });
             }

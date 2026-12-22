@@ -47,7 +47,8 @@ final class Plugins {
     private static final int LONGEST = 600;
     private static final String[] ROW_COLUMNS = {"id", "title", "style"};
     private static final String[] ITEM_COLUMNS =
-            {"id", "title", "detail", "progress", "poster", "intent", "summary"};
+            {"id", "title", "detail", "progress", "poster", "intent", "summary",
+                "tall", "art", "code", "episode", "tags", "length", "position"};
 
     private static Handler worker;
     /** Installed plugins: package to authority. Only touched on the worker. */
@@ -280,7 +281,9 @@ final class Plugins {
                             }
                             Content.line(out, "item", text(i, "id"), plugin, text(i, "title"),
                                     text(i, "detail"), progress(i), poster(text(i, "poster"), plugin),
-                                    intent, text(i, "summary"));
+                                    intent, text(i, "summary"), poster(text(i, "tall"), plugin),
+                                    poster(text(i, "art"), plugin), text(i, "code"), text(i, "episode"),
+                                    text(i, "tags"), text(i, "length"), text(i, "position"));
                         }
                     }
                 }

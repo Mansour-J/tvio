@@ -136,10 +136,13 @@ public final class Stremio implements Source {
         if (duration > 0) {
             t.progress = Math.min(1, (double) offset / duration);
             t.minutesLeft = (duration - offset) / 60_000;
+            t.length = duration / 1000;
         } else {
             t.progress = 0.01;
         }
         t.when = Math.max(Time.iso(s.str("lastWatched")), when(item.get("_mtime")));
+        t.at = offset / 1000;
+        t.tall = item.str("poster").startsWith("https://") ? item.str("poster") : "";
         // Cinemeta's titles have wide backgrounds; anything else has its poster.
         t.picture = id.matches("tt\\d+") ? pictures + "/background/medium/" + id + "/img" : item.str("poster");
         if (!t.picture.startsWith("https://")) {

@@ -22,12 +22,15 @@ as #12.
 
 ## Later
 
+- **Plex from cold** — A Plex that wasn't running answers the first title with "Can't Reach Server" until OK is pressed on Retry. Asking again, with the same address or another, doesn't help. `plugins` `small`
 - **Search** — Find an app or title by typing or by voice. `core` `large`
 - **More languages** — Interface text is one file per language in `crates/tvio-core/i18n`. `docs` `small`
 - **Themes from plugins** — Let a plugin offer themes as well as rows. `plugins` `medium`
 
 ## Done
 
+- **The Halo layout** — Titles in a ring with everything about the one in front beside them, and apps in a dock, after the Halo launcher. A choice under Appearance, and part of the Halo theme. Plugins can send upright posters, tags, episode names and times for it. `core` `large`
+- **App buttons on the remote** — YouTube's, Netflix's and the like can be given any app, and with **Catch the Home button** on they work from inside other apps. Voice search results stay up, and held volume buttons keep repeating. `android` `medium`
 - **Why Projectivy keeps drawing** — A pulsing glow on whichever app is highlighted; the benchmark now keeps a screenshot of each launcher at the end of its idle period. `bench` `small` #17
 - **A light theme** — Linen: dark text on a warm, light wall, with every text colour now from the theme and contrast checked by tests. `core` `medium` #15
 - **Spotlight that turns by itself** — Off, or every 5, 8 or 12 seconds; nothing is drawn between turns, and the row a screen reader is on stays put. `core` `small` #14

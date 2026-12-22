@@ -18,7 +18,7 @@ fn banner(k: u32) -> Picture {
     let (w, h) = (320 * k, 180 * k);
     let mut p = Painter::default();
     let u = k as f32;
-    let style = Style { weight: Weight::Bold, px: (78 * k) as u16 };
+    let style = Style::new(Weight::Bold, (78 * k) as u16);
     let name = p.line("Tvio", style, w as f32);
     let (mark, gap) = (62.0 * u, 24.0 * u);
     let left = (w as f32 - mark - gap - name.width) / 2.0;

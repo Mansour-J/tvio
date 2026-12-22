@@ -186,17 +186,24 @@ final class Store {
     private static Json.Arr items(List<Title> titles, String key, Json.Obj pics) {
         Json.Arr out = new Json.Arr();
         for (Title t : titles) {
-            String picture = "";
-            if (!t.picture.isEmpty()) {
-                picture = hash(t.account.id + "\n" + t.picture);
-                pics.put(picture, new Json.Obj().put("account", t.account.id).put("url", t.picture));
-            }
             String link = Links.make(t.account.id, t.open);
             out.add(new Json.Obj().put("id", t.id()).put("title", t.name).put("detail", t.detail())
-                    .put("progress", t.started() ? t.progress : null).put("picture", picture)
+                    .put("progress", t.started() ? t.progress : null).put("picture", picture(t, t.picture, pics))
+                    .put("tall", picture(t, t.tall, pics)).put("code", t.code()).put("episode", t.episodeName)
+                    .put("tags", t.tags()).put("length", t.length).put("at", t.at)
                     .put("link", link).put("sig", Links.sign(key, link)).put("summary", t.about()));
         }
         return out;
+    }
+
+    /** Notes where a picture comes from, and returns the name it is asked for by. */
+    private static String picture(Title t, String url, Json.Obj pics) {
+        if (url.isEmpty()) {
+            return "";
+        }
+        String name = hash(t.account.id + "\n" + url);
+        pics.put(name, new Json.Obj().put("account", t.account.id).put("url", url));
+        return name;
     }
 
     /**

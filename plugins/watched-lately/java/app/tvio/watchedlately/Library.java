@@ -28,7 +28,8 @@ public final class Library extends ContentProvider {
     /** Tvio, and its development build. Nobody else is told anything. */
     private static final Set<String> TVIO = new HashSet<>(Arrays.asList("app.tvio", "app.tvio.dev"));
     private static final String[] ROW = {"id", "title", "style"};
-    private static final String[] ITEM = {"id", "title", "detail", "progress", "poster", "intent", "summary"};
+    private static final String[] ITEM = {"id", "title", "detail", "progress", "poster", "intent", "summary",
+            "tall", "art", "code", "episode", "tags", "length", "position"};
 
     @Override
     public boolean onCreate() {
@@ -79,8 +80,10 @@ public final class Library extends ContentProvider {
             }
             Json.Arr items = shown.arr(row.equals("next") || row.equals("latest") ? row : "lately");
             for (Json.Obj i : items.objs()) {
-                c.addRow(new Object[] {i.str("id"), i.str("title"), i.str("detail"), progress(i), poster(i),
-                        open(i), i.str("summary")});
+                c.addRow(new Object[] {i.str("id"), i.str("title"), i.str("detail"), progress(i),
+                        address(i.str("picture")), open(i), i.str("summary"), address(i.str("tall")),
+                        address(i.str("picture")), i.str("code"), i.str("episode"), i.str("tags"),
+                        i.num("length", 0), i.num("at", 0)});
             }
             if (row.equals("lately") && items.size() == 0) {
                 // Nothing to show, and something wrong: say what, rather than show nothing.
@@ -99,15 +102,15 @@ public final class Library extends ContentProvider {
 
     private Object[] card(String id, int title, String detail) {
         Intent i = new Intent().setClassName(getContext(), Setup.class.getName());
-        return new Object[] {id, getContext().getString(title), detail, null, "", i.toUri(Intent.URI_INTENT_SCHEME), ""};
+        return new Object[] {id, getContext().getString(title), detail, null, "", i.toUri(Intent.URI_INTENT_SCHEME), "",
+                "", "", "", "", "", 0, 0};
     }
 
     private static Float progress(Json.Obj i) {
         return i.has("progress") ? (float) i.dbl("progress", 0) : null;
     }
 
-    private static String poster(Json.Obj i) {
-        String p = i.str("picture");
+    private static String address(String p) {
         return p.isEmpty() ? "" : "content://" + Store.AUTHORITY + "/pictures/" + p;
     }
 

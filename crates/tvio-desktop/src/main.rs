@@ -222,10 +222,9 @@ impl Sim {
         }
         for e in self.launcher.take_effects() {
             match e {
-                Effect::NeedArt { tile, source, big, .. } => {
+                Effect::NeedArt { tile, source, kind, .. } => {
                     let (Source::App(source) | Source::Poster(source)) = source;
-                    let metrics = *self.launcher.metrics();
-                    let metrics = if big { metrics.for_spotlight() } else { metrics };
+                    let metrics = self.launcher.metrics().for_art(kind);
                     let _ = self.jobs.send(Job { tile, source, metrics });
                 }
                 // The made-up plugin, standing in for an installed one.

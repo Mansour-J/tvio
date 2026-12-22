@@ -38,6 +38,24 @@ pub struct Quad {
     /// Premultiplied RGBA multiplied into every sample.
     pub color: [u8; 4],
     pub tex: TexId,
+    /// Drawn with these corners instead of `rect` and `uv`: a card turned away from the
+    /// viewer, or a slice of a ring.
+    pub warp: Option<Warp>,
+    /// How much of the picture's colour is taken out: 0 leaves it alone, 255 makes it grey.
+    pub gray: u8,
+}
+
+/// How bright a colour looks, as Android reckons it when it takes colour out of a picture.
+pub const LUMA: [f32; 3] = [0.213, 0.715, 0.072];
+
+/// Four corners anywhere on the screen: two triangles, 0 1 2 and 2 1 3.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Warp {
+    /// Across, down, and how far away: 1 is at the screen, more is behind it. The picture is
+    /// drawn in perspective between corners at different distances.
+    pub at: [[f32; 3]; 4],
+    /// Texture coordinates, as in [`Uv`].
+    pub uv: [[u16; 2]; 4],
 }
 
 pub const MESH_COLS: usize = 32;
@@ -87,9 +105,10 @@ pub struct Frame {
 }
 
 impl Frame {
-    /// Draw calls a renderer needs: runs of consecutive quads sharing a texture.
+    /// Draw calls a renderer needs: runs of consecutive quads sharing a texture
+    /// and a tone.
     pub fn batches(&self) -> usize {
         let mut last = None;
-        self.quads.iter().filter(|q| last.replace(q.tex) != Some(q.tex)).count()
+        self.quads.iter().filter(|q| last.replace((q.tex, q.gray)) != Some((q.tex, q.gray))).count()
     }
 }

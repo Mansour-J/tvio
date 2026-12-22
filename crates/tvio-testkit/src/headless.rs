@@ -145,9 +145,9 @@ impl Headless {
         for e in self.launcher.take_effects() {
             let m = *self.launcher.metrics();
             match e {
-                Effect::NeedArt { tile, source, big, .. } => {
+                Effect::NeedArt { tile, source, kind, .. } => {
                     let (Source::App(s) | Source::Poster(s)) = source;
-                    let m = if big { m.for_spotlight() } else { m };
+                    let m = m.for_art(kind);
                     let art = demo::art(&mut self.fonts, &s, &m);
                     self.launcher.set_art(self.now, tile, Some(art));
                 }

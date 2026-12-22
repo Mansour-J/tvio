@@ -14,7 +14,7 @@ snap home
 # The spotlight puts the most text straight on the wall.
 press settings
 choose "Appearance"
-press down x2
+press down x3
 press right
 expect item "Spotlight" "On"
 press back x2

@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 use tvio_core::frame::{
-    ATLAS, ATLAS_SIZE, Backdrop, Frame, MESH_COLS, MESH_POINTS, MESH_ROWS, Quad, TexId, Upload,
+    ATLAS, ATLAS_SIZE, Backdrop, Frame, LUMA, MESH_COLS, MESH_POINTS, MESH_ROWS, Quad, TexId, Upload, Warp,
 };
 
 struct Texture {
@@ -99,7 +99,79 @@ impl Soft {
         }
     }
 
+    /// Two triangles in perspective. A pixel on an edge two of them share belongs to one.
+    fn warped(&mut self, q: &Quad, warp: &Warp) {
+        let art = self.textures.get(&q.tex).filter(|_| q.tex != ATLAS);
+        assert!(art.is_some() || q.tex == ATLAS, "quad uses unknown texture {}", q.tex);
+        let (tw, th) = art.map_or((ATLAS_SIZE as usize, ATLAS_SIZE as usize), |t| (t.w, t.h));
+        let tint = q.color.map(|c| c as f32 / 255.0);
+        for mut tri in [[0, 1, 2], [2, 1, 3]] {
+            let cross = |a: usize, b: usize, x: f32, y: f32| {
+                let (p, q) = (warp.at[a], warp.at[b]);
+                (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])
+            };
+            let mut area = cross(tri[0], tri[1], warp.at[tri[2]][0], warp.at[tri[2]][1]);
+            if area < 0.0 {
+                tri.swap(1, 2);
+                area = -area;
+            }
+            if area <= 0.0 {
+                continue;
+            }
+            let span = |k: usize, max: usize| {
+                let v = tri.map(|i| warp.at[i][k]);
+                let (lo, hi) = (v[0].min(v[1]).min(v[2]), v[0].max(v[1]).max(v[2]));
+                (lo.floor().clamp(0.0, max as f32) as usize, hi.ceil().clamp(0.0, max as f32) as usize)
+            };
+            let ((x0, x1), (y0, y1)) = (span(0, self.w), span(1, self.h));
+            // Each edge, opposite the corner it weighs, and whether it owns the pixels on it.
+            let edges = [(tri[1], tri[2]), (tri[2], tri[0]), (tri[0], tri[1])];
+            let owns = edges.map(|(a, b)| {
+                let (p, q) = (warp.at[a], warp.at[b]);
+                (p[1] == q[1] && q[0] > p[0]) || q[1] < p[1]
+            });
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                    let k = edges.map(|(a, b)| cross(a, b, px, py));
+                    if (0..3).any(|i| k[i] < 0.0 || (k[i] == 0.0 && !owns[i])) {
+                        continue;
+                    }
+                    // Over distance, everything is a straight line across the screen.
+                    let near: [f32; 3] = std::array::from_fn(|i| k[i] / area / warp.at[tri[i]][2]);
+                    let sum = near[0] + near[1] + near[2];
+                    let along = |c: usize, size: usize| {
+                        let t: f32 = (0..3).map(|i| near[i] * warp.uv[tri[i]][c] as f32).sum();
+                        let t = t / sum / 65535.0 * size as f32 - 0.5;
+                        let hold = |v: f32| v.clamp(0.0, size as f32 - 1.0) as usize;
+                        (hold(t.floor()), hold(t.floor() + 1.0), t - t.floor())
+                    };
+                    let ((ua, ub, tu), (ta, tb, tv)) = (along(0, tw), along(1, th));
+                    let sample = |c: usize| -> f32 {
+                        let at = |tx: usize, ty: usize| match art {
+                            Some(t) => t.rgba[(ty * tw + tx) * 4 + c] as f32,
+                            None => self.atlas[ty * tw + tx] as f32,
+                        };
+                        let top = at(ua, ta) + (at(ub, ta) - at(ua, ta)) * tu;
+                        let low = at(ua, tb) + (at(ub, tb) - at(ua, tb)) * tu;
+                        top + (low - top) * tv
+                    };
+                    let src =
+                        if art.is_some() { toned([0, 1, 2, 3].map(sample), q.gray) } else { [sample(0); 4] };
+                    let keep = 1.0 - src[3] * tint[3] / 255.0;
+                    let dst = &mut self.out[(y * self.w + x) * 4..][..3];
+                    for c in 0..3 {
+                        dst[c] = (src[c] * tint[c] + dst[c] as f32 * keep + 0.5).min(255.0) as u8;
+                    }
+                }
+            }
+        }
+    }
+
     fn quad(&mut self, q: &Quad) {
+        if let Some(warp) = &q.warp {
+            return self.warped(q, warp);
+        }
         // A pixel is covered when its centre is inside the rectangle.
         let edge = |v: f32, max: usize| (v - 0.5).ceil().clamp(0.0, max as f32) as usize;
         let (x0, x1) = (edge(q.rect.x, self.w), edge(q.rect.right(), self.w));
@@ -143,7 +215,7 @@ impl Soft {
                     top + (low - top) * tv
                 };
                 let src =
-                    if art.is_some() { [sample(0), sample(1), sample(2), sample(3)] } else { [sample(0); 4] };
+                    if art.is_some() { toned([0, 1, 2, 3].map(sample), q.gray) } else { [sample(0); 4] };
                 let keep = 1.0 - src[3] * tint[3] / 255.0;
                 for c in 0..3 {
                     dst[c] = (src[c] * tint[c] + dst[c] as f32 * keep + 0.5).min(255.0) as u8;
@@ -151,6 +223,13 @@ impl Soft {
             }
         }
     }
+}
+
+/// Takes out some of a pixel's colour, as `Quad::gray` says.
+fn toned(c: [f32; 4], gray: u8) -> [f32; 4] {
+    let luma = c[0] * LUMA[0] + c[1] * LUMA[1] + c[2] * LUMA[2];
+    let mix = |v: f32| v + (luma - v) * gray as f32 / 255.0;
+    [mix(c[0]), mix(c[1]), mix(c[2]), c[3]]
 }
 
 #[cfg(test)]
@@ -168,7 +247,7 @@ mod tests {
         let mut s = Soft::new(8, 4);
         s.apply(vec![Upload::Create { id: 5, w: 1, h: 1, rgba: vec![255; 4] }]);
         let rect = Rect::new(1.0, 1.0, 2.0, 1.0);
-        s.draw(&frame(vec![Quad { rect, uv: Uv::FULL, color: [255; 4], tex: 5 }]));
+        s.draw(&frame(vec![Quad { rect, uv: Uv::FULL, color: [255; 4], tex: 5, warp: None, gray: 0 }]));
         let lit: Vec<usize> = (0..32).filter(|i| s.pixels()[i * 4] == 255).collect();
         assert_eq!(lit, [9, 10]);
     }
@@ -178,7 +257,57 @@ mod tests {
         let mut s = Soft::new(8, 4);
         s.apply(vec![Upload::Create { id: 5, w: 1, h: 1, rgba: vec![255; 4] }]);
         let rect = Rect::new(0.0, 0.0, 8.0, 4.0);
-        s.draw(&frame(vec![Quad { rect, uv: Uv::FULL, color: [128, 0, 0, 128], tex: 5 }]));
+        s.draw(&frame(vec![Quad {
+            rect,
+            uv: Uv::FULL,
+            color: [128, 0, 0, 128],
+            tex: 5,
+            warp: None,
+            gray: 0,
+        }]));
         assert_eq!(s.pixels()[..3], [133, 10, 15]);
+    }
+
+    /// The corners of a rectangle, at these distances.
+    fn warp(r: Rect, away: [f32; 4]) -> Warp {
+        let xy = [[r.x, r.y], [r.right(), r.y], [r.x, r.bottom()], [r.right(), r.bottom()]];
+        Warp {
+            at: std::array::from_fn(|i| [xy[i][0], xy[i][1], away[i]]),
+            uv: [[0, 0], [65535, 0], [0, 65535], [65535, 65535]],
+        }
+    }
+
+    #[test]
+    fn a_warp_that_is_flat_draws_like_any_other_quad() {
+        let rgba: Vec<u8> = (0..16u32).flat_map(|i| [i as u8 * 15, 90, 255 - i as u8 * 9, 255]).collect();
+        let rect = Rect::new(1.0, 0.0, 6.0, 4.0);
+        let draw = |warp| {
+            let mut s = Soft::new(8, 4);
+            s.apply(vec![Upload::Create { id: 5, w: 4, h: 4, rgba: rgba.clone() }]);
+            s.draw(&frame(vec![Quad { rect, uv: Uv::FULL, color: [128; 4], tex: 5, warp, gray: 0 }]));
+            s.pixels().to_vec()
+        };
+        let (flat, warped) = (draw(None), draw(Some(warp(rect, [1.0; 4]))));
+        // See-through, so a pixel drawn twice along the diagonal would show.
+        assert!(flat.iter().zip(&warped).all(|(a, b)| a.abs_diff(*b) <= 1), "{flat:?} {warped:?}");
+    }
+
+    #[test]
+    fn the_far_side_of_a_warp_is_squeezed() {
+        // Half black, half white: seen turned away to the right, the middle of the picture
+        // sits nearer the far edge than the middle of the screen.
+        let mut s = Soft::new(8, 4);
+        let rgba = [[0, 0, 0, 255], [255; 4]].concat();
+        s.apply(vec![Upload::Create { id: 5, w: 2, h: 1, rgba }]);
+        let w = warp(Rect::new(0.0, 0.0, 8.0, 4.0), [1.0, 3.0, 1.0, 3.0]);
+        s.draw(&frame(vec![Quad {
+            rect: Rect::default(),
+            uv: Uv::FULL,
+            color: [255; 4],
+            tex: 5,
+            warp: Some(w),
+            gray: 0,
+        }]));
+        assert!(s.pixels()[8 * 4 + 4 * 4] < 128, "{:?}", &s.pixels()[32..64]);
     }
 }

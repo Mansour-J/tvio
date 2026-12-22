@@ -1,7 +1,7 @@
 //! A toddler with the remote. A launcher that crashes leaves the TV without a home screen,
 //! so no sequence of buttons, in any setup, may ever break it.
 
-use tvio_core::config::{CardSize, Config, Corners, Edge, Labels, Look, Motion, Wall};
+use tvio_core::config::{CardSize, Config, Corners, Edge, Labels, Layout, Look, Motion, Wall};
 use tvio_core::{Key, Phase};
 use tvio_testkit::{Driver, Headless, demo};
 
@@ -50,9 +50,14 @@ fn mash(seed: u64, presses: usize) {
         labels: Labels::ALL[dice.roll(2)],
         motion: Motion::ALL[dice.roll(2)],
         wall: Wall::ALL[dice.roll(3)],
+        layout: Layout::ALL[dice.roll(2)],
         ..Look::default()
     };
-    let mut d = Headless::with(w, h, Config { look, ..Config::default() });
+    let mut cfg = Config { look, ..Config::default() };
+    if dice.roll(2) == 0 {
+        cfg.plugins.insert(demo::PLUGIN.into());
+    }
+    let mut d = Headless::with(w, h, cfg);
     let mut trail = Vec::new();
     for _ in 0..presses {
         let key = KEYS[dice.roll(KEYS.len())];
@@ -84,7 +89,12 @@ fn mash(seed: u64, presses: usize) {
             }
             4 => d.launcher.paused(d.now),
             5 => d.launcher.trim(),
-            n => d.press(key, n == 6).unwrap(),
+            // The network comes and goes.
+            6 => {
+                let online = dice.roll(2) == 0;
+                d.launcher.set_online(d.now, online);
+            }
+            n => d.press(key, n == 7).unwrap(),
         }
         d.settle();
         let v = d.view().unwrap();

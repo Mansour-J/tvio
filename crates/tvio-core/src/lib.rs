@@ -8,6 +8,7 @@ pub mod config;
 mod draw;
 pub mod frame;
 pub mod geom;
+mod halo;
 pub mod icons;
 pub mod inspect;
 pub mod launcher;

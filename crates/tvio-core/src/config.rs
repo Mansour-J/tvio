@@ -149,6 +149,12 @@ choice!(
     }
 );
 
+choice!(
+    /// How the whole screen is arranged: rows of cards, or Halo's ring of posters with one
+    /// title's details beside it and a dock of apps below.
+    Layout { #[default] Rows = "layout.rows", Halo = "layout.halo" }
+);
+
 impl Turn {
     /// Seconds between turns, or `None` for a spotlight that stays where it is put.
     pub fn every(self) -> Option<f64> {
@@ -211,6 +217,7 @@ pub struct Look {
     pub motion: Motion,
     pub palette: Palette,
     pub spotlight: Spotlight,
+    pub layout: Layout,
     /// Whether spotlights turn by themselves. Not part of any theme: like motion, it is
     /// about the person watching, not about taste.
     pub turn: Turn,
@@ -229,6 +236,7 @@ impl Default for Look {
             motion: Motion::default(),
             palette: Palette::default(),
             spotlight: Spotlight::default(),
+            layout: Layout::default(),
             turn: Turn::default(),
         }
     }
@@ -251,6 +259,7 @@ pub struct Theme {
     pub labels: Labels,
     pub ring: RingColor,
     pub spotlight: Spotlight,
+    pub layout: Layout,
 }
 
 pub const THEMES: &[Theme] = &[
@@ -264,6 +273,7 @@ pub const THEMES: &[Theme] = &[
         labels: Labels::Focused,
         ring: RingColor::App,
         spotlight: Spotlight::Off,
+        layout: Layout::Rows,
     },
     Theme {
         key: "theme.midnight",
@@ -275,6 +285,7 @@ pub const THEMES: &[Theme] = &[
         labels: Labels::Focused,
         ring: RingColor::Accent,
         spotlight: Spotlight::Off,
+        layout: Layout::Rows,
     },
     Theme {
         key: "theme.forest",
@@ -286,6 +297,7 @@ pub const THEMES: &[Theme] = &[
         labels: Labels::Always,
         ring: RingColor::Accent,
         spotlight: Spotlight::Off,
+        layout: Layout::Rows,
     },
     Theme {
         key: "theme.cinema",
@@ -297,17 +309,19 @@ pub const THEMES: &[Theme] = &[
         labels: Labels::Focused,
         ring: RingColor::Accent,
         spotlight: Spotlight::Off,
+        layout: Layout::Rows,
     },
     Theme {
         key: "theme.halo",
-        palette: Palette::Plum,
-        accent: "accent.violet",
+        palette: Palette::Midnight,
+        accent: "accent.sky",
         wall: Wall::Light,
         cards: CardSize::Medium,
         corners: Corners::Round,
         labels: Labels::Focused,
         ring: RingColor::App,
         spotlight: Spotlight::On,
+        layout: Layout::Halo,
     },
     Theme {
         key: "theme.playroom",
@@ -319,6 +333,7 @@ pub const THEMES: &[Theme] = &[
         labels: Labels::Always,
         ring: RingColor::Accent,
         spotlight: Spotlight::Off,
+        layout: Layout::Rows,
     },
     Theme {
         key: "theme.linen",
@@ -330,6 +345,7 @@ pub const THEMES: &[Theme] = &[
         labels: Labels::Focused,
         ring: RingColor::Accent,
         spotlight: Spotlight::Off,
+        layout: Layout::Rows,
     },
 ];
 
@@ -345,6 +361,7 @@ impl Theme {
             labels: self.labels,
             ring: self.ring,
             spotlight: self.spotlight,
+            layout: self.layout,
             ..look.clone()
         }
     }

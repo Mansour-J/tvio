@@ -3,7 +3,7 @@
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
-use tvio_core::config::{CardSize, Config, Look, Motion, Spotlight, Turn};
+use tvio_core::config::{CardSize, Config, Layout as Arrangement, Look, Motion, Spotlight, Turn};
 use tvio_core::{HostInfo, Key, Next, Phase};
 use tvio_testkit::{Driver, Headless, demo};
 
@@ -135,6 +135,62 @@ fn a_spotlight_is_still_when_nothing_moves() {
         d.press(key, false).unwrap();
         assert_eq!(d.launcher.next_frame(d.now), Next::Idle, "after {key:?}");
         assert!(d.frames <= 60, "{key:?} kept drawing for {} frames", d.frames);
+    }
+    d.wait(3600.0);
+    assert_eq!(d.frames, 0, "drew while idle");
+}
+
+/// The Halo layout with the sample plugin's titles in the ring.
+fn halo() -> Headless {
+    let mut cfg = Config { look: Look { layout: Arrangement::Halo, ..Look::default() }, ..Config::default() };
+    cfg.plugins.insert(demo::PLUGIN.into());
+    let mut d = Headless::with(1920, 1080, cfg);
+    d.settle();
+    d
+}
+
+const HALO_ROUND: [Key; 10] = [
+    Key::Right,
+    Key::Right,
+    Key::Left,
+    Key::Left,
+    Key::Down,
+    Key::Right,
+    Key::Left,
+    Key::Up,
+    Key::Up,
+    Key::Down,
+];
+
+#[test]
+fn halo_allocates_nothing_as_it_moves() {
+    let mut d = halo();
+    for key in HALO_ROUND {
+        d.press(key, false).unwrap();
+    }
+    for key in HALO_ROUND {
+        d.launcher.key(d.now, key, Phase::Down);
+        d.launcher.key(d.now, key, Phase::Up);
+        for i in 0..40 {
+            d.now += 1.0 / 60.0;
+            let n = allocations(|| {
+                d.launcher.frame(d.now);
+            });
+            assert_eq!(n, 0, "frame {i} after {key:?} allocated {n} times");
+        }
+    }
+}
+
+#[test]
+fn halo_is_still_when_nothing_moves() {
+    let mut d = halo();
+    for key in HALO_ROUND {
+        d.press(key, false).unwrap();
+        assert_eq!(d.launcher.next_frame(d.now), Next::Idle, "after {key:?}");
+        // The light in the room takes 1.4 s to change, as it does in Halo.
+        assert!(d.frames <= 100, "{key:?} kept drawing for {} frames", d.frames);
+        let v = d.view().unwrap();
+        assert!(v.quads < 1000 && v.draws < 50, "{} quads in {} draws", v.quads, v.draws);
     }
     d.wait(3600.0);
     assert_eq!(d.frames, 0, "drew while idle");

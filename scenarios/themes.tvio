@@ -27,6 +27,7 @@ choose "Appearance"
 press right
 expect item "Theme" "Halo"
 expect item "Spotlight" "On"
+expect item "Layout" "Halo"
 press back x2
 snap halo
 
@@ -35,7 +36,8 @@ choose "Appearance"
 press right
 expect item "Theme" "Playroom"
 expect item "Spotlight" "Off"
-press down
+expect item "Layout" "Rows"
+press down x2
 press right
 expect item "Colours" "Graphite"
 expect item "Theme" "Your own"

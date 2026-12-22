@@ -29,6 +29,40 @@ pub enum Shape {
         icon: Icon,
         px: u16,
     },
+    /// A whole ring, thickness `t4` about a circle of radius `r4`, both in quarter pixels.
+    Hoop {
+        r4: u16,
+        t4: u16,
+    },
+    /// A whole disc, radius in quarter pixels.
+    Disc {
+        r4: u16,
+    },
+    /// A small rounded box drawn whole, in quarter pixels, so that it can be any size.
+    Pill {
+        w4: u16,
+        h4: u16,
+        r4: u16,
+    },
+    /// A rounded box this tall whose colour thins out downwards to a `last`th of 255.
+    Fade {
+        r: u16,
+        h: u16,
+        last: u8,
+    },
+    /// A rounded box of this size, blurred, in a box `margin` larger all round. Made at a
+    /// quarter of its size, which cannot be told apart once it is stretched.
+    Soft {
+        w: u16,
+        h: u16,
+        margin: u16,
+        r: u16,
+        blur: u16,
+    },
+    /// A cog, for the Halo layout's settings button.
+    Cog {
+        px: u16,
+    },
 }
 
 /// A packed shape.
@@ -37,6 +71,7 @@ pub struct Sprite {
     pub x: u32,
     pub y: u32,
     pub size: u32,
+    pub h: u32,
     /// Nine-slice border in pixels; 0 means the shape is drawn whole.
     pub inset: u32,
     /// How far the bitmap extends beyond the box it represents. At least one transparent
@@ -47,6 +82,7 @@ pub struct Sprite {
 /// A rasterised shape on its way into the atlas.
 struct Tile {
     size: u32,
+    h: u32,
     inset: u32,
     rim: u32,
     coverage: Vec<u8>,
@@ -120,7 +156,8 @@ impl Atlas {
     /// Packs a bitmap and queues its upload. Returns `None` when there is no room left.
     pub fn add(&mut self, w: u32, h: u32, coverage: Vec<u8>) -> Option<(u32, u32)> {
         debug_assert_eq!(coverage.len(), (w * h) as usize);
-        // One texel of padding keeps bilinear sampling from picking up the neighbours.
+        // An empty texel between them keeps bilinear sampling from picking up the neighbours.
+        // It has to be sent too: after a reset, something old is still there.
         let (pw, ph) = (w + 1, h + 1);
         if pw > ATLAS_SIZE {
             return None;
@@ -130,9 +167,9 @@ impl Atlas {
             .iter_mut()
             .filter(|s| s.h >= ph && s.h <= ph + ph / 2 + 4 && s.x + pw <= ATLAS_SIZE)
             .min_by_key(|s| s.h);
-        let (x, y) = match shelf {
+        let (x, y, tall) = match shelf {
             Some(s) => {
-                let at = (s.x, s.y);
+                let at = (s.x, s.y, s.h);
                 s.x += pw;
                 at
             }
@@ -143,10 +180,25 @@ impl Atlas {
                 let y = self.next_y;
                 self.next_y += ph;
                 self.shelves.push(Shelf { y, h: ph, x: pw });
-                (0, y)
+                // What is shorter than the shelf doesn't reach its last line, and the next
+                // shelf starts right under it.
+                let empty = vec![0; ATLAS_SIZE as usize];
+                self.pending.push(Upload::Atlas {
+                    x: 0,
+                    y: y + ph - 1,
+                    w: ATLAS_SIZE,
+                    h: 1,
+                    coverage: empty,
+                });
+                (0, y, ph)
             }
         };
-        self.pending.push(Upload::Atlas { x, y, w, h, coverage });
+        // As tall as the shelf, for a taller neighbour to its right.
+        let mut padded = vec![0; (pw * tall) as usize];
+        for (to, from) in padded.chunks_exact_mut(pw as usize).zip(coverage.chunks_exact(w as usize)) {
+            to[..w as usize].copy_from_slice(from);
+        }
+        self.pending.push(Upload::Atlas { x, y, w: pw, h: tall, coverage: padded });
         Some((x, y))
     }
 
@@ -155,9 +207,9 @@ impl Atlas {
         if let Some(s) = self.shapes.get(&shape) {
             return Some(*s);
         }
-        let Tile { size, inset, rim, coverage } = rasterise(shape);
-        let (x, y) = self.add(size, size, coverage)?;
-        let sprite = Sprite { x, y, size, inset, rim };
+        let Tile { size, h, inset, rim, coverage } = rasterise(shape);
+        let (x, y) = self.add(size, h, coverage)?;
+        let sprite = Sprite { x, y, size, h, inset, rim };
         self.shapes.insert(shape, sprite);
         Some(sprite)
     }
@@ -169,6 +221,28 @@ fn rounded_box(px: f32, py: f32, half: f32, r: f32) -> f32 {
     let qy = py.abs() - (half - r);
     let outside = (qx.max(0.0).powi(2) + qy.max(0.0).powi(2)).sqrt();
     outside + qx.max(qy).min(0.0) - r
+}
+
+/// The same for a box that need not be square.
+fn box_distance(px: f32, py: f32, hw: f32, hh: f32, r: f32) -> f32 {
+    let (qx, qy) = (px.abs() - (hw - r), py.abs() - (hh - r));
+    qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - r
+}
+
+/// Evaluates a coverage function at the middle of every texel.
+fn grid(w: u32, h: u32, cover: impl Fn(f32, f32) -> u8) -> Vec<u8> {
+    (0..h)
+        .flat_map(|y| (0..w).map(move |x| (x, y)))
+        .map(|(x, y)| cover(x as f32 + 0.5, y as f32 + 0.5))
+        .collect()
+}
+
+/// A shape about a point, reaching `r` from it, as a function of the distance.
+fn round(r: f32, cover: impl Fn(f32) -> u8) -> Tile {
+    let size = (r.ceil() as u32 + 1) * 2;
+    let mid = size as f32 * 0.5;
+    let coverage = grid(size, size, |x, y| cover((x - mid).hypot(y - mid)));
+    Tile { size, h: size, inset: 0, rim: 0, coverage }
 }
 
 fn rasterise(shape: Shape) -> Tile {
@@ -185,7 +259,57 @@ fn rasterise(shape: Shape) -> Tile {
             byte(k * k * k)
         }),
         Shape::Icon { icon, px } => {
-            Tile { size: px as u32, inset: 0, rim: 0, coverage: icons::rasterise(icon, px as u32) }
+            let size = px as u32;
+            Tile { size, h: size, inset: 0, rim: 0, coverage: icons::rasterise(icon, size) }
+        }
+        Shape::Hoop { r4, t4 } => {
+            let (r, t) = (r4 as f32 / 4.0, t4 as f32 / 8.0);
+            round(r + t, |d| byte(t + 0.5 - (d - r).abs()))
+        }
+        Shape::Disc { r4 } => {
+            let r = r4 as f32 / 4.0;
+            round(r, |d| byte(r + 0.5 - d))
+        }
+        Shape::Pill { w4, h4, r4 } => {
+            let (w, h, r) = (w4 as f32 / 4.0, h4 as f32 / 4.0, r4 as f32 / 4.0);
+            let (tw, th) = (w.ceil() as u32 + 2, h.ceil() as u32 + 2);
+            let coverage = grid(tw, th, |x, y| {
+                byte(0.5 - box_distance(x - tw as f32 * 0.5, y - th as f32 * 0.5, w * 0.5, h * 0.5, r))
+            });
+            Tile { size: tw, h: th, inset: 0, rim: 1, coverage }
+        }
+        Shape::Fade { r, h, last } => {
+            let inset = r as u32 + 2;
+            let (tw, th) = (inset * 2 + 1, h as u32 + 2);
+            let coverage = grid(tw, th, |x, y| {
+                let (hw, hh) = (tw as f32 * 0.5 - 1.0, h as f32 * 0.5);
+                let d = box_distance(x - tw as f32 * 0.5, y - th as f32 * 0.5, hw, hh, r as f32);
+                let down = ((y - 1.0) / h as f32).clamp(0.0, 1.0);
+                byte((0.5 - d).clamp(0.0, 1.0) * (1.0 + (last as f32 / 255.0 - 1.0) * down))
+            });
+            Tile { size: tw, h: th, inset, rim: 1, coverage }
+        }
+        Shape::Soft { w, h, margin, r, blur } => {
+            let q = |v: u16| v as f32 / 4.0;
+            let (tw, th) = ((w + 2 * margin) as u32 / 4, (h + 2 * margin) as u32 / 4);
+            let mut c: Vec<f32> = Vec::with_capacity((tw * th) as usize);
+            let (cx, cy) = (q(margin) + q(w) * 0.5, q(margin) + q(h) * 0.5);
+            for y in 0..th {
+                for x in 0..tw {
+                    let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                    c.push((0.5 - box_distance(dx, dy, q(w) * 0.5, q(h) * 0.5, q(r))).clamp(0.0, 1.0));
+                }
+            }
+            // Three box blurs are as good as a true one.
+            let reach = (blur as usize / 8).max(1);
+            for _ in 0..3 {
+                crate::art::box_blur(&mut c, tw as usize, th as usize, reach);
+            }
+            Tile { size: tw, h: th, inset: 0, rim: 0, coverage: c.into_iter().map(byte).collect() }
+        }
+        Shape::Cog { px } => {
+            let size = px as u32;
+            Tile { size, h: size, inset: 0, rim: 0, coverage: icons::cog(size) }
         }
     }
 }
@@ -205,12 +329,58 @@ fn nine_slice(corner: u32, r: f32, rim: u32, cover: impl Fn(f32) -> u8) -> Tile 
             coverage.push(cover(d));
         }
     }
-    Tile { size, inset, rim, coverage }
+    Tile { size, h: size, inset, rim, coverage }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn light_fades_out_before_its_edge() {
+        for shape in [crate::halo::POSTER_GLOW, crate::halo::ICON_GLOW] {
+            let t = rasterise(shape);
+            let (w, h) = (t.size as usize, t.h as usize);
+            let edge = |i: usize| i.is_multiple_of(w) || i % w == w - 1 || i / w == 0 || i / w == h - 1;
+            let most = (0..w * h).filter(|&i| edge(i)).map(|i| t.coverage[i]).max();
+            assert_eq!(most, Some(0), "{shape:?} is cut off");
+        }
+    }
+
+    /// After a reset the texture still has everything from before in it, which must not show
+    /// around the edges of what is drawn larger or at an angle.
+    #[test]
+    fn nothing_old_is_left_around_a_sprite() {
+        const N: usize = ATLAS_SIZE as usize;
+        let mut a = Atlas::new();
+        a.reset();
+        let mut texture = vec![255u8; N * N];
+        let mut placed = Vec::new();
+        for i in 0..400u32 {
+            let (w, h) = (3 + i * 7 % 61, 3 + i * 13 % 47);
+            let (x, y) = a.add(w, h, vec![9; (w * h) as usize]).unwrap();
+            placed.push((x as usize, y as usize, w as usize, h as usize));
+        }
+        let mut uploads = Vec::new();
+        a.take_uploads(&mut uploads);
+        for u in uploads {
+            let Upload::Atlas { x, y, w, h, coverage } = u else { panic!("only the atlas") };
+            for (j, line) in coverage.chunks_exact(w as usize).enumerate() {
+                let at = (y as usize + j) * N + x as usize;
+                texture[at..at + line.len()].copy_from_slice(line);
+            }
+            assert_eq!(coverage.len(), (w * h) as usize);
+        }
+        for (x, y, w, h) in placed {
+            for v in y.saturating_sub(1)..(y + h + 1).min(N) {
+                for u in x.saturating_sub(1)..(x + w + 1).min(N) {
+                    let inside = (x..x + w).contains(&u) && (y..y + h).contains(&v);
+                    let want = if inside { 9 } else { 0 };
+                    assert_eq!(texture[v * N + u], want, "at {u},{v} by the {w}x{h} one at {x},{y}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn packed_rectangles_never_overlap() {

@@ -6,11 +6,12 @@
 //! and inside a unit test.
 
 use crate::anim::{Spring, Time};
-use crate::art::Art;
+use crate::art::{Art, ArtKind};
 use crate::color::Rgb;
 use crate::config::{Config, Look, Motion, Pin, RowConfig, RowKind, Shape, Sort, Wall};
 use crate::frame::{Backdrop, Frame, TexId, Upload};
 use crate::geom::Rect;
+use crate::halo::{Draft, Halo};
 use crate::metrics::Metrics;
 use crate::model::{App, AppKind, Input, Plugin, PluginRow, Program, Tile, What, hash};
 use crate::paint::{HostText, Painter};
@@ -36,11 +37,21 @@ pub enum Key {
     Green,
     Yellow,
     Blue,
+    /// One made for opening an app, such as YouTube's or Netflix's, counted from 1.
+    App(u8),
     Search,
     Settings,
     /// Shows or hides the performance overlay.
     Hud,
 }
+
+/// What buttons made for opening an app are called; remotes don't say which app they show.
+const APP_BUTTONS: [&str; 36] = [
+    "app1", "app2", "app3", "app4", "app5", "app6", "app7", "app8", "app9", "app10", "app11", "app12",
+    "app13", "app14", "app15", "app16", "app17", "app18", "app19", "app20", "app21", "app22", "app23",
+    "app24", "app25", "app26", "app27", "app28", "app29", "app30", "app31", "app32", "app33", "app34",
+    "app35", "app36",
+];
 
 impl Key {
     /// Name used in saved shortcuts and scenario files.
@@ -62,6 +73,7 @@ impl Key {
             Key::Green => "green",
             Key::Yellow => "yellow",
             Key::Blue => "blue",
+            Key::App(n) => APP_BUTTONS[(n.max(1) - 1) as usize % APP_BUTTONS.len()],
             Key::Search => "search",
             Key::Settings => "settings",
             Key::Hud => "hud",
@@ -73,6 +85,9 @@ impl Key {
         if let [d @ b'0'..=b'9'] = name.as_bytes() {
             return Some(Digit(d - b'0'));
         }
+        if let Some(i) = APP_BUTTONS.iter().position(|b| *b == name) {
+            return Some(App(i as u8 + 1));
+        }
         [
             Up, Down, Left, Right, Ok, Back, Menu, Home, PageUp, PageDown, Red, Green, Yellow, Blue, Search,
             Settings, Hud,
@@ -83,7 +98,7 @@ impl Key {
 
     /// Buttons a user can assign an app to.
     pub fn assignable(self) -> bool {
-        matches!(self, Key::Digit(_) | Key::Red | Key::Green | Key::Yellow | Key::Blue)
+        matches!(self, Key::Digit(_) | Key::Red | Key::Green | Key::Yellow | Key::Blue | Key::App(_))
     }
 }
 
@@ -131,13 +146,13 @@ pub enum Effect {
         key: String,
     },
     Open(System),
-    /// Art for a card. `big` asks for it at the spotlight's size: make it with
-    /// [`Metrics::for_spotlight`].
+    /// Art for a card. Make it with the metrics from [`Metrics::for_art`], using
+    /// [`crate::art::from_picture`] or [`crate::art::from_icon`].
     NeedArt {
         tile: u64,
         stamp: u64,
         source: Source,
-        big: bool,
+        kind: ArtKind,
     },
     /// The plugins the user has switched on, by package: ask these for rows, and only these.
     Plugins(Vec<String>),
@@ -258,15 +273,10 @@ impl Row {
     /// The key its art is kept under: a spotlight's is bigger, and kept apart.
     pub fn art_key(&self, tile: &Tile) -> u64 {
         match self.shape {
-            Shape::Spotlight => spot_key(tile.id),
+            Shape::Spotlight => ArtKind::Spotlight.key(tile.id),
             _ => tile.id,
         }
     }
-}
-
-/// Where the spotlight's big art for a card is kept.
-pub(crate) fn spot_key(tile: u64) -> u64 {
-    tile.rotate_left(29) ^ 0x5b07_11e1_5b07_11e1
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -308,7 +318,7 @@ enum Press {
 /// What to carry on with once the right PIN is entered.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum After {
-    Launch(Tile),
+    Launch(Box<Tile>),
     Open(Page),
     /// First entry of a new PIN, then the same digits again.
     Choose,
@@ -384,6 +394,8 @@ pub struct Launcher {
     pub(crate) scroll_y: Spring,
     pub(crate) pops: Vec<Pop>,
     pub(crate) light: Light,
+    /// What moves in the Halo layout.
+    pub(crate) halo: Halo,
 
     pub(crate) art: HashMap<u64, Texture>,
     /// Requested and not yet answered, or known to have no art.
@@ -397,6 +409,9 @@ pub struct Launcher {
 
     pub(crate) clock: String,
     pub(crate) date: String,
+    /// The date as the Halo layout writes it.
+    pub(crate) halo_date: String,
+    pub(crate) halo_clock: String,
     pub(crate) online: bool,
     pub(crate) toast: Option<(String, Time)>,
     pub(crate) hud: bool,
@@ -452,6 +467,7 @@ impl Launcher {
                 rgb: [cfg.look.accent.0, cfg.look.accent.1, cfg.look.accent.2]
                     .map(|c| still(c as f32, 0.55, 1.0)),
             },
+            halo: Halo::new(),
             art: HashMap::new(),
             asked: HashSet::new(),
             texts: HashMap::new(),
@@ -461,6 +477,8 @@ impl Launcher {
             uploads: Vec::new(),
             clock: String::new(),
             date: String::new(),
+            halo_date: String::new(),
+            halo_clock: String::new(),
             online: true,
             toast: None,
             hud: false,
@@ -580,17 +598,29 @@ impl Launcher {
         self.refresh_panel();
     }
 
+    /// The time and date, as the device writes them. After a tab, the date may say it again
+    /// in the short form with the year that the Halo layout has room for.
     pub fn set_clock(&mut self, clock: &str, date: &str) {
-        if self.clock != clock || self.date != date {
+        let mut parts = date.split('\t');
+        let date = parts.next().unwrap_or("");
+        let short = parts.next().unwrap_or(date).to_uppercase();
+        let figures = parts.next().unwrap_or(clock);
+        if self.clock != clock || self.date != date || self.halo_date != short || self.halo_clock != figures {
+            self.halo_clock = figures.into();
             self.clock = clock.into();
             self.date = date.into();
+            self.halo_date = short;
             self.dirty = true;
         }
     }
 
-    pub fn set_online(&mut self, online: bool) {
+    pub fn set_online(&mut self, now: Time, online: bool) {
         self.dirty |= self.online != online;
         self.online = online;
+        if self.halo_on() {
+            self.halo.stale();
+            self.aim_halo(now, false);
+        }
     }
 
     /// The user changed the device's language.
@@ -611,12 +641,17 @@ impl Launcher {
     /// Finished art for a card, or `None` if it has none and should show its name instead.
     pub fn set_art(&mut self, now: Time, tile: u64, art: Option<Art>) {
         let Some(art) = art else { return };
+        if self.take_wash(now, tile, &art) {
+            return;
+        }
         // Art asked for before cards changed size or shape no longer fits. The right one is
         // on its way.
         let rim = 2 * crate::art::RIM;
-        let m = &self.m;
-        let fits = |w: u32, h: u32, r: f32| (art.w, art.h, art.radius) == (w + rim, h + rim, r);
-        if !fits(m.art_w, m.art_h, m.art_radius) && !fits(m.spot_art_w, m.spot_art_h, m.spot_art_radius) {
+        let fits = |kind| {
+            let m = self.m.for_art(kind);
+            (art.w, art.h, art.radius) == (m.art_w + rim, m.art_h + rim, m.art_radius)
+        };
+        if !ArtKind::ALL.into_iter().any(fits) {
             return;
         }
         self.forget_art(tile);
@@ -687,6 +722,7 @@ impl Launcher {
         self.asked.clear();
         self.texts.clear();
         self.wall = None;
+        self.halo.forget();
         self.p.atlas.reset();
         self.want_wallpaper();
         self.dirty = true;
@@ -696,6 +732,8 @@ impl Launcher {
     pub fn paused(&mut self, now: Time) {
         self.unlocked = false;
         self.ok = Press::Idle;
+        // What was opening is open.
+        self.halo.stay();
         // Whatever turned while nobody could see it would only have been missed.
         self.turn_from = None;
         // "Most used" changes order here, where nobody can see cards jump around.
@@ -742,6 +780,7 @@ impl Launcher {
 
     /// Something the user asked for could not be done.
     pub fn failed(&mut self, now: Time) {
+        self.halo.stay();
         self.say(now, self.s.get("toast.failed").into());
     }
 
@@ -789,6 +828,13 @@ impl Launcher {
     pub fn key(&mut self, now: Time, key: Key, phase: Phase) -> bool {
         if phase != Phase::Up {
             self.touched = true;
+        }
+        // Something is opening. Home changes the user's mind; anything else would be lost.
+        if self.halo.leaving() {
+            if key != Key::Home {
+                return true;
+            }
+            self.halo.stay();
         }
         // Someone is using the remote: a spotlight waits until they have stopped.
         self.turn_from = Some(now);
@@ -893,6 +939,11 @@ impl Launcher {
     }
 
     fn step(&mut self, now: Time, by: i32, repeat: bool) {
+        // One button up there, and no bounce at either end.
+        let halo = self.halo_on();
+        if halo && matches!(self.at, At::Bar(_)) {
+            return;
+        }
         let (at, line) = match self.at {
             At::Bar(i) => (i, 0..BAR.len()),
             At::Row(r) => match self.rows.get(r) {
@@ -904,7 +955,7 @@ impl Launcher {
         if to < line.start as i32 || to >= line.end as i32 {
             // A small bounce says "that is the end". Only for a fresh press: holding the
             // button down should come to rest.
-            if let (At::Row(r), false, Motion::Full) = (self.at, repeat, self.cfg.look.motion) {
+            if let (At::Row(r), false, Motion::Full) = (self.at, repeat || halo, self.cfg.look.motion) {
                 let push = match self.rows[r].shape {
                     Shape::Spotlight => by as f32 * 1.6,
                     _ => by as f32 * self.m.px(420.0),
@@ -1047,8 +1098,9 @@ impl Launcher {
 
     pub(crate) fn launch(&mut self, now: Time, tile: Tile) {
         if self.is_locked(&tile) && !self.unlocked {
-            return self.ask_pin(After::Launch(tile));
+            return self.ask_pin(After::Launch(Box::new(tile)));
         }
+        let shown = self.halo_on().then(|| tile.clone());
         let effect = match tile.what {
             What::App(key) => {
                 *self.cfg.launches.entry(key.clone()).or_default() += 1;
@@ -1059,7 +1111,10 @@ impl Launcher {
             What::Program { intent, .. } => Effect::OpenProgram { intent },
         };
         self.close_all(now);
-        self.emit(effect);
+        match shown.filter(|_| self.cfg.look.motion == Motion::Full) {
+            Some(tile) => self.depart(now, tile, effect),
+            None => self.emit(effect),
+        }
     }
 
     pub(crate) fn is_locked(&self, tile: &Tile) -> bool {
@@ -1110,6 +1165,9 @@ impl Launcher {
 
     /// Where the focused card will be once everything has come to rest.
     pub(crate) fn focus_rect(&self) -> Option<Rect> {
+        if self.halo_on() {
+            return self.halo_focus();
+        }
         let m = &self.m;
         let At::Row(r) = self.at else { return None };
         let row = self.rows.get(r)?;
@@ -1133,6 +1191,9 @@ impl Launcher {
     /// Sends every spring towards the new focus. `snap` skips the travel.
     fn aim_all(&mut self, now: Time, snap: bool) {
         self.heading = None;
+        if self.halo_on() {
+            return self.aim_halo(now, snap);
+        }
         let motion = if snap { Motion::Reduced } else { self.cfg.look.motion };
         // Where every line of cards starts, and which of them has focus.
         let (mut tops, mut focused, mut top) = (Vec::new(), 0, 0.0);
@@ -1317,7 +1378,7 @@ impl Launcher {
         list.into_iter().map(Tile::app).collect()
     }
 
-    fn tiles_for(&self, rc: &RowConfig) -> Vec<Tile> {
+    pub(crate) fn tiles_for(&self, rc: &RowConfig) -> Vec<Tile> {
         match rc.kind {
             RowKind::Favourites | RowKind::Custom => {
                 rc.apps.iter().filter_map(|k| self.apps.iter().find(|a| &a.key == k)).map(Tile::app).collect()
@@ -1343,19 +1404,24 @@ impl Launcher {
             At::Row(r) => old.get(r).map(|row| row.uid),
             At::Bar(_) => None,
         };
-        let mut rows = Vec::with_capacity(self.cfg.rows.len());
-        for (cfg, rc) in self.cfg.rows.iter().enumerate().filter(|(_, rc)| rc.shown) {
-            let tiles = self.tiles_for(rc);
-            if tiles.is_empty() {
-                continue;
-            }
-            let uid = Self::row_uid(rc);
+        let halo = self.halo_on();
+        let drafts: Vec<Draft> = if halo {
+            self.halo_rows()
+        } else {
+            let shown = self.cfg.rows.iter().enumerate().filter(|(_, rc)| rc.shown);
+            let draft = |(i, rc): (usize, &RowConfig)| {
+                (i, Self::row_uid(rc), rc.kind, self.row_title(rc), self.tiles_for(rc))
+            };
+            shown.map(draft).filter(|d| !d.4.is_empty()).collect()
+        };
+        let mut rows = Vec::with_capacity(drafts.len());
+        for (cfg, uid, kind, title, tiles) in drafts {
             let before = old.iter().find(|o| o.uid == uid);
             let focus = before.map_or(0, |o| {
                 let id = o.tiles[o.focus].id;
                 tiles.iter().position(|t| t.id == id).unwrap_or(o.focus.min(tiles.len() - 1))
             });
-            let shape = self.shape_of(rc);
+            let shape = if halo { Shape::Strip } else { self.shape_of(&self.cfg.rows[cfg]) };
             let across = match shape {
                 Shape::Strip | Shape::Spotlight => tiles.len(),
                 Shape::Grid => self.m.columns,
@@ -1366,8 +1432,7 @@ impl Launcher {
                 Shape::Spotlight => Spring::new(kept, 0.30, 0.004),
                 _ => Spring::new(kept, 0.28, 0.3),
             };
-            let title = self.row_title(rc);
-            let mut row = Row { cfg, uid, kind: rc.kind, shape, title, tiles, across, focus, scroll };
+            let mut row = Row { cfg, uid, kind, shape, title, tiles, across, focus, scroll };
             row.scroll.jump(row.aim(&self.m));
             rows.push(row);
         }
@@ -1587,7 +1652,7 @@ impl Launcher {
                 self.unlocked = true;
                 self.overlays.pop();
                 match after {
-                    After::Launch(tile) => self.launch(now, tile),
+                    After::Launch(tile) => self.launch(now, *tile),
                     After::Open(page) => self.open(now, page),
                     _ => {}
                 }
@@ -1638,8 +1703,10 @@ impl Launcher {
     /// How many cards' artwork to keep. Whatever the budget, that is at least a screenful of
     /// the smallest cards: dropping what is about to be needed again only costs time.
     pub fn art_limit(&self) -> usize {
-        let card = (self.m.art_w * self.m.art_h * 4).max(1) as usize;
-        (self.host.art_bytes / card).max(48)
+        // Posters are bigger than cards, and there are never more than a few on screen.
+        let (m, least) = if self.halo_on() { (self.m.for_art(ArtKind::Poster), 24) } else { (self.m, 48) };
+        let card = (m.art_w * m.art_h * 4).max(1) as usize;
+        (self.host.art_bytes / card).max(least)
     }
 
     pub(crate) fn evict(&mut self, unwanted: impl Fn(&Texture) -> bool) {
@@ -1683,6 +1750,7 @@ impl Launcher {
         let l = &self.light;
         self.scroll_y.moving()
             || self.slide.moving()
+            || (self.halo_on() && self.halo.moving())
             || l.x.moving()
             || l.y.moving()
             || l.rgb.iter().any(Spring::moving)
@@ -1702,6 +1770,9 @@ impl Launcher {
             Some(_) => {}
             // The wait starts again from the moment spotlights have a reason to turn.
             None => self.turn_from = Some(now),
+        }
+        if self.halo_on() {
+            self.tick_halo(now);
         }
         self.scroll_y.tick(now);
         self.slide.tick(now);

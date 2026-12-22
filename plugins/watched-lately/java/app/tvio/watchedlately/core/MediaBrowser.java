@@ -123,7 +123,7 @@ public final class MediaBrowser implements Source {
 
     @Override
     public Found read(Account a, int most, boolean latest) throws IOException {
-        String common = "&Fields=Overview&EnableImageTypes=" + IMAGES + "&ImageTypeLimit=1&EnableUserData=true";
+        String common = "&Fields=Overview,Genres&EnableImageTypes=" + IMAGES + "&ImageTypeLimit=1&EnableUserData=true";
         Json.Obj resume = Http.get(a.server + "/Users/" + a.user + "/Items/Resume?Limit=" + most
                 + "&MediaTypes=Video&Recursive=true" + common).headers(who(a.token, a.user)).object();
         Found f = new Found();
@@ -166,7 +166,7 @@ public final class MediaBrowser implements Source {
         Json.Arr added;
         try {
             added = Http.get(a.server + "/Users/" + a.user + "/Items/Latest?Limit=" + most
-                    + "&IncludeItemTypes=Movie,Episode,Video&GroupItems=true&Fields=Overview,DateCreated,DateLastMediaAdded"
+                    + "&IncludeItemTypes=Movie,Episode,Video&GroupItems=true&Fields=Overview,Genres,DateCreated,DateLastMediaAdded"
                     + "&EnableImageTypes=" + IMAGES + "&ImageTypeLimit=1&EnableUserData=true")
                     .headers(who(a.token, a.user)).array();
         } catch (Http.Refused e) {
@@ -203,6 +203,7 @@ public final class MediaBrowser implements Source {
         t.year = (int) i.num("ProductionYear", 0);
         t.summary = i.str("Overview");
         // A season's own pictures are tall; its series' are wide.
+        more(a, t, i);
         t.picture = picture(a, i, season);
         return t;
     }
@@ -233,8 +234,25 @@ public final class MediaBrowser implements Source {
         }
         t.when = Time.iso(u.str("LastPlayedDate"));
         t.summary = i.str("Overview");
+        t.length = runtime / (TICKS_PER_MINUTE / 60);
+        t.at = position / (TICKS_PER_MINUTE / 60);
+        more(a, t, i);
         t.picture = picture(a, i, type.equals("Episode"));
         return t;
+    }
+
+    /** Genres, rating and the upright poster: a series' own for its episodes. */
+    private static void more(Account a, Title t, Json.Obj i) {
+        for (String g : i.arr("Genres").strs()) {
+            t.genre(g);
+        }
+        t.rating = i.str("OfficialRating");
+        boolean episode = i.str("Type").equals("Episode");
+        String id = i.str(episode ? "SeriesId" : "Id");
+        String tag = episode ? i.str("SeriesPrimaryImageTag") : i.obj("ImageTags").str("Primary");
+        if (id.matches("[0-9A-Za-z-]+") && !tag.isEmpty()) {
+            t.tall = a.server + "/Items/" + id + "/Images/Primary?maxHeight=540&quality=85&tag=" + Http.enc(tag);
+        }
     }
 
     /** A wide picture: the series' or film's thumb or backdrop before an episode's still. */

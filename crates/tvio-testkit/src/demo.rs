@@ -1,11 +1,11 @@
 //! A made-up catalogue, so tests, screenshots and demos never depend on what is installed
 //! and never use anyone's trademarks. All artwork is generated.
 
-use tvio_core::art::{self, Art, Pixels};
+use tvio_core::art::{self, Art, ArtKind, Pixels};
 use tvio_core::color::Rgb;
 use tvio_core::config::{Config, RowKind, Shape};
 use tvio_core::metrics::Metrics;
-use tvio_core::model::{App, AppKind, Input, Plugin, PluginRow, Program, hash};
+use tvio_core::model::{App, AppKind, Input, More, Plugin, PluginRow, Program, hash};
 use tvio_core::text::{Fonts, Style, Weight};
 use tvio_core::{HostInfo, Launcher, WatchAccess};
 
@@ -90,8 +90,32 @@ pub fn programs() -> Vec<Program> {
             poster: format!("demo:{title}"),
             intent: format!("demo-intent:{title}"),
             summary: summary.to_string(),
+            more: More::default(),
         })
         .collect()
+}
+
+/// What a plugin that knows its titles well would say about one, made up from its detail:
+/// `S1 E3 · Mystery` or `2024 · Drama`.
+fn more(title: &str, detail: &str, progress: Option<f32>) -> More {
+    let (first, rest) = detail.split_once(" · ").unwrap_or((detail, ""));
+    let episode = first.strip_prefix('S').and_then(|e| e.split_once(" E"));
+    let number = |s: &str| s.parse::<u32>().ok();
+    let code = episode.and_then(|(s, e)| Some(format!("S{:02}·E{:02}", number(s)?, number(e)?)));
+    let length = 60 * if code.is_some() { 47 } else { 104 };
+    More {
+        tall: format!("demo-tall:{title}"),
+        art: format!("demo:{title}"),
+        episode: if code.is_some() { "The One Before".into() } else { String::new() },
+        tags: [if code.is_some() { "Series" } else { first }, rest, "PG"]
+            .into_iter()
+            .filter(|t| !t.is_empty())
+            .map(str::to_uppercase)
+            .collect(),
+        code: code.unwrap_or_default(),
+        length,
+        at: (length as f32 * progress.unwrap_or(0.0)) as u32,
+    }
 }
 
 /// The made-up plugin's package, as `plugins/sample` is called.
@@ -131,6 +155,7 @@ pub fn plugin_rows() -> Vec<PluginRow> {
                 poster: format!("demo:{title}"),
                 intent: format!("demo-intent:{title}"),
                 summary: summary.into(),
+                more: more(title, detail, progress),
             })
             .collect()
     };
@@ -242,7 +267,7 @@ pub fn fill(l: &mut Launcher, now: f64) {
         watch: WatchAccess::Granted,
         ..HostInfo::default()
     });
-    l.set_clock("19:30", "Thu 4 June");
+    l.set_clock("19:30", "Thu 4 June\tThu, 4 Jun 2026");
     l.set_apps(now, apps());
     l.set_programs(now, programs());
     l.set_inputs(now, inputs());
@@ -273,15 +298,23 @@ pub fn crowd(count: usize) -> Vec<App> {
 pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
     if let Some(title) = source.strip_prefix("demo:") {
         // Drawn at the size it is shown when that is larger, so a spotlight stays sharp.
-        let (w, h) = if m.art_w > 320 { (m.art_w, m.art_h) } else { (320, 180) };
-        return art::banner(pixels(w, h, &poster(title, w, h)), m.art_w, m.art_h, m.art_radius);
+        let big = matches!(m.art_kind, ArtKind::Spotlight | ArtKind::Poster) && m.art_w > 320;
+        let (w, h) = if big { (m.art_w, m.art_h) } else { (320, 180) };
+        return art::from_picture(pixels(w, h, &poster(title, w, h)), m);
+    }
+    if let Some(title) = source.strip_prefix("demo-tall:") {
+        let (w, h) = (300, 450);
+        let mut px = poster(title, w, h);
+        let style = Style::new(Weight::Bold, 40.min(500 / title.chars().count().max(1)) as u16);
+        write(&mut px, w, fonts, title, style, (24, 60), Rgb::WHITE);
+        return art::from_picture(pixels(w, h, &px), m);
     }
     let known = |list: &'static [(&str, Rgb)]| {
         list.iter().find(|(n, _)| source.starts_with(&format!("demo.{}/", n.to_lowercase().replace(' ', ""))))
     };
     if let Some((name, color)) = known(PHONE) {
         let px = badge(144, *color, name, fonts);
-        return art::icon(pixels(144, 144, &px), m.art_w, m.art_h, m.art_radius);
+        return art::from_icon(pixels(144, 144, &px), m);
     }
     let (name, color) = match known(TV) {
         Some((n, c)) => (n.to_string(), *c),
@@ -291,8 +324,12 @@ pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
             (n, c)
         }
     };
+    if !m.art_kind.wide() {
+        let px = badge(144, color, &name, fonts);
+        return art::from_icon(pixels(144, 144, &px), m);
+    }
     let px = titled(fonts, &name, color);
-    art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius)
+    art::from_picture(pixels(320, 180, &px), m)
 }
 
 /// A made-up programme still: a landscape in the title's own colour, four bytes a pixel.
@@ -310,7 +347,7 @@ fn titled(fonts: &mut Fonts, name: &str, color: Rgb) -> Vec<u8> {
     let mut px = motif(320, 180, color, hash(&[name]));
     // Long names get smaller letters, as a designer would do.
     let size = 46.min(490 / name.chars().count().max(1)) as u16;
-    let style = Style { weight: Weight::Bold, px: size };
+    let style = Style::new(Weight::Bold, size);
     write(&mut px, 320, fonts, name, style, (24, 116), Rgb::WHITE);
     px
 }
@@ -401,7 +438,7 @@ fn badge(size: u32, color: Rgb, name: &str, fonts: &mut Fonts) -> Vec<u8> {
             }
         }
     }
-    let style = Style { weight: Weight::Bold, px: 92 };
+    let style = Style::new(Weight::Bold, 92);
     let initial: String = name.chars().take(1).collect();
     let w = fonts.bitmap(&initial, style).0;
     write(&mut px, size, fonts, &initial, style, ((size - w) / 2, 104), Rgb::WHITE);

@@ -40,6 +40,24 @@ pub struct Program {
     pub intent: String,
     /// A sentence or two about it, for the spotlight. Often empty.
     pub summary: String,
+    pub more: More,
+}
+
+/// What the Halo layout can show about a title besides. All of it is optional.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct More {
+    /// An upright poster.
+    pub tall: String,
+    /// A wide picture to light the room with.
+    pub art: String,
+    /// Which episode, such as `S02·E15`, and its own name.
+    pub code: String,
+    pub episode: String,
+    /// Year, genres and rating, in capitals, in the order to show them.
+    pub tags: Vec<String>,
+    /// How long it runs and how far in it was left, in seconds.
+    pub length: u32,
+    pub at: u32,
 }
 
 /// An app that offers rows of titles to Tvio. See docs/PLUGINS.md.
@@ -102,13 +120,26 @@ impl Program {
         records(tsv).filter_map(|f| Program::from_fields(&f)).collect()
     }
 
-    /// Seven fields, and an eighth, the summary, if there is one.
+    /// Seven fields; an eighth, the summary, if there is one; and seven more, for [`More`],
+    /// all or none.
     fn from_fields(f: &[&str]) -> Option<Program> {
-        if !(7..=8).contains(&f.len()) {
+        if !matches!(f.len(), 7 | 8 | 15) {
             return None;
         }
         let [id, package, title, detail, watched, poster, intent] = f[..7] else { return None };
         let summary = f.get(7);
+        let more = match f.get(8..) {
+            Some(&[tall, art, code, episode, tags, length, at]) => More {
+                tall: tall.into(),
+                art: art.into(),
+                code: code.into(),
+                episode: episode.into(),
+                tags: tags.split('|').filter(|t| !t.is_empty()).map(str::to_uppercase).collect(),
+                length: length.parse().unwrap_or(0),
+                at: at.parse().unwrap_or(0),
+            },
+            _ => More::default(),
+        };
         Some(Program {
             id: id.into(),
             package: package.into(),
@@ -118,6 +149,7 @@ impl Program {
             poster: poster.into(),
             intent: intent.into(),
             summary: summary.map_or_else(String::new, |s| s.replace("\\n", "\n")),
+            more,
         })
     }
 }
@@ -195,6 +227,7 @@ pub struct Tile {
     pub stamp: u64,
     pub what: What,
     pub summary: String,
+    pub more: More,
 }
 
 impl Tile {
@@ -207,6 +240,7 @@ impl Tile {
             stamp: a.stamp,
             what: What::App(a.key.clone()),
             summary: String::new(),
+            more: More::default(),
         }
     }
 
@@ -219,6 +253,7 @@ impl Tile {
             stamp: 0,
             what: What::Input(i.id.clone()),
             summary: String::new(),
+            more: More::default(),
         }
     }
 
@@ -228,13 +263,15 @@ impl Tile {
             label: p.title.clone(),
             detail: p.detail.clone(),
             progress: p.progress,
-            stamp: hash(&[&p.poster]),
+            // Its art changes when any of its pictures does.
+            stamp: hash(&[&p.poster, &p.more.tall, &p.more.art]),
             what: What::Program {
                 package: p.package.clone(),
                 intent: p.intent.clone(),
                 poster: p.poster.clone(),
             },
             summary: p.summary.clone(),
+            more: p.more.clone(),
         }
     }
 
@@ -287,6 +324,17 @@ mod tests {
         assert_eq!(p[0].summary, "Two lines:\nhere");
         assert_eq!(p[1].summary, "");
         assert!(Program::parse("1\tpkg\tT\tD\t\tp\ti\ts\textra\n").is_empty());
+    }
+
+    #[test]
+    fn a_programme_may_say_more_about_itself() {
+        let p = Program::parse(
+            "1\tpkg\tT\tD\t0.5\tp\ti\ts\ttall\tart\tS02·E15\tFrost\tSeries|Science fiction||PG\t3120\t1560\n",
+        );
+        let m = &p[0].more;
+        assert_eq!((m.tall.as_str(), m.art.as_str(), m.code.as_str()), ("tall", "art", "S02·E15"));
+        assert_eq!(m.tags, ["SERIES", "SCIENCE FICTION", "PG"]);
+        assert_eq!((m.length, m.at), (3120, 1560));
     }
 
     #[test]

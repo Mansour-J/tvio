@@ -162,8 +162,9 @@ final class Content {
         Date now = new Date();
         String day = DateFormat.getBestDateTimePattern(
                 App.app.getResources().getConfiguration().locale, "EEEdMMMM");
+        // The Halo layout has a date with the year, and its clock always has four figures.
         Native.clock(DateFormat.getTimeFormat(App.app).format(now),
-                DateFormat.format(day, now).toString());
+                DateFormat.format(day, now) + "\t" + DateFormat.format("EEE, d MMM yyyy\tHH:mm", now));
     }
 
     /** A screen reader, or our Home button service, can be switched on while Tvio is showing. */

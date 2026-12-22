@@ -1,6 +1,7 @@
 //! Sizes for the current screen. Designed on a 1920 x 1080 canvas and scaled to whatever
 //! the device renders its interface at: 720p boxes, 4K panels and 16:10 projectors alike.
 
+use crate::art::ArtKind;
 use crate::color::{Pen, Rgb};
 use crate::config::{CardSize, Corners, Edge, Look, Shape};
 use crate::geom::Rect;
@@ -33,6 +34,8 @@ pub struct Metrics {
     pub art_w: u32,
     pub art_h: u32,
     pub art_radius: f32,
+    /// What `art_w` and the rest are for, when a host is making art.
+    pub art_kind: ArtKind,
     /// The front card of a spotlight, and its art.
     pub spot_w: f32,
     pub spot_h: f32,
@@ -103,6 +106,7 @@ impl Metrics {
             art_w: (card_w * POP).round() as u32,
             art_h: (card_h * POP).round() as u32,
             art_radius: (radius * k * POP).round(),
+            art_kind: ArtKind::Card,
             spot_w,
             spot_h,
             spot_art_w: (spot_w * POP).round() as u32,
@@ -118,9 +122,19 @@ impl Metrics {
         }
     }
 
-    /// These metrics with art made at the spotlight's size, for hosts making it.
-    pub fn for_spotlight(&self) -> Metrics {
-        Metrics { art_w: self.spot_art_w, art_h: self.spot_art_h, art_radius: self.spot_art_radius, ..*self }
+    /// These metrics with the size of this kind of art, for hosts making it.
+    pub fn for_art(&self, art_kind: ArtKind) -> Metrics {
+        use crate::frame::{MESH_COLS, MESH_ROWS};
+        let (w, h, r) = match art_kind {
+            ArtKind::Card => (self.art_w, self.art_h, self.art_radius),
+            ArtKind::Spotlight => (self.spot_art_w, self.spot_art_h, self.spot_art_radius),
+            // A little larger than it is ever drawn, as Halo's are: shrinking keeps it crisp.
+            ArtKind::Poster => (self.px(360.0) as u32, self.px(540.0) as u32, 21.6 * self.k),
+            ArtKind::Wash => (MESH_COLS as u32 + 1, MESH_ROWS as u32 + 1, 0.0),
+            ArtKind::Badge => (self.px(49.28) as u32, self.px(49.28) as u32, 11.0 * 1.12 * self.k),
+            ArtKind::Icon => (self.px(104.0) as u32, self.px(104.0) as u32, 0.0),
+        };
+        Metrics { art_w: w.max(1), art_h: h.max(1), art_radius: r, art_kind, ..*self }
     }
 
     /// The corner radius of a spotlight's front card, at rest.
@@ -154,7 +168,7 @@ impl Metrics {
     }
 
     pub fn style(&self, weight: Weight, size: f32) -> Style {
-        Style { weight, px: (size * self.k).round().max(8.0) as u16 }
+        Style::new(weight, (size * self.k).round().max(8.0) as u16)
     }
 
     pub fn screen(&self) -> Rect {

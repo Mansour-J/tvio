@@ -21,8 +21,10 @@ use tvio_core::geom::Rect;
 /// Every shader uses the same three vertex slots.
 const SLOTS: [&CStr; 3] = [c"a_pos", c"a_uv", c"a_color"];
 
+/// `a_pos.z` is how far away a corner is. Handing it to the GPU as `w` makes it draw the
+/// picture between corners in perspective; for everything flat it is 1.
 const SPRITE_VS: &str = "
-attribute vec2 a_pos;
+attribute vec3 a_pos;
 attribute vec2 a_uv;
 attribute vec4 a_color;
 uniform vec4 u_view;
@@ -31,7 +33,7 @@ varying vec4 v_color;
 void main() {
     v_uv = a_uv;
     v_color = a_color;
-    gl_Position = vec4(a_pos * u_view.xy + u_view.zw, 0.0, 1.0);
+    gl_Position = vec4((a_pos.xy * u_view.xy + u_view.zw) * a_pos.z, 0.0, a_pos.z);
 }";
 
 const SPRITE_FS: &str = "
@@ -40,6 +42,19 @@ varying vec4 v_color;
 uniform sampler2D u_tex;
 void main() {
     gl_FragColor = texture2D(u_tex, v_uv) * v_color;
+}";
+
+/// The same with some of the colour taken out. A shader of its own, so that everything else
+/// does not pay for it.
+const TONED_FS: &str = "
+varying UV vec2 v_uv;
+varying vec4 v_color;
+uniform sampler2D u_tex;
+uniform float u_gray;
+void main() {
+    vec4 c = texture2D(u_tex, v_uv);
+    float luma = dot(c.rgb, vec3(0.213, 0.715, 0.072));
+    gl_FragColor = vec4(mix(c.rgb, vec3(luma), u_gray), c.a) * v_color;
 }";
 
 /// The lit wall. A dark gradient has too few 8-bit steps to look smooth, so each pixel is
@@ -87,6 +102,7 @@ precision mediump float;
 struct Vertex {
     x: f32,
     y: f32,
+    away: f32,
     u: u16,
     v: u16,
     color: [u8; 4],
@@ -106,6 +122,8 @@ struct Program {
 pub struct Renderer {
     gl: Gl,
     sprite: Program,
+    toned: Program,
+    gray: c_int,
     wall: Program,
     atlas: c_uint,
     noise: c_uint,
@@ -134,6 +152,8 @@ impl Renderer {
                 }
             }
             let sprite = program(&gl, SPRITE_VS, SPRITE_FS)?;
+            let toned = program(&gl, SPRITE_VS, TONED_FS)?;
+            let gray = (gl.get_uniform_location)(toned.id, c"u_gray".as_ptr());
             let wall = program(&gl, WALL_VS, WALL_FS)?;
             (gl.pixel_storei)(gl::UNPACK_ALIGNMENT, 1);
             (gl.disable)(gl::DITHER);
@@ -171,6 +191,8 @@ impl Renderer {
                 .collect();
             let r = Self {
                 sprite,
+                toned,
+                gray,
                 wall,
                 atlas,
                 noise,
@@ -273,7 +295,14 @@ impl Renderer {
             let picture = match frame.backdrop {
                 Backdrop::Picture(tex) => {
                     let rect = Rect::new(0.0, 0.0, w, h);
-                    self.vertices.extend(corners(&Quad { rect, uv: Uv::FULL, color: [255; 4], tex }));
+                    self.vertices.extend(corners(&Quad {
+                        rect,
+                        uv: Uv::FULL,
+                        color: [255; 4],
+                        tex,
+                        warp: None,
+                        gray: 0,
+                    }));
                     Some(tex)
                 }
                 _ => None,
@@ -290,9 +319,17 @@ impl Renderer {
             let first = picture.is_some() as usize;
             let mut start = 0;
             while start < frame.quads.len() {
-                let tex = frame.quads[start].tex;
-                let len = frame.quads[start..].iter().take_while(|q| q.tex == tex).count();
+                let (tex, gray) = (frame.quads[start].tex, frame.quads[start].gray);
+                let len = frame.quads[start..].iter().take_while(|q| (q.tex, q.gray) == (tex, gray)).count();
+                if gray > 0 {
+                    (self.gl.use_program)(self.toned.id);
+                    (self.gl.uniform_4f)(self.toned.view, 2.0 / w, -2.0 / h, -1.0, 1.0);
+                    (self.gl.uniform_1f)(self.gray, gray as f32 / 255.0);
+                }
                 self.run(tex, first + start, len);
+                if gray > 0 {
+                    (self.gl.use_program)(self.sprite.id);
+                }
                 start += len;
             }
         }
@@ -315,7 +352,7 @@ impl Renderer {
                 let at = |field: usize| (base + field) as *const c_void;
                 let size = size_of::<Vertex>() as c_int;
                 let gl = &self.gl;
-                (gl.vertex_attrib_pointer)(0, 2, gl::FLOAT, 0, size, at(offset_of!(Vertex, x)));
+                (gl.vertex_attrib_pointer)(0, 3, gl::FLOAT, 0, size, at(offset_of!(Vertex, x)));
                 (gl.vertex_attrib_pointer)(1, 2, gl::UNSIGNED_SHORT, 1, size, at(offset_of!(Vertex, u)));
                 (gl.vertex_attrib_pointer)(2, 4, gl::UNSIGNED_BYTE, 1, size, at(offset_of!(Vertex, color)));
                 (gl.draw_elements)(gl::TRIANGLES, n as c_int * 6, gl::UNSIGNED_SHORT, std::ptr::null());
@@ -404,6 +441,7 @@ impl Drop for Renderer {
             b.extend(self.mesh_color);
             (self.gl.delete_buffers)(b.len() as c_int, b.as_ptr());
             (self.gl.delete_program)(self.sprite.id);
+            (self.gl.delete_program)(self.toned.id);
             (self.gl.delete_program)(self.wall.id);
         }
     }
@@ -448,8 +486,14 @@ impl Offscreen {
 }
 
 fn corners(q: &Quad) -> [Vertex; 4] {
+    if let Some(w) = &q.warp {
+        return std::array::from_fn(|i| {
+            let ([x, y, away], [u, v]) = (w.at[i], w.uv[i]);
+            Vertex { x, y, away, u, v, color: q.color }
+        });
+    }
     let r = q.rect;
-    let v = |x, y, u, v| Vertex { x, y, u, v, color: q.color };
+    let v = |x, y, u, v| Vertex { x, y, away: 1.0, u, v, color: q.color };
     [
         v(r.x, r.y, q.uv.u0, q.uv.v0),
         v(r.right(), r.y, q.uv.u1, q.uv.v0),

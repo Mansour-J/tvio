@@ -36,6 +36,7 @@ public final class Tests {
         links();
         accounts();
         plex();
+        PlexTests.all();
         jellyfin();
         emby();
         kodi();

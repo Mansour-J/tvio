@@ -131,30 +131,36 @@ public final class Plex implements Source {
         return a;
     }
 
+    // ----- Opening ---------------------------------------------------------------------------
+
+    /**
+     * The address that plays a title in Plex's own app, from where it was left if the title
+     * says where. Empty if it isn't a title on a Plex server. This is the only kind that works:
+     * on a Google TV Streamer, Plex 2026.24 ignored plex://server:// addresses, and failed on
+     * the plex://movie/ and plex://season/ ones plex.tv knows titles by.
+     */
+    public static String link(Json.Obj w) {
+        String key = w.str("key");
+        String server = w.str("server");
+        String at = w.str("at");
+        if (!key.matches("\\d+") || !server.matches("[0-9a-zA-Z]+")) {
+            return "";
+        }
+        String title = "server://" + server + "/com.plexapp.plugins.library/library/metadata/" + key;
+        return "plex://watch/video?uri=" + Http.enc(title) + "&offset=" + (at.matches("\\d+") ? at : "0");
+    }
+
     // ----- Reading ---------------------------------------------------------------------------
 
     @Override
     public Found read(Account a, int most, boolean latest) throws IOException {
-        Json.Obj answer = null;
-        IOException last = null;
-        for (String base : Servers.addresses(a)) {
-            try {
-                answer = continueWatching(a, base, most);
-                Servers.reached(a, base);
-                break;
-            } catch (Http.Refused e) {
-                throw e;
-            } catch (IOException e) {
-                last = e;
-            }
-        }
-        if (answer == null) {
-            throw last != null ? last : new IOException("no address for " + a.name);
-        }
+        Json.Obj answer = Servers.first(a, base -> continueWatching(a, base, most));
         Found f = new Found();
         for (Json.Obj m : answer.obj("MediaContainer").arr("Metadata").objs()) {
             Title t = title(a, m);
             if (t != null) {
+                // OK carries on from here, or from the start for the next episode.
+                t.open.what.put("at", Long.toString(Math.max(0, m.num("viewOffset", 0) / 1000)));
                 (t.started() ? f.lately : f.next).add(t);
             }
         }
@@ -224,7 +230,9 @@ public final class Plex implements Source {
         Title t = new Title(a, key, Title.Open.of("app", "plex", "server", a.extra.str("machine"), "key", key));
         if (type.equals("episode")) {
             t.name = m.str("grandparentTitle");
-            t.episode = "S" + m.num("parentIndex", 0) + " E" + m.num("index", 0);
+            // Daily programmes have a date instead of a number.
+            t.episode = m.num("index", -1) < 0 ? m.str("originallyAvailableAt")
+                    : "S" + m.num("parentIndex", 0) + " E" + m.num("index", 0);
             t.episodeName = m.str("title");
         } else {
             t.name = m.str("title");

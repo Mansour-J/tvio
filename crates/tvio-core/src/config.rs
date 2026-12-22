@@ -14,6 +14,8 @@ pub enum RowKind {
     Phone,
     Inputs,
     Custom,
+    /// Titles offered by a plugin: another app the user has switched on in Settings.
+    Plugin,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -28,6 +30,9 @@ pub struct RowConfig {
     /// The user's choice, if they made one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<Shape>,
+    /// For a plugin's row: `package/row`, as the plugin names it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source: String,
 }
 
 fn yes() -> bool {
@@ -36,15 +41,36 @@ fn yes() -> bool {
 
 impl RowConfig {
     pub fn builtin(kind: RowKind) -> Self {
-        Self { kind, title: String::new(), apps: Vec::new(), shown: true, shape: None }
+        Self { kind, title: String::new(), apps: Vec::new(), shown: true, shape: None, source: String::new() }
     }
 
-    /// Rows that hold everything installed can get very long, so those start out as grids.
-    pub fn shape(&self) -> Shape {
-        self.shape.unwrap_or(match self.kind {
+    /// A row for one of a plugin's lists.
+    pub fn plugin(source: &str, title: &str) -> Self {
+        Self { title: title.into(), source: source.into(), ..Self::builtin(RowKind::Plugin) }
+    }
+
+    /// The plugin a plugin's row comes from.
+    pub fn plugin_package(&self) -> Option<&str> {
+        (self.kind == RowKind::Plugin).then(|| self.source.split('/').next().unwrap_or_default())
+    }
+
+    /// The user's choice, or else: rows that hold everything installed can get very long,
+    /// so those start out as grids, and rows of titles become a spotlight only where the
+    /// user has let them (`spotlight`).
+    pub fn shape(&self, spotlight: bool) -> Shape {
+        self.shape.filter(|s| self.shapes().contains(s)).unwrap_or(match self.kind {
             RowKind::Apps | RowKind::Phone => Shape::Grid,
+            RowKind::Continue | RowKind::Plugin if spotlight => Shape::Spotlight,
             _ => Shape::Strip,
         })
+    }
+
+    /// The layouts this row can have: a spotlight needs titles with artwork worth seeing big.
+    pub fn shapes(&self) -> &'static [Shape] {
+        match self.kind {
+            RowKind::Continue | RowKind::Plugin => Shape::ALL,
+            _ => &[Shape::Strip, Shape::Grid],
+        }
     }
 
     /// Whether the user decides what goes in this row and in which order.
@@ -73,9 +99,9 @@ macro_rules! choice {
 }
 
 choice!(
-    /// What a row does with more cards than fit across the screen: scroll sideways, or carry
-    /// on below.
-    Shape { #[default] Strip = "shape.strip", Grid = "shape.grid" }
+    /// What a row does with more cards than fit across the screen: scroll sideways, carry on
+    /// below, or show one title large with the rest fanned out behind it.
+    Shape { #[default] Strip = "shape.strip", Grid = "shape.grid", Spotlight = "shape.spotlight" }
 );
 choice!(CardSize { Small = "size.small", #[default] Medium = "size.medium", Large = "size.large" });
 choice!(Corners { Square = "corners.square", #[default] Soft = "corners.soft", Round = "corners.round" });
@@ -90,12 +116,43 @@ choice!(
     Edge { None = "edge.none", Small = "edge.small", #[default] Safe = "edge.safe" }
 );
 choice!(Motion { #[default] Full = "motion.full", Reduced = "motion.reduced" });
+choice!(
+    /// The colours of the wall, panels and empty cards.
+    Palette {
+        #[default]
+        Ember = "palette.ember",
+        Midnight = "palette.midnight",
+        Forest = "palette.forest",
+        Plum = "palette.plum",
+        Graphite = "palette.graphite",
+    }
+);
+choice!(
+    /// Whether rows of titles may show as a spotlight: one large, the rest fanned behind,
+    /// with its details beside it. Off unless the user wants it.
+    Spotlight { #[default] Off = "value.off", On = "value.on" }
+);
+
+impl Palette {
+    /// The wall, panels, and cards without artwork. All near-black, so lit areas read as
+    /// light rather than paint.
+    pub fn colors(self) -> [Rgb; 3] {
+        match self {
+            Palette::Ember => [Rgb(15, 14, 14), Rgb(28, 27, 28), Rgb(44, 42, 43)],
+            Palette::Midnight => [Rgb(9, 12, 21), Rgb(20, 25, 40), Rgb(35, 42, 62)],
+            Palette::Forest => [Rgb(9, 15, 12), Rgb(20, 30, 25), Rgb(35, 48, 41)],
+            Palette::Plum => [Rgb(15, 10, 19), Rgb(30, 22, 37), Rgb(49, 37, 58)],
+            Palette::Graphite => [Rgb(17, 17, 18), Rgb(32, 32, 34), Rgb(50, 50, 53)],
+        }
+    }
+}
 choice!(Sort { #[default] Name = "sort.name", Used = "sort.used", Manual = "sort.manual" });
 
 pub const ACCENTS: &[(&str, Rgb)] = &[
     ("accent.lamp", Rgb(255, 180, 84)),
     ("accent.coral", Rgb(255, 126, 103)),
     ("accent.rose", Rgb(244, 139, 170)),
+    ("accent.violet", Rgb(178, 140, 255)),
     ("accent.sky", Rgb(122, 190, 255)),
     ("accent.mint", Rgb(118, 219, 170)),
     ("accent.paper", Rgb(236, 232, 222)),
@@ -112,6 +169,8 @@ pub struct Look {
     pub labels: Labels,
     pub edge: Edge,
     pub motion: Motion,
+    pub palette: Palette,
+    pub spotlight: Spotlight,
 }
 
 impl Default for Look {
@@ -125,7 +184,119 @@ impl Default for Look {
             labels: Labels::default(),
             edge: Edge::default(),
             motion: Motion::default(),
+            palette: Palette::default(),
+            spotlight: Spotlight::default(),
         }
+    }
+}
+
+fn accent(key: &str) -> Rgb {
+    ACCENTS.iter().find(|a| a.0 == key).map_or(ACCENTS[0].1, |a| a.1)
+}
+
+/// A named look: colours, accent, backdrop, cards and whether to use the spotlight, set in
+/// one go. Screen margin and motion are left as they were: they are about the television
+/// and the person, not about taste.
+pub struct Theme {
+    pub key: &'static str,
+    pub palette: Palette,
+    pub accent: &'static str,
+    pub wall: Wall,
+    pub cards: CardSize,
+    pub corners: Corners,
+    pub labels: Labels,
+    pub ring: RingColor,
+    pub spotlight: Spotlight,
+}
+
+pub const THEMES: &[Theme] = &[
+    Theme {
+        key: "theme.lamp",
+        palette: Palette::Ember,
+        accent: "accent.lamp",
+        wall: Wall::Light,
+        cards: CardSize::Medium,
+        corners: Corners::Soft,
+        labels: Labels::Focused,
+        ring: RingColor::App,
+        spotlight: Spotlight::Off,
+    },
+    Theme {
+        key: "theme.midnight",
+        palette: Palette::Midnight,
+        accent: "accent.sky",
+        wall: Wall::Light,
+        cards: CardSize::Medium,
+        corners: Corners::Round,
+        labels: Labels::Focused,
+        ring: RingColor::Accent,
+        spotlight: Spotlight::Off,
+    },
+    Theme {
+        key: "theme.forest",
+        palette: Palette::Forest,
+        accent: "accent.mint",
+        wall: Wall::Light,
+        cards: CardSize::Small,
+        corners: Corners::Soft,
+        labels: Labels::Always,
+        ring: RingColor::Accent,
+        spotlight: Spotlight::Off,
+    },
+    Theme {
+        key: "theme.cinema",
+        palette: Palette::Graphite,
+        accent: "accent.paper",
+        wall: Wall::Solid,
+        cards: CardSize::Large,
+        corners: Corners::Square,
+        labels: Labels::Focused,
+        ring: RingColor::Accent,
+        spotlight: Spotlight::Off,
+    },
+    Theme {
+        key: "theme.halo",
+        palette: Palette::Plum,
+        accent: "accent.violet",
+        wall: Wall::Light,
+        cards: CardSize::Medium,
+        corners: Corners::Round,
+        labels: Labels::Focused,
+        ring: RingColor::App,
+        spotlight: Spotlight::On,
+    },
+    Theme {
+        key: "theme.playroom",
+        palette: Palette::Plum,
+        accent: "accent.coral",
+        wall: Wall::Light,
+        cards: CardSize::Large,
+        corners: Corners::Round,
+        labels: Labels::Always,
+        ring: RingColor::Accent,
+        spotlight: Spotlight::Off,
+    },
+];
+
+impl Theme {
+    /// This theme, keeping what `look` says about the screen margin and motion.
+    pub fn applied(&self, look: &Look) -> Look {
+        Look {
+            accent: accent(self.accent),
+            palette: self.palette,
+            wall: self.wall,
+            cards: self.cards,
+            corners: self.corners,
+            labels: self.labels,
+            ring: self.ring,
+            spotlight: self.spotlight,
+            ..look.clone()
+        }
+    }
+
+    /// Which theme a look is, if it is one.
+    pub fn of(look: &Look) -> Option<usize> {
+        THEMES.iter().position(|t| t.applied(look) == *look)
     }
 }
 
@@ -183,6 +354,9 @@ pub struct Config {
     pub menu_found: bool,
     /// Tvio catches the Home button on this device, so losing that is worth a word.
     pub catch_home: bool,
+    /// Plugins the user has switched on, by package. Nothing from a plugin is shown, or
+    /// even asked for, until it is here.
+    pub plugins: BTreeSet<String>,
 }
 
 impl Default for Config {
@@ -204,6 +378,7 @@ impl Default for Config {
             pin: None,
             menu_found: false,
             catch_home: false,
+            plugins: BTreeSet::new(),
         }
     }
 }
@@ -223,12 +398,20 @@ impl Config {
     /// Puts back built-in rows an edited file may have dropped, and removes duplicates.
     fn repaired(mut self) -> Config {
         let mut seen = Vec::new();
-        self.rows.retain(|r| {
-            r.kind == RowKind::Custom
-                || (!seen.contains(&r.kind) && {
-                    seen.push(r.kind);
+        let mut sources = BTreeSet::new();
+        let plugins = &self.plugins;
+        self.rows.retain(|r| match r.kind {
+            RowKind::Custom => true,
+            // A plugin's row stays while its plugin is switched on, once.
+            RowKind::Plugin => {
+                r.plugin_package().is_some_and(|p| plugins.contains(p)) && sources.insert(r.source.clone())
+            }
+            kind => {
+                !seen.contains(&kind) && {
+                    seen.push(kind);
                     true
-                })
+                }
+            }
         });
         for row in Config::default().rows {
             if !seen.contains(&row.kind) {
@@ -305,8 +488,44 @@ mod tests {
     #[test]
     fn a_row_keeps_its_own_shape_only_once_chosen() {
         let c = Config::load(r#"{"rows":[{"kind":"apps","shape":"strip"},{"kind":"phone"}]}"#);
-        assert_eq!((c.rows[0].shape(), c.rows[1].shape()), (Shape::Strip, Shape::Grid));
+        assert_eq!((c.rows[0].shape(false), c.rows[1].shape(false)), (Shape::Strip, Shape::Grid));
         assert!(!Config::default().save().contains("shape"), "defaults stay out of the file");
+    }
+
+    #[test]
+    fn only_rows_of_titles_become_a_spotlight_and_only_when_allowed() {
+        let c = Config::default();
+        let row = |k| c.rows.iter().find(|r| r.kind == k).unwrap();
+        assert_eq!(row(RowKind::Continue).shape(false), Shape::Strip);
+        assert_eq!(row(RowKind::Continue).shape(true), Shape::Spotlight);
+        assert_eq!(row(RowKind::Apps).shape(true), Shape::Grid);
+        // A spotlight written into a backup for a row that cannot have one is ignored.
+        let apps = RowConfig { shape: Some(Shape::Spotlight), ..RowConfig::builtin(RowKind::Apps) };
+        assert_eq!(apps.shape(true), Shape::Grid);
+    }
+
+    #[test]
+    fn a_plugins_rows_go_when_it_is_switched_off() {
+        let json = r#"{"plugins":["a.b"],"rows":[{"kind":"plugin","source":"a.b/one","title":"One"},
+            {"kind":"plugin","source":"a.b/one"},{"kind":"plugin","source":"c.d/two"}]}"#;
+        let c = Config::load(json);
+        let sources: Vec<_> =
+            c.rows.iter().filter(|r| r.kind == RowKind::Plugin).map(|r| &r.source).collect();
+        assert_eq!(sources, ["a.b/one"]);
+    }
+
+    #[test]
+    fn themes_are_recognised_and_keep_margin_and_motion() {
+        let mine = Look { edge: Edge::None, motion: Motion::Reduced, ..Look::default() };
+        assert_eq!(Theme::of(&mine), Some(0), "the default look is the first theme");
+        for (i, t) in THEMES.iter().enumerate() {
+            let l = t.applied(&mine);
+            assert_eq!((l.edge, l.motion), (Edge::None, Motion::Reduced));
+            assert_eq!(Theme::of(&l), Some(i), "{}", t.key);
+        }
+        let own = Look { accent: Rgb(1, 2, 3), ..Look::default() };
+        assert_eq!(Theme::of(&own), None);
+        assert!(THEMES.iter().all(|t| ACCENTS.iter().any(|a| a.0 == t.accent)));
     }
 
     #[test]

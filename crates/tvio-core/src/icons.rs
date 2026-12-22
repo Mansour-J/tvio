@@ -33,6 +33,8 @@ pub enum Icon {
     Gauge,
     Key,
     Remote,
+    /// A plug: plugins.
+    Plug,
 }
 
 /// One stroke. Coordinates are on the 24 x 24 grid; angles are turns, clockwise from 3 o'clock.
@@ -129,6 +131,15 @@ fn strokes(icon: Icon) -> &'static [S] {
             Line(20.5, 12.0, 17.8, 14.7),
         ],
         Icon::Plus => &[Line(12.0, 5.0, 12.0, 19.0), Line(5.0, 12.0, 19.0, 12.0)],
+        Icon::Plug => &[
+            Line(9.0, 3.5, 9.0, 8.0),
+            Line(15.0, 3.5, 15.0, 8.0),
+            Line(5.5, 8.0, 18.5, 8.0),
+            Line(5.5, 8.0, 5.5, 11.0),
+            Line(18.5, 8.0, 18.5, 11.0),
+            Arc(12.0, 11.0, 6.5, 0.0, 0.5),
+            Line(12.0, 17.5, 12.0, 20.5),
+        ],
         Icon::Play => &[Line(7.5, 5.0, 7.5, 19.0), Line(7.5, 5.0, 18.5, 12.0), Line(7.5, 19.0, 18.5, 12.0)],
         Icon::Rows => &[Line(4.0, 6.0, 20.0, 6.0), Line(4.0, 12.0, 16.0, 12.0), Line(4.0, 18.0, 12.0, 18.0)],
         Icon::Grid => &[
@@ -245,7 +256,7 @@ pub fn rasterise(icon: Icon, px: u32) -> Vec<u8> {
 mod tests {
     use super::*;
 
-    const ALL: [Icon; 28] = [
+    const ALL: [Icon; 29] = [
         Icon::Search,
         Icon::Settings,
         Icon::Offline,
@@ -274,6 +285,7 @@ mod tests {
         Icon::Key,
         Icon::Remote,
         Icon::Grid,
+        Icon::Plug,
     ];
 
     #[test]

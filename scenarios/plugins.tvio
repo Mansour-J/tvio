@@ -1,0 +1,56 @@
+# Plugins: nothing from one shows until the user switches it on, and its rows go when it is
+# switched off. A row that asks for a spotlight only gets one if the user allows spotlights.
+press settings
+choose "Plugins"
+expect panel "Plugins"
+expect item "Sample library" "Off"
+expect item "Spotlight" "Off"
+snap plugins
+press back x2
+expect no card "Up next" "Low Tide Radio"
+
+press settings
+choose "Plugins"
+choose "Sample library"
+expect item "Sample library" "On"
+press back x2
+expect screen home
+expect order "Up next" "Low Tide Radio" "The Glass Orchard" "Copper Coast"
+expect card "New this week" "Saltmarsh"
+press down
+expect row "Up next"
+expect focus "Low Tide Radio"
+snap rows
+
+# Spotlight on: the row that asked for one gets it, and so does Continue watching.
+press settings
+choose "Plugins"
+choose "Spotlight"
+expect item "Spotlight" "On"
+press back x2
+expect focus "Low Tide Radio"
+snap spotlight
+press right
+expect focus "The Glass Orchard"
+snap spotlight-next
+press ok
+expect asked "program The Glass Orchard"
+
+# One row can go back to one line, whatever the rest do.
+press settings
+choose "Rows"
+choose "Up next"
+expect item "Layout" "Spotlight"
+choose "Layout"
+expect item "Layout" "One line"
+press back x3
+expect focus "The Glass Orchard"
+snap one-line
+
+press settings
+choose "Plugins"
+choose "Sample library"
+expect item "Sample library" "Off"
+press back x2
+expect no card "Up next" "Low Tide Radio"
+expect row "Inputs"

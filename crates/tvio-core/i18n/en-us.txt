@@ -4,6 +4,7 @@ menu.favourite = Add to Favorites
 menu.unfavourite = Remove from Favorites
 bind.hint = Press a number or color button on your remote. Back to cancel.
 look.accent = Color
+look.palette = Colors
 name.sport = Sports
 test.grey = Grays
 test.color = Colors

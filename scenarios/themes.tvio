@@ -1,0 +1,43 @@
+# Themes set the colours, accent, background and cards in one go. Changing any one of those
+# afterwards makes the theme the user's own.
+press settings
+choose "Appearance"
+expect item "Theme" "Lamp"
+expect item "Colours" "Ember"
+press right
+expect item "Theme" "Midnight"
+expect item "Colours" "Midnight"
+expect item "Colour" "Sky"
+expect item "Corners" "Round"
+snap midnight-settings
+press back x2
+expect screen home
+snap midnight
+
+press settings
+choose "Appearance"
+press right x2
+expect item "Theme" "Cinema"
+expect item "Background" "Plain"
+press back x2
+snap cinema
+
+press settings
+choose "Appearance"
+press right
+expect item "Theme" "Halo"
+expect item "Spotlight" "On"
+press back x2
+snap halo
+
+press settings
+choose "Appearance"
+press right
+expect item "Theme" "Playroom"
+expect item "Spotlight" "Off"
+press down
+press right
+expect item "Colours" "Graphite"
+expect item "Theme" "Your own"
+press back x2
+snap your-own

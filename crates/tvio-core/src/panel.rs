@@ -2,7 +2,8 @@
 
 use crate::anim::{Spring, Time};
 use crate::config::{
-    ACCENTS, CardSize, Corners, Edge, Labels, Look, Motion, RingColor, RowConfig, RowKind, Shape, Sort, Wall,
+    ACCENTS, CardSize, Corners, Edge, Labels, Look, Motion, Palette, RingColor, RowConfig, RowKind, Shape,
+    Sort, Spotlight, THEMES, Theme, Wall,
 };
 use crate::icons::Icon;
 use crate::launcher::{After, Effect, Key, Launcher, Overlay, System, WatchAccess};
@@ -34,11 +35,15 @@ pub enum Page {
     Backup,
     Tests,
     About,
+    Plugins,
 }
 
 /// A setting that left and right step through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Field {
+    Theme,
+    Palette,
+    Spotlight,
     Cards,
     Corners,
     Labels,
@@ -59,8 +64,13 @@ pub enum Act {
     Launch,
     Favourite,
     Move,
-    AddTo { row: usize, app: String },
-    TakeOut { row: usize },
+    AddTo {
+        row: usize,
+        app: String,
+    },
+    TakeOut {
+        row: usize,
+    },
     Hide,
     Unhide(String),
     LockApp,
@@ -70,7 +80,10 @@ pub enum Act {
     ShowRow(usize),
     ShiftRow(usize, i32),
     DeleteRow(usize),
-    NewRow { title: &'static str, app: Option<String> },
+    NewRow {
+        title: &'static str,
+        app: Option<String>,
+    },
     StartApp(Option<String>),
     SetPin,
     RemovePin,
@@ -81,6 +94,8 @@ pub enum Act {
     Hud,
     ClearArt,
     Open(System),
+    /// Switches a plugin on or off, by package.
+    Plugin(String),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -376,6 +391,18 @@ impl Launcher {
                 self.dirty = true;
             }
             (Act::Open(s), _) => self.emit(Effect::Open(s)),
+            (Act::Plugin(package), _) => {
+                if !self.cfg.plugins.remove(&package) {
+                    self.cfg.plugins.insert(package);
+                }
+                let on = &self.cfg.plugins;
+                // A plugin switched off takes its rows with it.
+                self.cfg.rows.retain(|r| r.plugin_package().is_none_or(|p| on.contains(p)));
+                let list = self.cfg.plugins.iter().cloned().collect();
+                self.emit(Effect::Plugins(list));
+                self.drop_plugin_rows();
+                self.row_changed(now);
+            }
             // A card action on something that is not an app: the menu never offers these.
             (_, None) => {}
         }
@@ -411,6 +438,12 @@ impl Launcher {
     fn step_field(&mut self, now: Time, field: Field, by: i32) {
         let mut look = self.cfg.look.clone();
         match field {
+            Field::Theme => {
+                let at = Theme::of(&look).map_or(if by > 0 { 0 } else { -1 }, |i| i as i32 + by);
+                look = THEMES[at.rem_euclid(THEMES.len() as i32) as usize].applied(&look);
+            }
+            Field::Palette => look.palette = look.palette.step(by),
+            Field::Spotlight => look.spotlight = look.spotlight.step(by),
             Field::Cards => look.cards = look.cards.step(by),
             Field::Corners => look.corners = look.corners.step(by),
             Field::Labels => look.labels = look.labels.step(by),
@@ -427,9 +460,12 @@ impl Launcher {
                 return self.row_changed(now);
             }
             Field::Shape(row) => {
-                if let Some(rc) = self.cfg.rows.get_mut(row) {
-                    rc.shape = Some(rc.shape().step(by));
-                }
+                let Some(rc) = self.cfg.rows.get(row) else { return };
+                let shapes = rc.shapes();
+                let now_shape = self.shape_of(rc);
+                let at = shapes.iter().position(|&s| s == now_shape).unwrap_or(0) as i32 + by;
+                let to = shapes[at.rem_euclid(shapes.len() as i32) as usize];
+                self.cfg.rows[row].shape = Some(to);
                 return self.row_changed(now);
             }
         }
@@ -464,6 +500,7 @@ impl Launcher {
                 vec![
                     item(t("page.look"), Icon::Palette, Act::Go(Page::Look)),
                     item(t("page.rows"), Icon::Rows, Act::Go(Page::Rows)),
+                    item(t("page.plugins"), Icon::Plug, Act::Go(Page::Plugins)),
                     item(t("page.home_button"), Icon::Home, Act::Go(Page::HomeButton)),
                     item(t("page.start_app"), Icon::Power, Act::Go(Page::StartApp)),
                     item(t("page.lock"), Icon::Lock, Act::Go(Page::Lock)),
@@ -478,9 +515,13 @@ impl Launcher {
                 let accent =
                     ACCENTS.iter().find(|a| a.1 == l.accent).map_or_else(|| l.accent.to_hex(), |a| t(a.0));
                 let f = |k, v: String, f| plain(t(k), v, Act::Step(f));
+                let theme = Theme::of(l).map_or_else(|| t("theme.own"), |i| t(THEMES[i].key));
                 (
                     t("page.look"),
                     vec![
+                        f("look.theme", theme, Field::Theme),
+                        f("look.palette", t(Palette::key(l.palette)), Field::Palette),
+                        f("look.spotlight", t(Spotlight::key(l.spotlight)), Field::Spotlight),
                         f("look.cards", t(CardSize::key(l.cards)), Field::Cards),
                         f("look.corners", t(Corners::key(l.corners)), Field::Corners),
                         f("look.labels", t(Labels::key(l.labels)), Field::Labels),
@@ -536,7 +577,7 @@ impl Launcher {
                         item(t("menu.show_row"), Icon::Eye, Act::ShowRow(*i))
                     });
                     items.push(Item {
-                        value: t(Shape::key(r.shape())),
+                        value: t(Shape::key(self.shape_of(r))),
                         ..item(t("row.shape"), Icon::Grid, Act::Step(Field::Shape(*i)))
                     });
                     if *i > 0 {
@@ -631,6 +672,27 @@ impl Launcher {
                     .map(|(i, p)| item(t(p.key()), Icon::Target, Act::Pattern(i)))
                     .collect();
                 (t("page.tests"), items)
+            }
+            Page::Plugins => {
+                note = t(if self.plugins.is_empty() { "plugins.none" } else { "plugins.note" });
+                let mut items: Vec<Item> = self
+                    .plugins
+                    .iter()
+                    .map(|p| {
+                        plain(
+                            &p.label,
+                            on(self.cfg.plugins.contains(&p.package)),
+                            Act::Plugin(p.package.clone()),
+                        )
+                    })
+                    .collect();
+                let l = &self.cfg.look;
+                items.push(plain(
+                    t("look.spotlight"),
+                    t(Spotlight::key(l.spotlight)),
+                    Act::Step(Field::Spotlight),
+                ));
+                (t("page.plugins"), items)
             }
             Page::About => {
                 let h = &self.host;

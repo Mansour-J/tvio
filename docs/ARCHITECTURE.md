@@ -61,8 +61,8 @@ many times over, and the GPU and the reference renderer share one definition of 
 solved in closed form. Where something is depends only on elapsed time, so a late frame
 skips ahead instead of slowing the whole movement down.
 
-**Idle**: `next_frame` answers *now*, *at this time* (a clock tick, a toast ending) or
-*idle*. While idle nothing is drawn and no timer runs.
+**Idle**: `next_frame` answers *now*, *at this time* (a clock tick, a toast ending, a
+spotlight's next turn) or *idle*. While idle nothing is drawn and no timer runs.
 
 **Text** ([text.rs](../crates/tvio-core/src/text.rs)) is laid out by the core and its
 glyphs outlined on first use, from Atkinson Hyperlegible Next. Strings the font can't show

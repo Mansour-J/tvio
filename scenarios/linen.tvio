@@ -24,8 +24,7 @@ snap spotlight
 # On a picture the wall is scrimmed dark, so its text goes back to white.
 press settings
 choose "Appearance"
-press down x6
-press right
+choose "Background"
 expect item "Background" "Picture"
 press back x2
 snap picture

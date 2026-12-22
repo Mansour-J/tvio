@@ -1,0 +1,85 @@
+# A spotlight that turns by itself, for those who ask for it. It waits for the remote to be
+# left alone, draws nothing between turns, and stays put while a menu is open or while it
+# is off screen.
+press settings
+choose "Plugins"
+choose "Sample library"
+expect no item "Spotlight turns"
+choose "Spotlight"
+expect item "Spotlight turns" "Off"
+choose "Spotlight turns"
+choose "Spotlight turns"
+expect item "Spotlight turns" "Every 8 seconds"
+snap settings
+press back x2
+expect screen home
+expect row "Continue watching"
+expect focus "The Lighthouse Keepers"
+
+# Nothing at all is drawn until the time is up, and then the spotlight moves on once.
+wait 6 still
+expect focus "The Lighthouse Keepers"
+wait 3
+expect focus "Slow Rivers"
+snap turned
+wait 6 still
+expect focus "Slow Rivers"
+wait 3
+expect focus "Harbour Nights"
+press ok
+expect asked "program Harbour Nights"
+
+# A button starts the wait again.
+press left
+expect focus "Slow Rivers"
+wait 6 still
+press right
+wait 6 still
+expect focus "Harbour Nights"
+wait 3
+expect focus "The Lighthouse Keepers"
+
+# A spotlight turns whether or not it has focus.
+press down x2
+expect row "New this week"
+expect front "Up next" "Low Tide Radio"
+wait 9
+expect front "Up next" "The Glass Orchard"
+snap turned-without-focus
+
+# Not while a menu is open.
+press settings
+wait 12 still
+press back
+expect front "Up next" "The Glass Orchard"
+
+# Not while it is out of sight.
+press down
+expect row "Inputs"
+snap out-of-sight
+wait 12 still
+expect front "Up next" "The Glass Orchard"
+
+# With reduced motion it still turns, in one step.
+press up x2
+expect row "Up next"
+press settings
+choose "Appearance"
+expect item "Spotlight turns" "Every 8 seconds"
+choose "Motion"
+expect item "Motion" "Reduced"
+press back x2
+wait 9
+expect focus "Copper Coast"
+
+# A theme that switches spotlights off hides the setting; it comes back, as it was, with
+# the spotlight.
+press settings
+choose "Appearance"
+press left
+expect item "Theme" "Linen"
+expect item "Spotlight" "Off"
+expect no item "Spotlight turns"
+choose "Spotlight"
+expect item "Spotlight turns" "Every 8 seconds"
+snap linen

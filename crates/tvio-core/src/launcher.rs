@@ -411,6 +411,10 @@ pub struct Launcher {
     pub(crate) frames: u64,
     /// When the last frame was built for.
     pub(crate) drawn_at: Time,
+    /// When the wait for spotlights to turn by themselves began: the last button, the last
+    /// turn, or the last frame drawn while they had no reason to turn. `None` until the next
+    /// frame, after Tvio has been out of sight.
+    turn_from: Option<Time>,
     pub(crate) p: Painter,
     pub(crate) frame: Frame,
 }
@@ -468,6 +472,7 @@ impl Launcher {
             dirty: true,
             frames: 0,
             drawn_at: Time::NEG_INFINITY,
+            turn_from: None,
             p: Painter::default(),
             frame: Frame { width, height, backdrop: Backdrop::Solid([0; 3]), quads: Vec::new() },
             cfg,
@@ -691,6 +696,8 @@ impl Launcher {
     pub fn paused(&mut self, now: Time) {
         self.unlocked = false;
         self.ok = Press::Idle;
+        // Whatever turned while nobody could see it would only have been missed.
+        self.turn_from = None;
         // "Most used" changes order here, where nobody can see cards jump around.
         if self.cfg.sort == Sort::Used {
             self.rebuild(now);
@@ -698,6 +705,7 @@ impl Launcher {
     }
 
     pub fn resumed(&mut self) {
+        self.turn_from = None;
         self.dirty = true;
     }
 
@@ -782,6 +790,8 @@ impl Launcher {
         if phase != Phase::Up {
             self.touched = true;
         }
+        // Someone is using the remote: a spotlight waits until they have stopped.
+        self.turn_from = Some(now);
         match (key, phase) {
             (Key::Ok, Phase::Down) => self.ok = Press::Down,
             // Holding only means something on the home screen; elsewhere a slow press is
@@ -1113,8 +1123,15 @@ impl Launcher {
         Some(Rect::new(x, y, m.card_w, m.card_h))
     }
 
-    /// Sends every spring towards the new focus. `snap` skips the travel.
+    /// Sends every spring towards the new focus, and tells a screen reader. `snap` skips the
+    /// travel.
     fn refocus(&mut self, now: Time, snap: bool) {
+        self.aim_all(now, snap);
+        self.announce();
+    }
+
+    /// Sends every spring towards the new focus. `snap` skips the travel.
+    fn aim_all(&mut self, now: Time, snap: bool) {
         self.heading = None;
         let motion = if snap { Motion::Reduced } else { self.cfg.look.motion };
         // Where every line of cards starts, and which of them has focus.
@@ -1146,7 +1163,6 @@ impl Launcher {
             self.pops.push(Pop { place, s });
         }
         self.aim_light(now, snap);
-        self.announce();
         self.dirty = true;
     }
 
@@ -1187,6 +1203,61 @@ impl Launcher {
     pub(crate) fn announce_item(&mut self, text: String) {
         if self.accessible {
             self.emit(Effect::Announce(text));
+        }
+    }
+
+    // ----- Spotlights that turn by themselves --------------------------------------------
+
+    /// Whether row `r` is a spotlight that turns now: it has somewhere to turn to, and its
+    /// front card rests wholly on screen. With a screen reader running, the row with focus
+    /// stays put: focus that moves by itself leaves a listener somewhere they did not go.
+    fn turns(&self, r: usize) -> bool {
+        let m = &self.m;
+        let Some(row) = self.rows.get(r) else { return false };
+        if row.shape != Shape::Spotlight || row.tiles.len() < 2 || (self.accessible && self.at == At::Row(r))
+        {
+            return false;
+        }
+        let top = m.rows_top + self.row_top(r) - self.scroll_y.target();
+        let front = crate::draw::spot_front(m, top + m.title_h);
+        // Above this, a row has dissolved under the clock.
+        top > m.rows_top - 0.45 * m.line_h && front.bottom() <= m.h
+    }
+
+    /// When the spotlights on screen should next turn by themselves, or `None` when they
+    /// should not: the user does not want it, a menu or other overlay is up, or there is no
+    /// spotlight in sight.
+    fn turn_due(&self) -> Option<Time> {
+        let every = self.cfg.look.turn.every()?;
+        if !self.overlays.is_empty() || !(0..self.rows.len()).any(|r| self.turns(r)) {
+            return None;
+        }
+        self.turn_from.map(|t| t + every)
+    }
+
+    /// Moves every spotlight on screen on to its next title, from the last back to the
+    /// first. Only a row without focus turns while a screen reader runs, so there is
+    /// nothing to announce.
+    fn turn(&mut self, now: Time) {
+        self.turn_from = Some(now);
+        for r in 0..self.rows.len() {
+            if !self.turns(r) {
+                continue;
+            }
+            let row = &mut self.rows[r];
+            row.focus = (row.focus + 1) % row.tiles.len();
+            let back = row.focus == 0;
+            if self.at == At::Row(r) {
+                self.aim_all(now, false);
+            } else {
+                let x = row.aim(&self.m);
+                Self::glide(self.cfg.look.motion, &mut row.scroll, now, x);
+            }
+            // Sweeping back past every title to the first would be a blur: start again.
+            if back {
+                self.rows[r].scroll.jump(0.0);
+            }
+            self.dirty = true;
         }
     }
 
@@ -1626,6 +1697,12 @@ impl Launcher {
 
     /// Advances every spring, retiring those that have arrived.
     pub(crate) fn tick(&mut self, now: Time) {
+        match self.turn_due() {
+            Some(due) if now >= due => self.turn(now),
+            Some(_) => {}
+            // The wait starts again from the moment spotlights have a reason to turn.
+            None => self.turn_from = Some(now),
+        }
         self.scroll_y.tick(now);
         self.slide.tick(now);
         self.light.x.tick(now);
@@ -1672,10 +1749,12 @@ impl Launcher {
             .then(|| self.pin_wait(now))
             .flatten()
             .map(|left| self.wrong_until - (left - 1) as Time);
-        match (toast, pin) {
-            (Some(a), Some(b)) => Next::At(a.min(b)),
-            (Some(a), None) | (None, Some(a)) => Next::At(a),
-            (None, None) => Next::Idle,
+        match [toast, pin, self.turn_due()].into_iter().flatten().reduce(Time::min) {
+            // A host that woke late, or was asked after the time had passed, draws at once
+            // rather than wait for a moment that has gone.
+            Some(t) if t <= now => Next::Now,
+            Some(t) => Next::At(t),
+            None => Next::Idle,
         }
     }
 }

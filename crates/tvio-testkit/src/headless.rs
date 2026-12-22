@@ -107,6 +107,26 @@ impl Headless {
         self.settle();
     }
 
+    /// Lets time pass the way a host does: asleep until the launcher asks for a frame, then
+    /// drawing for as long as it wants them. Returns how many frames were drawn.
+    pub fn idle(&mut self, seconds: f64) -> u32 {
+        let end = self.now + seconds;
+        let mut drawn = 0;
+        loop {
+            self.serve();
+            match self.launcher.next_frame(self.now) {
+                Next::Now if self.now + FRAME <= end => {}
+                // Woken at the time asked for, drawing on the refresh that follows.
+                Next::At(t) if t <= end => self.now = self.now.max(t - FRAME),
+                _ => break,
+            }
+            self.step();
+            drawn += 1;
+        }
+        self.now = self.now.max(end);
+        drawn
+    }
+
     /// Draws the frame the launcher built last.
     pub fn show(&mut self) {
         self.canvas.apply(self.launcher.take_uploads());
@@ -197,6 +217,10 @@ impl Driver for Headless {
             self.step();
         }
         Ok(())
+    }
+
+    fn wait(&mut self, seconds: f64) -> Result<u32, String> {
+        Ok(self.idle(seconds))
     }
 
     fn view(&mut self) -> Result<View, String> {

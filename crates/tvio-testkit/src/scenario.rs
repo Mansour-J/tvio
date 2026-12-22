@@ -8,6 +8,8 @@
 //! press ok
 //! expect card "Favourites" "Lantern"
 //! snap favourite-added
+//! # Leave the remote alone for six seconds, during which nothing may be drawn.
+//! wait 6 still
 //! ```
 
 use crate::picture::Picture;
@@ -20,6 +22,8 @@ pub trait Driver {
     fn press(&mut self, key: Key, hold: bool) -> Result<(), String>;
     /// Presses a button and moves on at once, the way people do when they know the way.
     fn tap(&mut self, key: Key) -> Result<(), String>;
+    /// Leaves the remote alone for a while. Returns how many frames were drawn meanwhile.
+    fn wait(&mut self, seconds: f64) -> Result<u32, String>;
     fn view(&mut self) -> Result<View, String>;
     /// Takes the last request made to the system, such as `launch lantern`.
     fn launched(&mut self) -> Result<Option<String>, String>;
@@ -38,6 +42,11 @@ enum Step {
     Choose(String),
     Expect(Check),
     Snap(String),
+    /// Leaves the remote alone. `still` means nothing may be drawn meanwhile.
+    Wait {
+        seconds: f64,
+        still: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -47,6 +56,8 @@ enum Check {
     Row(String),
     Card(String, String),
     NoCard(String, String),
+    /// The card a row is at: the one with focus, or a spotlight's front card.
+    Front(String, String),
     Order(String, Vec<String>),
     Panel(String),
     Item(String, Option<String>),
@@ -91,11 +102,16 @@ fn parse_step(line: &str) -> Result<Step, String> {
         ["hold", k] => Step::Press { key: key(k)?, times: 1, hold: true },
         ["choose", item] => Step::Choose(s(item)),
         ["snap", name] => Step::Snap(s(name)),
+        ["wait", t, ref still @ ..] if matches!(still, [] | ["still"]) => {
+            let seconds = t.parse().ok().filter(|t: &f64| *t >= 0.0).ok_or("expected seconds, like 2.5")?;
+            Step::Wait { seconds, still: !still.is_empty() }
+        }
         ["expect", "screen", v] => Step::Expect(Check::Screen(s(v))),
         ["expect", "focus", v] => Step::Expect(Check::Focus(s(v))),
         ["expect", "row", v] => Step::Expect(Check::Row(s(v))),
         ["expect", "card", row, v] => Step::Expect(Check::Card(s(row), s(v))),
         ["expect", "no", "card", row, v] => Step::Expect(Check::NoCard(s(row), s(v))),
+        ["expect", "front", row, v] => Step::Expect(Check::Front(s(row), s(v))),
         ["expect", "order", row, ref list @ ..] => {
             Step::Expect(Check::Order(s(row), list.iter().map(|v| s(v)).collect()))
         }
@@ -196,6 +212,10 @@ impl Scenario {
                 let picture = d.picture()?;
                 snap(&format!("{}-{name}", self.name), picture)
             }
+            Step::Wait { seconds, still } => match d.wait(*seconds)? {
+                n if *still && n > 0 => Err(format!("drew {n} frames while left alone")),
+                _ => Ok(()),
+            },
             Step::Expect(c) => check(d, c),
         }
     }
@@ -232,6 +252,10 @@ fn check(d: &mut dyn Driver, c: &Check) -> Result<(), String> {
         Check::Card(r, c) => Err(format!("no {c:?} in {r:?}, which has {:?}", row(r))),
         Check::NoCard(r, c) if !row(r).contains(c) => Ok(()),
         Check::NoCard(r, c) => Err(format!("{c:?} should not be in {r:?}")),
+        Check::Front(r, c) => {
+            let at = v.rows.iter().find(|row| row.title == *r).and_then(|row| row.cards.get(row.index));
+            same(&format!("{r:?} to be at"), c, at.map_or("nothing", String::as_str))
+        }
         Check::Order(r, want) => {
             let got = row(r);
             // Only the start needs spelling out for a long row.
@@ -263,6 +287,17 @@ mod tests {
         assert!(Scenario::parse("x", "expect focus \"Lan").unwrap_err().contains("closing quote"));
         assert!(Scenario::parse("x", "press down 3").is_err());
         assert!(Scenario::parse("x", "dance").is_err());
+        assert!(
+            Scenario::parse("x", "wait soon").is_err() && Scenario::parse("x", "wait 2 quietly").is_err()
+        );
+        assert!(Scenario::parse("x", "wait -1").is_err());
+    }
+
+    #[test]
+    fn waits_say_how_long_and_whether_anything_may_move() {
+        let s = Scenario::parse("x", "wait 2.5\nwait 6 still").unwrap();
+        assert_eq!(s.steps[0].1, Step::Wait { seconds: 2.5, still: false });
+        assert_eq!(s.steps[1].1, Step::Wait { seconds: 6.0, still: true });
     }
 
     #[test]

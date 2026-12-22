@@ -201,6 +201,13 @@ impl<S: Read + Write> Driver for Client<S> {
         Ok(())
     }
 
+    fn wait(&mut self, seconds: f64) -> Result<u32, String> {
+        self.ask(&Request::ResetStats)?;
+        std::thread::sleep(Duration::from_secs_f64(seconds));
+        let stats: FrameStats = self.json(&Request::Stats)?;
+        Ok(stats.frames)
+    }
+
     fn view(&mut self) -> Result<View, String> {
         self.json(&Request::View)
     }

@@ -1,6 +1,7 @@
 //! Tvio's developer commands. `cargo xtask` lists them.
 
 mod apk;
+mod backlog;
 mod catalogue;
 mod compare;
 mod device;
@@ -30,6 +31,7 @@ On this computer
   accept [scenario]       take the current pictures as the right ones
   matrix [--check]        make docs/DEVICES.md from what devices/ knows
   benchmark [--check]     make docs/BENCHMARK.md from what bench/ knows
+  backlog [--check]       make docs/backlog.html from docs/BACKLOG.md
 
 Building and connecting
   apk [--release]         build the app into out/
@@ -126,6 +128,11 @@ fn run(mut args: Args) -> Res {
             let check = args.flag("--check");
             args.done()?;
             compare::page(check)
+        }
+        "backlog" => {
+            let check = args.flag("--check");
+            args.done()?;
+            backlog::run(check)
         }
         "matrix" => {
             let check = args.flag("--check");
@@ -275,6 +282,7 @@ fn check() -> Res {
     cargo().args(["test", "--workspace"]).go()?;
     matrix::run(true)?;
     compare::page(true)?;
+    backlog::run(true)?;
     if let Err(e) = Sdk::find() {
         println!("Everything that can be checked without the Android SDK is fine. The rest was skipped: {e}");
         return Ok(());

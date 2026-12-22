@@ -13,22 +13,26 @@ as #12.
 
 ## Next
 
+- **Linen from the first frame** — Android shows the window's dark background before Tvio draws, so Linen can flash dark at start. Keep the last wall colour where the window can use it. `android` `small`
+- **Fairer idle measurement** — Projectivy's idle redraws are a pulsing glow on a highlighted app, and the benchmark doesn't always leave launchers resting in the same kind of place. Measure idle right after a fresh start, before any buttons, so every round compares alike. `bench` `small`
 - **Watched Lately against real servers** — Its checks run against stand-ins built from each service's documentation, and Jellyfin's public demo. Try it with a real Plex, Emby, Kodi and Stremio account, and the deep links into each app. `plugins` `small`
-- **Latest in Watched Lately** — A third row, what's new in each library, for those who want it. `plugins` `small`
 - **Report from a real television** — Every check so far ran on emulators. One report per kind of device fills in the device matrix. `docs` `small`
 - **Signed releases** — Add the signing key to the repository's secrets, then tag v0.1.0 to publish the first release. `ci` `small`
-- **Update jni-sys** — Version 0.4 makes `jboolean` a real `bool`; the native code needs adjusting before Dependabot's #4 can merge. `android` `small`
-- **Why Projectivy keeps drawing** — In one of three local rounds and in CI, Projectivy drew about 20 frames a second while idle. Find out what it shows then. `bench` `small`
+- **Dependabot's other updates** — #4 also updates lz4_flex, sha2 and toml; let Dependabot rebase it onto the jni-sys change, or update them by hand. `ci` `small`
 
 ## Later
 
-- **A light theme** — Dark text on a light wall. Needs the remaining fixed text colours to come from the theme. `core` `medium`
-- **Spotlight that turns by itself** — An option to move the spotlight on every few seconds, for those who want it, with its cost in the benchmark. `core` `small`
 - **Search** — Find an app or title by typing or by voice. `core` `large`
 - **More languages** — Interface text is one file per language in `crates/tvio-core/i18n`. `docs` `small`
 - **Themes from plugins** — Let a plugin offer themes as well as rows. `plugins` `medium`
 
 ## Done
+
+- **Why Projectivy keeps drawing** — A pulsing glow on whichever app is highlighted; the benchmark now keeps a screenshot of each launcher at the end of its idle period. `bench` `small` #17
+- **A light theme** — Linen: dark text on a warm, light wall, with every text colour now from the theme and contrast checked by tests. `core` `medium` #15
+- **Spotlight that turns by itself** — Off, or every 5, 8 or 12 seconds; nothing is drawn between turns, and the row a screen reader is on stays put. `core` `small` #14
+- **Latest in Watched Lately** — An optional third row of what's newly added on Plex, Jellyfin, Emby and Kodi. `plugins` `small` #13
+- **Update jni-sys** — Version 0.4, where `jboolean` is a real `bool`. `android` `small` #12
 
 - **Watched Lately** — A plugin with what you were part way through on Plex, Jellyfin, Emby, Kodi and Stremio, and what comes next, opening each in its own app or playing on Kodi. Signs in on the TV with codes for the phone; nothing leaves the TV except to those services. `plugins` `large` #11
 - **Plugin set-up screens** — A plugin can name a screen of its own, opened from **Set up** under its switch in Settings, Plugins. `plugins` `small` #11

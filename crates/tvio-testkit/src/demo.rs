@@ -134,12 +134,23 @@ pub fn art(fonts: &mut Fonts, source: &str, m: &Metrics) -> Art {
             (n, c)
         }
     };
-    let mut px = motif(320, 180, color, hash(&[&name]));
-    // Long names get smaller letters, as a designer would do.
-    let px_wide = 46.min(490 / name.chars().count().max(1)) as u16;
-    let style = Style { weight: Weight::Bold, px: px_wide };
-    write(&mut px, 320, fonts, &name, style, (24, 116), Rgb::WHITE);
+    let px = titled(fonts, &name, color);
     art::banner(pixels(320, 180, &px), m.art_w, m.art_h, m.art_radius)
+}
+
+/// A banner for a made-up app: 320 by 180 pixels, four bytes each. The benchmark installs
+/// apps with these, so that every launcher it measures has the same library to show.
+pub fn banner(fonts: &mut Fonts, name: &str) -> Vec<u8> {
+    titled(fonts, name, color_of(name))
+}
+
+fn titled(fonts: &mut Fonts, name: &str, color: Rgb) -> Vec<u8> {
+    let mut px = motif(320, 180, color, hash(&[name]));
+    // Long names get smaller letters, as a designer would do.
+    let size = 46.min(490 / name.chars().count().max(1)) as u16;
+    let style = Style { weight: Weight::Bold, px: size };
+    write(&mut px, 320, fonts, name, style, (24, 116), Rgb::WHITE);
+    px
 }
 
 /// A generated landscape for trying out picture backgrounds.

@@ -90,7 +90,10 @@ pub fn start(api: u32, windowed: bool) -> Res {
     let log = home.join(format!("{name}.log"));
     let output = || std::fs::File::create(&log).map_err(|e| e.to_string());
     let mut c = Command::new(sdk.home.join("emulator").join("emulator"));
-    c.args(["-avd", &name, "-port", &port(api).to_string(), "-gpu", "host"]);
+    // A computer without a graphics card, such as CI's, draws with the processor instead:
+    // TVIO_EMULATOR_GPU=swiftshader_indirect.
+    let gpu = std::env::var("TVIO_EMULATOR_GPU").unwrap_or_else(|_| "host".into());
+    c.args(["-avd", &name, "-port", &port(api).to_string(), "-gpu", &gpu]);
     c.args(["-no-snapshot", "-no-audio", "-no-boot-anim"]);
     if !windowed {
         c.arg("-no-window");

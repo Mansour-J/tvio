@@ -1,0 +1,68 @@
+# Tvio against the launchers in bench/launchers.toml, on an Android 16 Google TV emulator:
+# every Monday, and whenever started by hand from the Actions tab. The results are kept
+# with the run; docs/BENCHMARK.md says how to add them to the repository.
+name: benchmark
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: Rounds; more take longer and vary less
+        default: "3"
+      only:
+        description: "Only these, by id, such as tvio,flauncher (empty: all)"
+        default: ""
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TVIO_EMULATOR_GPU: swiftshader_indirect
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/android
+        with:
+          emulator: true
+      - run: cargo xtask emu 36
+
+      - name: Compare
+        env:
+          ROUNDS: ${{ inputs.rounds || '3' }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          args=(--rounds "$ROUNDS" --name ci-emulator-api-36)
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
+          cargo xtask tv compare "${args[@]}"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Tvio and other launchers on the Android 16 Google TV emulator"
+            echo
+            sed -n '/^## /,/^## What the figures mean/p' docs/BENCHMARK.md | sed '$d'
+            echo "The whole method is in docs/BENCHMARK.md. To publish these results, put the attached"
+            echo "\`ci-emulator-api-36.toml\` in bench/results/ and run \`cargo xtask benchmark\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-results
+          path: |
+            bench/results/ci-emulator-api-36.toml
+            docs/BENCHMARK.md
+            target/avd/*.log
+          if-no-files-found: ignore

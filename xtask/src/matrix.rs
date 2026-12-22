@@ -99,10 +99,7 @@ fn load_all<T: for<'a> Deserialize<'a>>(dir: &Path) -> Res<BTreeMap<String, T>> 
 /// nobody has described yet gets a description started from what it says about itself.
 pub fn report(d: &Device, id: Option<String>, wake: bool) -> Res {
     let property = |name: &str| d.property(name);
-    let hardware = !d.serial.starts_with("emulator-")
-        && property("ro.kernel.qemu")? != "1"
-        && property("ro.boot.qemu")? != "1"
-        && !matches!(property("ro.hardware")?.as_str(), "ranchu" | "goldfish");
+    let hardware = !d.emulated()?;
     let api = d.api()?;
     let id = match id {
         Some(id) => id,
@@ -177,7 +174,7 @@ pub fn report(d: &Device, id: Option<String>, wake: bool) -> Res {
 }
 
 /// Today's date in UTC, as year-month-day, from the computer's clock.
-fn today() -> String {
+pub fn today() -> String {
     let days = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() / 86_400);
     let (y, m, d) = civil(days as i64);
     format!("{y:04}-{m:02}-{d:02}")

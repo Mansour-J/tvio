@@ -27,7 +27,7 @@ the house. Tvio aims for three things:
 ```sh
 cargo xtask tv bench            # Tvio itself, built exactly like a release
 cargo xtask tv probe            # the graphics chip, offscreen, at any size
-cargo xtask tv compare app.tvio com.example.launcher   # any launchers, the same way
+cargo xtask tv compare          # Tvio against other launchers: see BENCHMARK.md
 cargo xtask sim                 # then F3 for the performance overlay
 ```
 
@@ -40,9 +40,12 @@ cold starts from nothing to the first picture.
 and times the GPU at each size asked for, such as `tv probe 1920x1080 3840x2160`. It works
 while the television is asleep, and is how 4K is checked on emulators that can't show it.
 
-**`tv compare`** measures installed launchers by package name with the same method, so
-you can see where Tvio stands on your own device. It uses the system's frame statistics,
-which older Android versions don't have; it has been used on Android 14.
+**`tv compare`** measures Tvio and other launchers in the same way, using only what
+Android itself reports, and writes [BENCHMARK.md](BENCHMARK.md). It fetches each launcher
+from its maker, gives them all the same made-up apps, gets each past its first start by
+declining everything, and measures them in turns. It needs Android 12 or later. Given
+package names instead, such as `tv compare com.example.launcher`, it measures those as
+they are installed.
 
 Cold starts are measured with something else on screen, because before Android 10,
 stopping the app in front makes Android start it again at once, and the next start isn't

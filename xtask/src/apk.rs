@@ -191,7 +191,8 @@ fn sign(sdk: &Sdk, flavour: Flavour, from: &Path, to: &Path) -> Res {
     match std::env::var_os("TVIO_KEYSTORE").filter(|_| flavour == Flavour::Release) {
         Some(keystore) => {
             c.arg("--ks").arg(keystore).args(["--ks-pass", "env:TVIO_KEYSTORE_PASSWORD"]);
-            if let Ok(alias) = std::env::var("TVIO_KEY_ALIAS") {
+            // CI passes an empty value when the secret is not set.
+            if let Some(alias) = std::env::var("TVIO_KEY_ALIAS").ok().filter(|a| !a.is_empty()) {
                 c.args(["--ks-key-alias", &alias]);
             }
         }
@@ -208,7 +209,7 @@ fn sign(sdk: &Sdk, flavour: Flavour, from: &Path, to: &Path) -> Res {
 
 /// Kept in the project folder and out of git. Losing it only means uninstalling the
 /// development build before installing the next one.
-fn test_key() -> Res<PathBuf> {
+pub fn test_key() -> Res<PathBuf> {
     let path = root().join("debug.keystore");
     if !path.exists() {
         let mut c = java("keytool");

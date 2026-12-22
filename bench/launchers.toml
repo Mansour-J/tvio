@@ -1,0 +1,41 @@
+# The launchers `cargo xtask tv compare` measures against Tvio, and where each comes from.
+# Every file is fetched from its maker's own release page and checked against the checksum
+# below before it is installed, so a run measures exactly these versions. To try a newer
+# version, change its version, address and checksum, then run the comparison again.
+#
+# `files` maps a processor type to the file for it; "any" fits all of them.
+# `add_apps` names the button that opens a launcher's list of apps to show, for launchers
+# that start with an empty screen: the comparison ticks every app, so all show the same.
+#
+# Google TV's own home screen is left out on purpose: without a Google account it shows
+# three buttons and nothing else, which says nothing about how it does in daily use.
+
+[[launcher]]
+id = "projectivy"
+name = "Projectivy Launcher"
+package = "com.spocky.projengmenu"
+version = "4.74"
+licence = "Proprietary; free, with paid extras"
+page = "https://github.com/spocky/miproja1/releases/tag/4.74"
+files.any = { url = "https://github.com/spocky/miproja1/releases/download/4.74/ProjectivyLauncher-4.74-c101-xda-release.apk", sha256 = "754b13d8ed9cf12d1b42c99c0e79c41a61e4516ec36d0710ce3d8f6283e509fc" }
+
+[[launcher]]
+id = "flauncher"
+name = "FLauncher"
+package = "me.efesser.flauncher"
+version = "2025.07.001"
+licence = "GPL-3.0"
+page = "https://github.com/osrosal/flauncher/releases/tag/v2025.07.001"
+files.x86_64 = { url = "https://github.com/osrosal/flauncher/releases/download/v2025.07.001/flauncher-x86_64-release.apk", sha256 = "23b00fb2da7710d5f54be475875458154788e778e429545d403fbaecfdfe8cba" }
+files.arm64-v8a = { url = "https://github.com/osrosal/flauncher/releases/download/v2025.07.001/flauncher-arm64-v8a-release.apk", sha256 = "6e366d960d1c42ff923bddf86a034a231800924c0d395aefa7c448b1c4e8896f" }
+files.armeabi-v7a = { url = "https://github.com/osrosal/flauncher/releases/download/v2025.07.001/flauncher-armeabi-v7a-release.apk", sha256 = "467fd0befe6daa3993a8a34a3981a631858ace28b38d9836d691478af8b71e40" }
+
+[[launcher]]
+id = "tv-launcher"
+name = "TV Launcher"
+package = "com.tvlauncher"
+version = "1.6.3"
+licence = "GPL-3.0-or-later"
+page = "https://f-droid.org/packages/com.tvlauncher/"
+files.any = { url = "https://f-droid.org/repo/com.tvlauncher_10603.apk", sha256 = "ec6ed936c2c1752969ee49c9b142ab27c6c49a35b47d931ce3afe4f024d5ec0d" }
+add_apps = "Add App"

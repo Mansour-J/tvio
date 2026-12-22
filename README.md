@@ -21,8 +21,14 @@ doesn't recommend anything.
   Android's Watch Next list. Android asks you once for permission.
 - **Hold OK on an app** to favourite, move, hide, lock with a PIN, add to a row, give it a
   number or colour button on the remote, see its info, or uninstall it.
-- **Appearance**: card size, corners, accent and focus colour, backdrop, a picture of your
-  own, app names, screen margin and reduced motion.
+- **Themes**: Lamp, Midnight, Forest, Cinema, Halo and Playroom set colours, accent,
+  backdrop and cards in one go. Change any part and it becomes your own.
+- **Appearance**: colours, card size, corners, accent and focus colour, backdrop, a picture
+  of your own, app names, screen margin and reduced motion.
+- **Spotlight**, if you want it: a row of titles shown as one large card with the next ones
+  fanned out behind it, and the details beside it. Off until you turn it on.
+- **Plugins**: other apps can offer rows of titles, such as a media server's. Nothing from
+  a plugin shows until you switch it on. See [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Home button**: Tvio can be the home app, or catch the Home button on televisions that
   keep their own home screen (most Google TV devices do).
 - **Open at start-up**: open an app once each time the television starts.
@@ -110,6 +116,7 @@ cargo xtask                 # everything else
 - [docs/TESTING.md](docs/TESTING.md): testing on a computer, an emulator or a television
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md): what keeps it fast, and how to measure it
 - [docs/BENCHMARK.md](docs/BENCHMARK.md): Tvio measured against other launchers
+- [docs/PLUGINS.md](docs/PLUGINS.md): writing a plugin that gives Tvio rows of titles
 - [docs/DEVICES.md](docs/DEVICES.md): the device support matrix
 - [docs/BACKLOG.md](docs/BACKLOG.md): what is being worked on and what comes next; also as
   a board, [docs/backlog.html](docs/backlog.html)

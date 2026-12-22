@@ -71,7 +71,15 @@ text system, and come back as pictures.
 
 **Sizes** ([metrics.rs](../crates/tvio-core/src/metrics.rs)) are designed on a 1920x1080
 canvas and scaled to the size Android draws its interface at: 720p boxes, 4K panels and
-16:10 projectors alike.
+16:10 projectors alike. The palette's colours travel with them.
+
+**Themes** ([config.rs](../crates/tvio-core/src/config.rs)) are named sets of appearance
+settings, not a separate mechanism: choosing one sets the palette, accent, backdrop and
+cards, and a look that matches no theme is the user's own.
+
+**A spotlight** is a row laid out another way: its scroll counts cards rather than pixels,
+its front card has art made at its own, larger size under a key of its own, and the cards
+behind are sorted on the stack, so turning it allocates nothing.
 
 **Interface text** is in [i18n](../crates/tvio-core/i18n), one plain text file per language.
 
@@ -93,7 +101,7 @@ canvas and scaled to the size Android draws its interface at: 720p boxes, 4K pan
   after a rest, the first frame is drawn at once.
 - The **worker** ([worker.rs](../crates/tvio-android/src/worker.rs)) makes and caches
   artwork and writes files, away from the drawing thread.
-- **Start-up**: the last lists of apps, inputs and programmes are saved as plain text.
+- **Start-up**: the last lists of apps, inputs, programmes and plugin rows are saved as plain text.
   The first picture is laid out from them before Android has been asked anything, then
   updated when the fresh lists arrive.
 - **Memory**: artwork may use 10, 16 or 24 MB of graphics memory, depending on how much
@@ -102,6 +110,11 @@ canvas and scaled to the size Android draws its interface at: 720p boxes, 4K pan
   picture. If that keeps happening, it first starts without its saved lists and artwork,
   and then, if that didn't help, sets its settings aside as `config.bad.json` and starts
   with the defaults. Being force-stopped doesn't count as a crash.
+- **Plugins** ([Plugins.java](../android/java/app/tvio/Plugins.java)): apps with a
+  content provider answering to `app.tvio.action.PLUGIN`. The core says which ones the user
+  switched on (`Effect::Plugins`); Java reads only those, on a thread of its own and through
+  unstable provider clients, and sends their rows as text like every other list. See
+  [PLUGINS.md](PLUGINS.md).
 - **The Home button**: Tvio can be the home app. On televisions that keep their own home
   screen, an accessibility service sees the Home button and brings Tvio forward.
 - **Development builds** add a link ([devlink.rs](../crates/tvio-android/src/devlink.rs))

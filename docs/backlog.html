@@ -70,7 +70,7 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 <header>
   <p class="kicker">Tvio</p>
   <h1>Backlog</h1>
-  <p class="lede">22 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
+  <p class="lede">25 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
 </header>
 <fieldset class="filters">
   <legend>Show</legend>
@@ -91,14 +91,19 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
   <section class="column next" aria-labelledby="col-next">
     <h2 id="col-next">Next <span class="count">6</span></h2>
     <ul>
+      <li class="item" data-area="android">
+        <h3>Linen from the first frame</h3>
+        <p>Android shows the window's dark background before Tvio draws, so Linen can flash dark at start. Keep the last wall colour where the window can use it.</p>
+        <p class="tags"><span class="tag area">android</span><span class="tag size small">small</span></p>
+      </li>
+      <li class="item" data-area="bench">
+        <h3>Fairer idle measurement</h3>
+        <p>Projectivy's idle redraws are a pulsing glow on a highlighted app, and the benchmark doesn't always leave launchers resting in the same kind of place. Measure idle right after a fresh start, before any buttons, so every round compares alike.</p>
+        <p class="tags"><span class="tag area">bench</span><span class="tag size small">small</span></p>
+      </li>
       <li class="item" data-area="plugins">
         <h3>Watched Lately against real servers</h3>
         <p>Its checks run against stand-ins built from each service's documentation, and Jellyfin's public demo. Try it with a real Plex, Emby, Kodi and Stremio account, and the deep links into each app.</p>
-        <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span></p>
-      </li>
-      <li class="item" data-area="plugins">
-        <h3>Latest in Watched Lately</h3>
-        <p>A third row, what's new in each library, for those who want it.</p>
         <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span></p>
       </li>
       <li class="item" data-area="docs">
@@ -111,31 +116,16 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
         <p>Add the signing key to the repository's secrets, then tag v0.1.0 to publish the first release.</p>
         <p class="tags"><span class="tag area">ci</span><span class="tag size small">small</span></p>
       </li>
-      <li class="item" data-area="android">
-        <h3>Update jni-sys</h3>
-        <p>Version 0.4 makes <code>jboolean</code> a real <code>bool</code>; the native code needs adjusting before Dependabot's <a href="https://github.com/Mansour-J/tvio/issues/4">#4</a> can merge.</p>
-        <p class="tags"><span class="tag area">android</span><span class="tag size small">small</span></p>
-      </li>
-      <li class="item" data-area="bench">
-        <h3>Why Projectivy keeps drawing</h3>
-        <p>In one of three local rounds and in CI, Projectivy drew about 20 frames a second while idle. Find out what it shows then.</p>
-        <p class="tags"><span class="tag area">bench</span><span class="tag size small">small</span></p>
+      <li class="item" data-area="ci">
+        <h3>Dependabot's other updates</h3>
+        <p><a href="https://github.com/Mansour-J/tvio/issues/4">#4</a> also updates lz4_flex, sha2 and toml; let Dependabot rebase it onto the jni-sys change, or update them by hand.</p>
+        <p class="tags"><span class="tag area">ci</span><span class="tag size small">small</span></p>
       </li>
     </ul>
   </section>
   <section class="column later" aria-labelledby="col-later">
-    <h2 id="col-later">Later <span class="count">5</span></h2>
+    <h2 id="col-later">Later <span class="count">3</span></h2>
     <ul>
-      <li class="item" data-area="core">
-        <h3>A light theme</h3>
-        <p>Dark text on a light wall. Needs the remaining fixed text colours to come from the theme.</p>
-        <p class="tags"><span class="tag area">core</span><span class="tag size medium">medium</span></p>
-      </li>
-      <li class="item" data-area="core">
-        <h3>Spotlight that turns by itself</h3>
-        <p>An option to move the spotlight on every few seconds, for those who want it, with its cost in the benchmark.</p>
-        <p class="tags"><span class="tag area">core</span><span class="tag size small">small</span></p>
-      </li>
       <li class="item" data-area="core">
         <h3>Search</h3>
         <p>Find an app or title by typing or by voice.</p>
@@ -154,8 +144,33 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
     </ul>
   </section>
   <section class="column done" aria-labelledby="col-done">
-    <h2 id="col-done">Done <span class="count">11</span></h2>
+    <h2 id="col-done">Done <span class="count">16</span></h2>
     <ul>
+      <li class="item" data-area="bench">
+        <h3>Why Projectivy keeps drawing</h3>
+        <p>A pulsing glow on whichever app is highlighted; the benchmark now keeps a screenshot of each launcher at the end of its idle period.</p>
+        <p class="tags"><span class="tag area">bench</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/17">#17</a></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>A light theme</h3>
+        <p>Linen: dark text on a warm, light wall, with every text colour now from the theme and contrast checked by tests.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size medium">medium</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/15">#15</a></p>
+      </li>
+      <li class="item" data-area="core">
+        <h3>Spotlight that turns by itself</h3>
+        <p>Off, or every 5, 8 or 12 seconds; nothing is drawn between turns, and the row a screen reader is on stays put.</p>
+        <p class="tags"><span class="tag area">core</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/14">#14</a></p>
+      </li>
+      <li class="item" data-area="plugins">
+        <h3>Latest in Watched Lately</h3>
+        <p>An optional third row of what's newly added on Plex, Jellyfin, Emby and Kodi.</p>
+        <p class="tags"><span class="tag area">plugins</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/13">#13</a></p>
+      </li>
+      <li class="item" data-area="android">
+        <h3>Update jni-sys</h3>
+        <p>Version 0.4, where <code>jboolean</code> is a real <code>bool</code>.</p>
+        <p class="tags"><span class="tag area">android</span><span class="tag size small">small</span><a class="tag ref" href="https://github.com/Mansour-J/tvio/issues/12">#12</a></p>
+      </li>
       <li class="item" data-area="plugins">
         <h3>Watched Lately</h3>
         <p>A plugin with what you were part way through on Plex, Jellyfin, Emby, Kodi and Stremio, and what comes next, opening each in its own app or playing on Kodi. Signs in on the TV with codes for the phone; nothing leaves the TV except to those services.</p>

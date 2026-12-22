@@ -657,12 +657,18 @@ impl Card<'_> {
         }
         let alpha = self.pop * self.fade;
         let detail = self.label.unwrap_or(&self.tile.detail);
-        let max = m.w * 0.42;
+        // With every card named, the neighbours' names are in the way: keep to this card.
+        let own = self.labels == Labels::Always;
+        let max = if own { self.rect.scale(POP).w } else { m.w * 0.42 };
         let gap = m.px(14.0);
         let name_w = ink.width(&self.tile.label, strong, max);
         let detail_w = if detail.is_empty() { 0.0 } else { gap + ink.width(detail, quiet, max) };
+        let detail = if own && name_w + detail_w > max { "" } else { detail };
         // Starts under the card, but shifts left rather than run off the screen.
-        let left = self.rect.scale(POP).x.min(m.w - m.margin_x - name_w - detail_w).max(m.margin_x * 0.5);
+        let left = match own {
+            true => self.rect.scale(POP).x,
+            false => self.rect.scale(POP).x.min(m.w - m.margin_x - name_w - detail_w).max(m.margin_x * 0.5),
+        };
         ink.text(Layer::Top, &self.tile.label, strong, (left, y), 0.0, max, Rgb::WHITE.a(0.97 * alpha));
         if !detail.is_empty() {
             let at = (left + name_w + gap, y);

@@ -27,7 +27,7 @@ Each figure is the middle value of all rounds; for start-up and smoothness, whic
 - **Opens in**: from nothing running to the launcher's first picture, as Android times it (`am start -W`). Some launchers are still filling their screen then.
 - **Smoothness**: of the screen's refreshes while a button was held, the share that had a new picture ready. A launcher that is not moving draws nothing, and that does not count against it.
 - **Processor, moving**: processor time the launcher used for each second a button was held.
-- **Processor, idle** and **Redraws, idle**: what it did while nobody touched anything, from the fifth to the twenty-fifth second after the last button. A clock on screen redraws once a minute.
+- **Processor, idle** and **Redraws, idle**: what it did while nobody touched anything, from the fifth to the twenty-fifth second after the last button. A clock on screen redraws once a minute. What is highlighted then can matter: in Projectivy Launcher the glow around a highlighted app pulses, about 30 pictures a second for as long as it stays highlighted, while a highlighted button in its top bar draws nothing. A held button moves the highlight as far as the launcher keeps up with, so where it ends is not the same every round, and a launcher like that can redraw in one round and not the next. A screenshot from the end of each idle period is kept in target/bench/idle/, and in CI with the results, to show what was on the screen.
 - **Memory**: all of the launcher's processes, as Android counts it (`dumpsys meminfo`, PSS).
 - **Size**: the app's files on the device.
 

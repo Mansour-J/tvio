@@ -188,6 +188,18 @@ impl Device {
         }
     }
 
+    /// What the screen shows, as a PNG file.
+    pub fn screenshot(&self, to: &Path) -> Res {
+        let c = self.adb(&["exec-out", "screencap", "-p"]).output();
+        match c {
+            Ok(out) if out.status.success() && out.stdout.starts_with(b"\x89PNG") => {
+                crate::tools::write(to, out.stdout)
+            }
+            Ok(out) => Err(format!("cannot take a screenshot: {}", String::from_utf8_lossy(&out.stderr))),
+            Err(e) => Err(format!("cannot take a screenshot: {e}")),
+        }
+    }
+
     pub fn install(&self, apk: &Path) -> Res {
         self.adb(&["install", "-r"]).arg(apk).read().map(drop).map_err(|e| {
             if e.contains("UPDATE_INCOMPATIBLE") {

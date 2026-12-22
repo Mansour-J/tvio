@@ -250,6 +250,9 @@ pub fn run(d: &Device, o: &Options) -> Res {
         on_screen.push(prepare(d, c, keep)?);
     }
 
+    // What each launcher showed at the end of each idle period, to tell what it was drawing.
+    let shots = root().join("target/bench/idle").join(if name.is_empty() { "installed" } else { &name });
+    let _ = std::fs::remove_dir_all(&shots);
     let mut remote = Remote::new(d)?;
     let period = 1000.0 / refresh_rate(d)?;
     let mut samples: Vec<Vec<Sample>> = list.iter().map(|_| Vec::new()).collect();
@@ -265,7 +268,8 @@ pub fn run(d: &Device, o: &Options) -> Res {
                 }
             }
             let c = &list[i];
-            let s = match sample(d, c, &mut remote, period) {
+            let shot = shots.join(format!("{}-round-{}.png", c.id, round + 1));
+            let s = match sample(d, c, &mut remote, period, &shot) {
                 Ok(s) => s,
                 Err(e) => {
                     // Once, after putting it back on its home screen: a stray message or a
@@ -273,7 +277,7 @@ pub fn run(d: &Device, o: &Options) -> Res {
                     println!("  {e}\n  measuring {} again", c.name);
                     redone[i] += 1;
                     firstrun::settle(d, &c.package, &c.home)?;
-                    sample(d, c, &mut remote, period)?
+                    sample(d, c, &mut remote, period, &shot)?
                 }
             };
             samples[i].push(s);
@@ -307,6 +311,7 @@ pub fn run(d: &Device, o: &Options) -> Res {
         })
         .collect::<Res<Vec<_>>>()?;
     print(&outcomes);
+    println!("What each one showed while left alone is in {}", shots.display());
     if !keep {
         return Ok(());
     }
@@ -416,7 +421,7 @@ struct Sample {
     memory: f32,
 }
 
-fn sample(d: &Device, c: &Contender, remote: &mut Remote, period: f32) -> Res<Sample> {
+fn sample(d: &Device, c: &Contender, remote: &mut Remote, period: f32, shot: &Path) -> Res<Sample> {
     let (mut starts, mut repeated) = (Vec::new(), 0);
     while starts.len() < 5 {
         d.stop(&c.package)?;
@@ -466,6 +471,11 @@ fn sample(d: &Device, c: &Contender, remote: &mut Remote, period: f32) -> Res<Sa
     let stats = d.shell("dumpsys SurfaceFlinger --timestats -dump")?;
     d.shell("dumpsys SurfaceFlinger --timestats -disable -clear")?;
     let idle_frames = drawn(&stats, &c.package) as f32 * per_minute;
+    // Taken once the idle period is over, so that it costs the launcher nothing.
+    d.screenshot(shot)?;
+    for (layer, n) in drawn_by(&stats, &c.package).filter(|&(_, n)| n > 0) {
+        println!("  left alone, it drew {n} pictures in {layer}");
+    }
     in_front("after being left alone")?;
     let smooth = 100.0 * shown as f32 / (shown + skipped).max(1) as f32;
     Ok(Sample { starts, repeated, smooth, moving, idle, idle_frames, memory: d.memory(&c.package)? })
@@ -561,10 +571,15 @@ fn frames(stats: &str, package: &str, period: f32) -> (u32, u32) {
 
 /// Every picture one app put on the screen.
 fn drawn(stats: &str, package: &str) -> u32 {
-    let total = |layer: &str| {
-        layer.lines().find_map(|l| l.trim().strip_prefix("totalFrames = ")?.parse::<u32>().ok())
-    };
-    layers(stats, package).filter_map(total).sum()
+    drawn_by(stats, package).map(|(_, n)| n).sum()
+}
+
+/// The pictures one app put on the screen, for each of its layers, by name.
+fn drawn_by<'a>(stats: &'a str, package: &'a str) -> impl Iterator<Item = (&'a str, u32)> {
+    layers(stats, package).filter_map(|layer| {
+        let total = layer.lines().find_map(|l| l.trim().strip_prefix("totalFrames = ")?.parse().ok())?;
+        Some((layer.lines().next()?.trim(), total))
+    })
 }
 
 /// Each layer's report starts with its name; one app may have several.
@@ -742,7 +757,12 @@ fn render(rivals: &[Rival], all: &[(String, Results)]) -> String {
     line("- **Processor, moving**: processor time the launcher used for each second a button was held.");
     line(
         "- **Processor, idle** and **Redraws, idle**: what it did while nobody touched anything, from the \
-          fifth to the twenty-fifth second after the last button. A clock on screen redraws once a minute.",
+          fifth to the twenty-fifth second after the last button. A clock on screen redraws once a minute. \
+          What is highlighted then can matter: in Projectivy Launcher the glow around a highlighted app pulses, \
+          about 30 pictures a second for as long as it stays highlighted, while a highlighted button in its top \
+          bar draws nothing. A held button moves the highlight as far as the launcher keeps up with, so where it \
+          ends is not the same every round, and a launcher like that can redraw in one round and not the next. A screenshot from the end of each idle period is kept \
+          in target/bench/idle/, and in CI with the results, to show what was on the screen.",
     );
     line("- **Memory**: all of the launcher's processes, as Android counts it (`dumpsys meminfo`, PSS).");
     line("- **Size**: the app's files on the device.");
@@ -853,6 +873,8 @@ mod tests {
         .concat();
         assert_eq!(drawn(&text, "a.launcher"), 10);
         assert_eq!(drawn(&text, "nobody"), 0);
+        let each: Vec<_> = drawn_by(&text, "a.launcher").collect();
+        assert_eq!(each, [("a.launcher/a.Home#12", 7), ("SurfaceView[a.launcher/a.Home]#13", 3)]);
     }
 
     #[test]

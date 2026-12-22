@@ -136,6 +136,9 @@ pub struct Results {
     pub rounds: u32,
     /// Made-up apps installed, so that each launcher has the same ones to show.
     pub apps: u32,
+    /// Anything about the run worth knowing, added by hand.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
     pub launcher: Vec<Outcome>,
 }
 
@@ -316,7 +319,7 @@ pub fn run(d: &Device, o: &Options) -> Res {
     let results = Results {
         measured: today(),
         device: if emulated {
-            format!("Android {android} television emulator")
+            "Television emulator".to_string()
         } else {
             format!("{} {}", property("ro.product.manufacturer")?, property("ro.product.model")?)
         },
@@ -328,6 +331,7 @@ pub fn run(d: &Device, o: &Options) -> Res {
         memory_gb: memory_gb(d)?,
         rounds: o.rounds,
         apps: catalogue::NAMES.len() as u32,
+        note: None,
         launcher: outcomes,
     };
     let text = toml::to_string(&results).map_err(|e| e.to_string())?;
@@ -578,11 +582,19 @@ impl Outcome {
         median(self.starts_ms.iter().map(|&s| s as f32).collect()) as u32
     }
 
+    /// The middle value of each figure; for the ones that vary most, with the lowest and
+    /// highest after it.
     fn cells(&self) -> [String; 7] {
         let m = |v: &[f32]| median(v.to_vec());
+        let span = |v: &[f32]| {
+            let low = v.iter().copied().fold(f32::INFINITY, f32::min);
+            let high = v.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            if v.len() > 1 { format!(" ({low:.0}\u{2013}{high:.0})") } else { String::new() }
+        };
+        let starts: Vec<f32> = self.starts_ms.iter().map(|&s| s as f32).collect();
         [
-            format!("{} ms", self.start()),
-            format!("{:.1} %", m(&self.smooth_percent)),
+            format!("{} ms{}", self.start(), span(&starts)),
+            format!("{:.1} %{}", m(&self.smooth_percent), span(&self.smooth_percent)),
             format!("{:.0} ms/s", m(&self.moving_ms_per_s)),
             format!("{:.0} ms/min", m(&self.idle_ms_per_min)),
             format!("{:.0}/min", m(&self.idle_frames_per_min)),
@@ -597,14 +609,14 @@ const HEADINGS: [&str; 7] =
 
 fn print(outcomes: &[Outcome]) {
     println!(
-        "\n{:<24} {:>9} {:>11} {:>18} {:>16} {:>14} {:>7} {:>8}",
+        "\n{:<24} {:>18} {:>16} {:>18} {:>16} {:>14} {:>7} {:>8}",
         "", HEADINGS[0], HEADINGS[1], HEADINGS[2], HEADINGS[3], HEADINGS[4], HEADINGS[5], HEADINGS[6]
     );
     for o in outcomes {
         let c = o.cells();
         let name = format!("{} {}", o.name, o.version);
         println!(
-            "{name:<24} {:>9} {:>11} {:>18} {:>16} {:>14} {:>7} {:>8}",
+            "{name:<24} {:>18} {:>16} {:>18} {:>16} {:>14} {:>7} {:>8}",
             c[0], c[1], c[2], c[3], c[4], c[5], c[6]
         );
     }
@@ -674,6 +686,10 @@ fn render(rivals: &[Rival], all: &[(String, Results)]) -> String {
         }
         line(&about);
         line("");
+        if let Some(note) = &r.note {
+            line(note);
+            line("");
+        }
         line(&format!("| Launcher | Version | {} |", HEADINGS.join(" | ")));
         line(&format!("|---|---|{}", "--:|".repeat(HEADINGS.len())));
         for o in &r.launcher {
@@ -709,7 +725,10 @@ fn render(rivals: &[Rival], all: &[(String, Results)]) -> String {
     }
     line("## What the figures mean");
     line("");
-    line("Each figure is the middle value of all rounds. Lower is better, except for smoothness.");
+    line(
+        "Each figure is the middle value of all rounds; for start-up and smoothness, which vary most, the lowest \
+          and highest follow in brackets. Lower is better, except for smoothness.",
+    );
     line("");
     line(
         "- **Opens in**: from nothing running to the launcher's first picture, as Android times it (`am start -W`). \

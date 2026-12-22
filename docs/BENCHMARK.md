@@ -3,11 +3,26 @@
 
 Tvio measured against other launchers for Android TV and Google TV, on the same device, in the same way. Run it yourself with `cargo xtask tv compare`; the [method](#how-it-is-measured) says exactly what happens.
 
-No results yet.
+## Television emulator, Android 16 (API 36)
+
+Measured 2026-12-22 as `emulator-api-36`: 1920x1080, 60 Hz, 1.9 GB of memory, x86_64 processor, 3 rounds, 40 made-up apps installed. The emulator ran on AMD Ryzen 9 3950X 16-Core Processor, 32 threads.
+
+The computer was also running other programs at the time. The third round was slower for three of the four launchers, which is where the longest starts and the lowest smoothness come from.
+
+| Launcher | Version | Opens in | Smoothness | Processor, moving | Processor, idle | Redraws, idle | Memory | Size |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| Tvio | 0.1.0 | 441 ms (336–560) | 90.0 % (71–97) | 108 ms/s | 0 ms/min | 0/min | 20 MB | 1.3 MB |
+| Projectivy Launcher | 4.74 | 697 ms (553–4922) | 84.6 % (51–85) | 445 ms/s | 90 ms/min | 0/min | 86 MB | 11.0 MB |
+| FLauncher | 2025.07.001 | 920 ms (761–2024) | 96.8 % (96–97) | 524 ms/s | 330 ms/min | 54/min | 86 MB | 10.6 MB |
+| TV Launcher | 1.6.3 | 462 ms (396–4146) | 72.4 % (51–81) | 161 ms/s | 0 ms/min | 0/min | 28 MB | 1.1 MB |
+
+TV Launcher shows only the apps picked for it, and took 14; the others show every app, so it had less to draw.
+
+An emulator borrows the computer's processor and graphics card, so these figures are not what a television would show. What holds is how the launchers compare with each other on the same machine.
 
 ## What the figures mean
 
-Each figure is the middle value of all rounds. Lower is better, except for smoothness.
+Each figure is the middle value of all rounds; for start-up and smoothness, which vary most, the lowest and highest follow in brackets. Lower is better, except for smoothness.
 
 - **Opens in**: from nothing running to the launcher's first picture, as Android times it (`am start -W`). Some launchers are still filling their screen then.
 - **Smoothness**: of the screen's refreshes while a button was held, the share that had a new picture ready. A launcher that is not moving draws nothing, and that does not count against it.

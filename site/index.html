@@ -157,6 +157,18 @@ section + section { border-top: 1px solid var(--line); }
 .stat b { display: block; font-size: 38px; font-weight: 600; color: var(--lamp); line-height: 1.1; }
 .stat span { color: var(--muted); font-size: 16px; }
 .note { color: var(--muted); font-size: 15px; margin-top: 16px; }
+.compare { margin-top: 72px; }
+.compare h3 { font-size: 26px; }
+.compare .lede { color: var(--muted); font-size: 18px; margin: 10px 0 24px; max-width: 760px; }
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.table:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.table table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.table th, .table td { padding: 14px 18px; text-align: right; white-space: nowrap; }
+.table thead th { color: var(--muted); font-weight: 400; font-size: 14px; border-bottom: 1px solid var(--line); }
+.table tbody tr + tr { border-top: 1px solid var(--line); }
+.table th:first-child { text-align: left; }
+.table tbody th { font-weight: 600; }
+.table tr.us th, .table tr.us td { color: var(--lamp); }
 
 .devices { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .devices { grid-template-columns: 1fr; } }
@@ -337,6 +349,24 @@ footer a { color: var(--muted); }
         </div>
         <p class="note">Measured on Google's TV emulators in December 2026. Emulators say nothing about a real TV's speed, so <a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">reports from real devices</a> come next. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">How it's measured</a>.</p>
       </div>
+    </div>
+    <div class="wrap compare">
+      <h3 id="compare-title">Side by side</h3>
+      <p class="lede">Tvio and three other launchers on the same Android&nbsp;16 TV emulator, each given the same 40 made-up apps and measured in turns, over three rounds. Middle values; lower is better, except for smoothness.</p>
+      <div class="table" role="region" aria-labelledby="compare-title" tabindex="0">
+        <table>
+          <thead>
+            <tr><th scope="col">Launcher</th><th scope="col">Opens in</th><th scope="col">Smoothness</th><th scope="col">Processor, moving</th><th scope="col">Processor, idle</th><th scope="col">Memory</th><th scope="col">Size</th></tr>
+          </thead>
+          <tbody>
+            <tr class="us"><th scope="row">Tvio 0.1</th><td>441 ms</td><td>90.0 %</td><td>108 ms/s</td><td>0 ms/min</td><td>20 MB</td><td>1.3 MB</td></tr>
+            <tr><th scope="row">Projectivy Launcher 4.74</th><td>697 ms</td><td>84.6 %</td><td>445 ms/s</td><td>90 ms/min</td><td>86 MB</td><td>11.0 MB</td></tr>
+            <tr><th scope="row">FLauncher 2025.07</th><td>920 ms</td><td>96.8 %</td><td>524 ms/s</td><td>330 ms/min</td><td>86 MB</td><td>10.6 MB</td></tr>
+            <tr><th scope="row">TV Launcher 1.6.3*</th><td>462 ms</td><td>72.4 %</td><td>161 ms/s</td><td>0 ms/min</td><td>28 MB</td><td>1.1 MB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">FLauncher moved most smoothly. Tvio opened fastest and used the least processor time and memory. *TV Launcher shows at most 14 apps, so it had less to draw. Measured in December 2026 on an emulator running on a desktop computer, not on a TV: the figures show how the launchers compare on the same machine, not how fast any of them will be on yours. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">Every figure, the method, and how to run it yourself</a>.</p>
     </div>
   </section>
 

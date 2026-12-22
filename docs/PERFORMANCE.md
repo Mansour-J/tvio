@@ -75,6 +75,15 @@ on a desktop processor, so these figures say nothing about a real television's s
 
 Reports from real devices are what's missing; see [devices/README.md](../devices/README.md).
 
+## Compared with other launchers
+
+On the same Android 16 emulator, with the same 40 made-up apps, Tvio opened in 441 ms
+against 462 to 920 ms for Projectivy, FLauncher and TV Launcher. It used 108 ms of
+processor time for each second of movement against 161 to 524 ms, and 20 MB of memory
+against 28 to 86 MB. FLauncher moved more smoothly: 96.8 % of refreshes had a new picture,
+against Tvio's 90.0 %. The whole table, the method and how to run it again are in
+[BENCHMARK.md](BENCHMARK.md).
+
 ## Things to watch
 
 - **Grids at 4K** on the emulator's translated OpenGL take up to about 17 ms for the worst

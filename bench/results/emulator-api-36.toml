@@ -1,0 +1,61 @@
+# Written by `cargo xtask tv compare`; see docs/BENCHMARK.md.
+measured = "2026-12-22"
+device = "Television emulator"
+computer = "AMD Ryzen 9 3950X 16-Core Processor, 32 threads"
+android = "16"
+api = 36
+abi = "x86_64"
+screen = "1920x1080, 60 Hz"
+memory_gb = 1.9
+rounds = 3
+apps = 40
+note = "The computer was also running other programs at the time. The third round was slower for three of the four launchers, which is where the longest starts and the lowest smoothness come from."
+
+[[launcher]]
+id = "tvio"
+name = "Tvio"
+version = "0.1.0"
+starts_ms = [419, 336, 436, 389, 394, 560, 413, 400, 441, 523, 510, 483, 467, 506, 524]
+smooth_percent = [97.4, 90.0, 71.0]
+moving_ms_per_s = [115.0, 102.5, 107.5]
+idle_ms_per_min = [0.0, 0.0, 30.0]
+idle_frames_per_min = [0.0, 0.0, 0.0]
+memory_mb = [20.0, 19.2, 19.7]
+size_mb = 1.3
+
+[[launcher]]
+id = "projectivy"
+name = "Projectivy Launcher"
+version = "4.74"
+starts_ms = [664, 652, 737, 668, 707, 553, 662, 697, 742, 669, 666, 828, 1001, 4922, 829]
+smooth_percent = [84.6, 85.4, 50.9]
+moving_ms_per_s = [445.0, 567.5, 380.0]
+idle_ms_per_min = [90.0, 60.0, 16710.0]
+idle_frames_per_min = [0.0, 0.0, 1890.0]
+memory_mb = [86.4, 85.6, 85.3]
+size_mb = 11.0
+
+[[launcher]]
+id = "flauncher"
+name = "FLauncher"
+version = "2025.07.001"
+starts_ms = [896, 761, 865, 799, 2024, 978, 791, 961, 860, 968, 847, 976, 971, 920, 1015]
+smooth_percent = [95.9, 96.8, 96.8]
+moving_ms_per_s = [523.8, 525.0, 445.0]
+idle_ms_per_min = [360.0, 330.0, 300.0]
+idle_frames_per_min = [54.0, 54.0, 54.0]
+memory_mb = [88.1, 86.0, 86.5]
+size_mb = 10.6
+
+[[launcher]]
+id = "tv-launcher"
+name = "TV Launcher"
+version = "1.6.3"
+starts_ms = [458, 446, 401, 396, 480, 462, 467, 420, 410, 483, 443, 4146, 498, 518, 596]
+smooth_percent = [72.4, 81.2, 51.3]
+moving_ms_per_s = [170.0, 161.3, 155.0]
+idle_ms_per_min = [0.0, 0.0, 0.0]
+idle_frames_per_min = [0.0, 0.0, 0.0]
+memory_mb = [28.7, 28.5, 28.5]
+size_mb = 1.1
+apps_on_screen = 14

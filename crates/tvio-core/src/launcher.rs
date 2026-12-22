@@ -370,6 +370,8 @@ pub struct Launcher {
     unsaved: bool,
     pub(crate) dirty: bool,
     pub(crate) frames: u64,
+    /// When the last frame was built for.
+    pub(crate) drawn_at: Time,
     pub(crate) p: Painter,
     pub(crate) frame: Frame,
 }
@@ -423,6 +425,7 @@ impl Launcher {
             unsaved: false,
             dirty: true,
             frames: 0,
+            drawn_at: Time::NEG_INFINITY,
             p: Painter::default(),
             frame: Frame { width, height, backdrop: Backdrop::Solid([0; 3]), quads: Vec::new() },
             cfg,
@@ -1516,8 +1519,10 @@ impl Launcher {
         if self.dirty || self.moving() {
             return Next::Now;
         }
-        // Art fades in over a few frames after it arrives.
-        if self.art.values().any(|t| t.seen == self.frames && now < t.born + FADE_IN) {
+        // Art fades in over a few frames after it arrives, and the last of them must show it
+        // whole. That depends on when the last frame was built for, not on the time now: a
+        // slow frame can land just short of the end, with the question asked just after it.
+        if self.art.values().any(|t| t.seen == self.frames && self.drawn_at < t.born + FADE_IN) {
             return Next::Now;
         }
         let toast = self.toast.as_ref().map(|t| t.1);

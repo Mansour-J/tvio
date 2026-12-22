@@ -364,7 +364,8 @@ fn contender(
 }
 
 fn installed_version(d: &Device, package: &str) -> Res<Option<String>> {
-    let text = d.shell(&format!("dumpsys package {package} | grep -m1 versionName="))?;
+    // `|| true`: grep finds nothing for an app that isn't installed, and says so by failing.
+    let text = d.shell(&format!("dumpsys package {package} | grep -m1 versionName= || true"))?;
     Ok(text.trim().strip_prefix("versionName=").map(String::from))
 }
 
@@ -471,7 +472,7 @@ fn sample(d: &Device, c: &Contender, remote: &mut Remote, period: f32) -> Res<Sa
 }
 
 fn refresh_rate(d: &Device) -> Res<f32> {
-    let text = d.shell("dumpsys display | grep -m1 -o 'fps=[0-9.]*'")?;
+    let text = d.shell("dumpsys display | grep -m1 -o 'fps=[0-9.]*' || true")?;
     let rate = text.lines().find_map(|l| l.trim().strip_prefix("fps=")?.parse().ok());
     Ok(rate.unwrap_or(60.0))
 }

@@ -832,6 +832,11 @@ struct Poster<'a> {
     locked: bool,
 }
 
+/// The light around what is in focus. The margins are wide enough for it to fade out
+/// completely: cut short, its edge shows as a box.
+pub(crate) const POSTER_GLOW: Shape = Shape::Soft { w: 300, h: 450, margin: 100, r: 18, blur: 70 };
+pub(crate) const ICON_GLOW: Shape = Shape::Soft { w: 64, h: 64, margin: 52, r: 20, blur: 36 };
+
 impl Poster<'_> {
     fn paint(
         &self,
@@ -845,8 +850,7 @@ impl Poster<'_> {
         let Poster { tile, rect: r, accent, alpha, grey, .. } = *self;
         let radius = m.px(18.0) as u16;
         if self.lit && !grey {
-            let shape = Shape::Soft { w: 300, h: 450, margin: 80, r: 18, blur: 70 };
-            ink.p.whole(L, r.grow(80.0 * m.k), shape, accent.a(150.0 / 255.0 * alpha));
+            ink.p.whole(L, r.grow(100.0 * m.k), POSTER_GLOW, accent.a(150.0 / 255.0 * alpha));
         }
         let app = !matches!(tile.what, What::Program { .. });
         let shown = art.as_ref().map_or(0.0, |t| ((now - t.born) / FADE_IN).clamp(0.0, 1.0) as f32);
@@ -1084,8 +1088,7 @@ fn capsule(
     let well = Rect::new(r.x + m.px(14.0), r.y + (r.h - m.px(64.0)) * 0.5, m.px(64.0), m.px(64.0));
     let accent = icon.map_or(HUD, |t| t.tint);
     if lift > 0.0 {
-        let shape = Shape::Soft { w: 64, h: 64, margin: 32, r: 20, blur: 36 };
-        ink.p.whole(L, well.grow(32.0 * m.k), shape, accent.a(115.0 / 255.0 * lift * alpha));
+        ink.p.whole(L, well.grow(52.0 * m.k), ICON_GLOW, accent.a(115.0 / 255.0 * lift * alpha));
     }
     let radius = m.px(20.0) as u16;
     ink.p.round(L, well, radius, MIST.mix(accent, lift).a((0.06 + 0.12 * lift) * alpha));

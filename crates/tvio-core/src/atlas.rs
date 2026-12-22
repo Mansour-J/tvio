@@ -336,6 +336,17 @@ fn nine_slice(corner: u32, r: f32, rim: u32, cover: impl Fn(f32) -> u8) -> Tile 
 mod tests {
     use super::*;
 
+    #[test]
+    fn light_fades_out_before_its_edge() {
+        for shape in [crate::halo::POSTER_GLOW, crate::halo::ICON_GLOW] {
+            let t = rasterise(shape);
+            let (w, h) = (t.size as usize, t.h as usize);
+            let edge = |i: usize| i % w == 0 || i % w == w - 1 || i / w == 0 || i / w == h - 1;
+            let most = (0..w * h).filter(|&i| edge(i)).map(|i| t.coverage[i]).max();
+            assert_eq!(most, Some(0), "{shape:?} is cut off");
+        }
+    }
+
     /// After a reset the texture still has everything from before in it, which must not show
     /// around the edges of what is drawn larger or at an angle.
     #[test]

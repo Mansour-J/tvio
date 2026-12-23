@@ -233,7 +233,7 @@ impl Status {
             Status::Used => "Battle-tested",
             Status::Emulator => "Verified on emulator",
             Status::Fails => "Fails tests",
-            Status::Expected => "Expected, untested",
+            Status::Expected => "Testers wanted",
             Status::Unsupported => "Not supported",
         }
     }
@@ -326,8 +326,9 @@ fn make(facts: &BTreeMap<String, Facts>, reports: &BTreeMap<String, Report>) -> 
          there yet, so nothing has been measured.\n\
          - **Verified on emulator**: the same as on hardware, on Google's Android TV emulator. That checks Tvio \
          against that version of Android, but says nothing about a real chip's speed.\n\
-         - **Expected, untested**: going by its published specifications, nothing stands in the \
-         way. Nobody has tried it yet.\n\
+         - **Testers wanted**: going by its published specifications, nothing stands in the \
+         way, but nobody has told us yet. Have one? \
+         [Tell us how it goes](https://github.com/Mansour-J/tvio/issues/new).\n\
          - **Fails tests**: a report found pictures that came out wrong.\n\
          - **Not supported**: Tvio cannot run there, for the reason given.\n"
     );
@@ -390,7 +391,7 @@ fn make(facts: &BTreeMap<String, Facts>, reports: &BTreeMap<String, Report>) -> 
             "Untested. Today's emulator cannot start Google's Android 5 TV images, so this needs a real device"
                 .to_string()
         } else {
-            "Expected, untested".to_string()
+            "Testers wanted".to_string()
         };
         let _ = writeln!(out, "| {name} | {api} | {status} |");
     }
@@ -544,7 +545,7 @@ mod tests {
         assert!(make(&all, &BTreeMap::new()).is_err());
         all.insert("box".to_string(), facts(&["https://example.com"], None));
         let page = make(&all, &BTreeMap::new()).unwrap();
-        assert!(page.contains("| [Maker Box](#box) | Expected, untested | 12 |"));
+        assert!(page.contains("| [Maker Box](#box) | Testers wanted | 12 |"));
         assert!(page.contains("## Devices"));
         assert!(!page.contains("## Emulators"));
         assert!(page.contains("| 5.0 | 21 | Untested."));

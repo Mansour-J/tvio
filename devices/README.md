@@ -38,7 +38,7 @@ Tvio. `cargo xtask tv remove` takes it away again.
 ## Describing a device without testing it
 
 Write `<name>.toml` with a source for everything it says, and run `cargo xtask matrix`. The
-device appears as *Expected, untested*. If Tvio cannot run there at all, say why in
+device appears as *Testers wanted*. If Tvio cannot run there at all, say why in
 `unsupported`.
 
 ## Fields

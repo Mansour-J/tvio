@@ -5,7 +5,8 @@
 Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processor that Android TV uses. This page says how far that has been checked, device by device. [devices/README.md](../devices/README.md) says how to add yours.
 
 - **Verified on hardware**: `cargo xtask tv report` ran on the device itself and every picture came out right.
-- **Verified on emulator**: the same, on Google's Android TV emulator. That checks Tvio against that version of Android, but says nothing about a real chip's speed.
+- **Battle-tested**: somebody uses Tvio on it as their own television. No report has run there yet, so nothing has been measured.
+- **Verified on emulator**: the same as on hardware, on Google's Android TV emulator. That checks Tvio against that version of Android, but says nothing about a real chip's speed.
 - **Expected, untested**: going by its published specifications, nothing stands in the way. Nobody has tried it yet.
 - **Fails tests**: a report found pictures that came out wrong.
 - **Not supported**: Tvio cannot run there, for the reason given.
@@ -14,10 +15,10 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 
 | Device | Status | Android | Processor | Graphics | Memory |
 |---|---|---|---|---|---|
+| [Google TV Streamer](#google-tv-streamer) | Battle-tested | 14 | MediaTek MT8696, 4 × Cortex-A55 (found in its firmware; Google does not name the chip) | Imagination PowerVR GE9215 | 4 GB |
 | [Amazon Fire TV Stick 4K Max (2nd gen)](#fire-tv-stick-4k-max-2nd-gen) | Expected, untested | 11 | MediaTek MT8696T, 4 × Cortex-A55 | Imagination PowerVR GE9215 | 2 GB |
 | [Google Chromecast with Google TV (4K)](#chromecast-google-tv-4k) | Expected, untested | 10 to 14 | Amlogic S905D3, 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
 | [Google Chromecast with Google TV (HD)](#chromecast-google-tv-hd) | Expected, untested | 12 | Amlogic S805X2, 4 × Cortex-A35 | Arm Mali-G31 MP2 | 1.5 GB |
-| [Google TV Streamer](#google-tv-streamer) | Expected, untested | 14 | MediaTek MT8696, 4 × Cortex-A55 (found in its firmware; Google does not name the chip) | Imagination PowerVR GE9215 | 4 GB |
 | [NVIDIA Shield TV (2015 and 2017)](#nvidia-shield-tv-2015) | Expected, untested | 5.1 to 11 | NVIDIA Tegra X1 | NVIDIA, 256 cores | 3 GB |
 | [NVIDIA Shield TV and Shield TV Pro (2019)](#nvidia-shield-tv-2019) | Expected, untested | 9 to 11 | NVIDIA Tegra X1+ | NVIDIA, 256 cores | 2 GB; 3 GB in the Pro |
 | [Xiaomi TV Box S (2nd Gen)](#xiaomi-tv-box-s-2nd-gen) | Expected, untested | not published | 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
@@ -56,6 +57,15 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 
 ## Details
 
+### google-tv-streamer
+
+**Google TV Streamer**: Battle-tested.
+Box, 2024. Google TV, Android 14.
+
+- Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).
+
+Sources: [1](https://store.google.com/product/google_tv_streamer_specs), [2](https://9to5google.com/2024/08/06/google-tv-streamer-specs-memory-storage-chip/), [3](https://www.androidauthority.com/google-tv-streamer-processor-3468418)
+
 ### fire-tv-stick-4k-max-2nd-gen
 
 **Amazon Fire TV Stick 4K Max (2nd gen)**: Expected, untested.
@@ -84,15 +94,6 @@ Stick, 2022. Google TV, Android 12.
 - Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).
 
 Sources: [1](https://support.google.com/chromecast/answer/3046409), [2](https://www.cnx-software.com/2022/09/23/chromecast-with-google-tv-hd-amlogic-s805x2-cpu-av1-video/)
-
-### google-tv-streamer
-
-**Google TV Streamer**: Expected, untested.
-Box, 2024. Google TV, Android 14.
-
-- Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).
-
-Sources: [1](https://store.google.com/product/google_tv_streamer_specs), [2](https://9to5google.com/2024/08/06/google-tv-streamer-specs-memory-storage-chip/), [3](https://www.androidauthority.com/google-tv-streamer-processor-3468418)
 
 ### nvidia-shield-tv-2015
 

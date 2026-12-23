@@ -16,7 +16,7 @@ as #12.
 - **Linen from the first frame** — Android shows the window's dark background before Tvio draws, so Linen can flash dark at start. Keep the last wall colour where the window can use it. `android` `small`
 - **Fairer idle measurement** — Projectivy's idle redraws are a pulsing glow on a highlighted app, and the benchmark doesn't always leave launchers resting in the same kind of place. Measure idle right after a fresh start, before any buttons, so every round compares alike. `bench` `small`
 - **Watched Lately against real servers** — Its checks run against stand-ins built from each service's documentation, and Jellyfin's public demo. Plex has been tried on a Google TV Streamer; Emby, Kodi and Stremio accounts, and the deep links into their apps, are still to do. `plugins` `small`
-- **Report from a real television** — Every check so far ran on emulators. One report per kind of device fills in the device matrix. `docs` `small`
+- **Report from a real television** — A Google TV Streamer is in use, but every report so far ran on emulators. One report per kind of device fills in the device matrix; a Chromecast with Google TV is next. `docs` `small`
 - **Signed releases** — Add the signing key to the repository's secrets, then tag v0.1.0 to publish the first release. `ci` `small`
 - **Dependabot's other updates** — #4 also updates lz4_flex, sha2 and toml; let Dependabot rebase it onto the jni-sys change, or update them by hand. `ci` `small`
 

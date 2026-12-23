@@ -17,7 +17,6 @@ as #12.
 - **Fairer idle measurement** — Projectivy's idle redraws are a pulsing glow on a highlighted app, and the benchmark doesn't always leave launchers resting in the same kind of place. Measure idle right after a fresh start, before any buttons, so every round compares alike. `bench` `small`
 - **Watched Lately against real servers** — Its checks run against stand-ins built from each service's documentation, and Jellyfin's public demo. Plex has been tried on a Google TV Streamer; Emby, Kodi and Stremio accounts, and the deep links into their apps, are still to do. `plugins` `small`
 - **Report from a real television** — A Google TV Streamer is in use, but every report so far ran on emulators. One report per kind of device fills in the device matrix; a Chromecast with Google TV is next. `docs` `small`
-- **Signed releases** — Add the signing key to the repository's secrets, then tag v0.1.0 to publish the first release. `ci` `small`
 - **Dependabot's other updates** — #4 also updates lz4_flex, sha2 and toml; let Dependabot rebase it onto the jni-sys change, or update them by hand. `ci` `small`
 
 ## Later
@@ -29,6 +28,7 @@ as #12.
 
 ## Done
 
+- **Signed releases** — Pushing a version tag publishes Tvio and Watched Lately on GitHub, signed with the release key; v0.1.0 is the first. `ci` `small`
 - **The Halo layout** — Titles in a ring with everything about the one in front beside them, and apps in a dock, after the Halo launcher. A choice under Appearance, and part of the Halo theme. Plugins can send upright posters, tags, episode names and times for it. `core` `large`
 - **App buttons on the remote** — YouTube's, Netflix's and the like can be given any app, and with **Catch the Home button** on they work from inside other apps. Voice search results stay up, and held volume buttons keep repeating. `android` `medium`
 - **Why Projectivy keeps drawing** — A pulsing glow on whichever app is highlighted; the benchmark now keeps a screenshot of each launcher at the end of its idle period. `bench` `small` #17

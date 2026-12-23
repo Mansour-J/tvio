@@ -61,9 +61,10 @@ doesn't recommend anything.
 
 [tvio.mansour.co.nz/install](https://tvio.mansour.co.nz/install.html) has it step by step,
 with just the remote: get Downloader on the TV and type `tvio.mansour.co.nz/get`. That
-address points at the newest release's `tvio.apk`, so it works from the first release on.
+address points at the newest release's `tvio.apk`, and every
+[release](https://github.com/Mansour-J/tvio/releases) lists its checksums.
 
-There's no published release yet. To build one yourself:
+To build one yourself:
 
 ```sh
 cargo xtask doctor          # says what's missing and how to get it

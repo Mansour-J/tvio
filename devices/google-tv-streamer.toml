@@ -7,6 +7,7 @@ api = [34]
 processor = "MediaTek MT8696, 4 × Cortex-A55 (found in its firmware; Google does not name the chip)"
 graphics = "Imagination PowerVR GE9215"
 memory = "4 GB"
+used = true
 notes = [
     "Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).",
 ]

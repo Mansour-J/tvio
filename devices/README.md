@@ -52,5 +52,6 @@ device appears as *Expected, untested*. If Tvio cannot run there at all, say why
 | `api` | First and last Android API level, such as `[31, 34]`. Leave it out if unpublished |
 | `processor`, `graphics`, `memory` | As published |
 | `unsupported` | Why Tvio cannot run there, if it cannot |
+| `used` | `true` if somebody has Tvio on one as their own television. Until a report runs there, the page calls it *Battle-tested* |
 | `notes` | Things a user of this device should know |
 | `sources` | Links backing everything above |

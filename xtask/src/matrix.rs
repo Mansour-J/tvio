@@ -30,6 +30,9 @@ pub struct Facts {
     pub memory: Option<String>,
     /// Why Tvio cannot run there at all, if it cannot.
     pub unsupported: Option<String>,
+    /// Somebody has Tvio on one as their own television, whether or not a report ran there.
+    #[serde(default)]
+    pub used: bool,
     #[serde(default)]
     pub notes: Vec<String>,
     #[serde(default)]
@@ -149,6 +152,7 @@ pub fn report(d: &Device, id: Option<String>, wake: bool) -> Res {
         let kb: f32 = memory.split_whitespace().nth(1).and_then(|k| k.parse().ok()).unwrap_or(0.0);
         let soc = property("ro.soc.model").ok().filter(|s| !s.is_empty());
         let facts = Facts {
+            used: false,
             name: property("ro.product.model")?,
             maker: property("ro.product.manufacturer")?,
             kind: if hardware { "box, stick or television".into() } else { "emulator".into() },
@@ -215,6 +219,7 @@ pub fn run(check: bool) -> Res {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Status {
     Hardware,
+    Used,
     Emulator,
     Fails,
     Expected,
@@ -225,6 +230,7 @@ impl Status {
     fn words(self) -> &'static str {
         match self {
             Status::Hardware => "Verified on hardware",
+            Status::Used => "Battle-tested",
             Status::Emulator => "Verified on emulator",
             Status::Fails => "Fails tests",
             Status::Expected => "Expected, untested",
@@ -236,6 +242,7 @@ impl Status {
 fn status(facts: &Facts, report: Option<&Report>) -> Status {
     match report {
         _ if facts.unsupported.is_some() => Status::Unsupported,
+        None if facts.used => Status::Used,
         None => Status::Expected,
         Some(r) if r.right < r.pictures => Status::Fails,
         Some(r) if r.hardware => Status::Hardware,
@@ -315,7 +322,9 @@ fn make(facts: &BTreeMap<String, Facts>, reports: &BTreeMap<String, Report>) -> 
          [devices/README.md](../devices/README.md) says how to add yours.\n\n\
          - **Verified on hardware**: `cargo xtask tv report` ran on the device itself and every \
          picture came out right.\n\
-         - **Verified on emulator**: the same, on Google's Android TV emulator. That checks Tvio \
+         - **Battle-tested**: somebody uses Tvio on it as their own television. No report has run \
+         there yet, so nothing has been measured.\n\
+         - **Verified on emulator**: the same as on hardware, on Google's Android TV emulator. That checks Tvio \
          against that version of Android, but says nothing about a real chip's speed.\n\
          - **Expected, untested**: going by its published specifications, nothing stands in the \
          way. Nobody has tried it yet.\n\
@@ -475,6 +484,7 @@ mod tests {
 
     fn facts(sources: &[&str], unsupported: Option<&str>) -> Facts {
         Facts {
+            used: false,
             name: "Box".into(),
             maker: "Maker".into(),
             kind: "box".into(),
@@ -516,6 +526,11 @@ mod tests {
         let f = facts(&["https://example.com"], None);
         assert!(status(&f, None) == Status::Expected);
         assert!(status(&f, Some(&report(false, 23))) == Status::Emulator);
+        // Being used counts until a report says more, for better or worse.
+        let used = Facts { used: true, ..facts(&["x"], None) };
+        assert!(status(&used, None) == Status::Used);
+        assert!(status(&used, Some(&report(true, 23))) == Status::Hardware);
+        assert!(status(&used, Some(&report(true, 22))) == Status::Fails);
         assert!(status(&f, Some(&report(true, 23))) == Status::Hardware);
         assert!(status(&f, Some(&report(true, 22))) == Status::Fails);
         let gone = facts(&["https://example.com"], Some("no Android"));

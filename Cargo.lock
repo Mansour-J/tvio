@@ -1508,7 +1508,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tvio-android"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jni-sys 0.4.1",
  "tvio-core",
@@ -1518,7 +1518,7 @@ dependencies = [
 
 [[package]]
 name = "tvio-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ab_glyph_rasterizer",
  "lz4_flex",
@@ -1529,7 +1529,7 @@ dependencies = [
 
 [[package]]
 name = "tvio-desktop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glutin",
  "glutin-winit",
@@ -1541,14 +1541,14 @@ dependencies = [
 
 [[package]]
 name = "tvio-gl"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tvio-core",
 ]
 
 [[package]]
 name = "tvio-probe"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "glutin",
  "glutin-winit",
@@ -1560,14 +1560,14 @@ dependencies = [
 
 [[package]]
 name = "tvio-soft"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "tvio-core",
 ]
 
 [[package]]
 name = "tvio-testkit"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lz4_flex",
  "png",
@@ -2034,7 +2034,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "crc32fast",
  "png",

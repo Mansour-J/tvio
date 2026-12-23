@@ -18,6 +18,8 @@ const PAGES: [(&str, &str); 6] = [
 ];
 
 const INSTALL: &str = "install.html";
+/// Linked from the footer only. Google Play and Tvio itself name its address, so it stays put.
+const PRIVACY: &str = "privacy.html";
 const REPO: &str = "https://github.com/Mansour-J/tvio";
 
 const BRAND: &str = r##"<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>"##;
@@ -89,6 +91,7 @@ fn footer() -> String {
         <li><a href="{REPO}/blob/main/CONTRIBUTING.md#reporting-a-problem">Report a problem</a></li>
         <li><a href="{REPO}/blob/main/devices/README.md">Add your TV</a></li>
         <li><a href="{REPO}/blob/main/docs/BACKLOG.md">What's next</a></li>
+        <li><a href="/{PRIVACY}">Privacy policy</a></li>
       </ul>
     </nav>
   </div>
@@ -137,7 +140,7 @@ fn missing(site: &Path, text: &str) -> Vec<String> {
 pub fn run(check: bool) -> Res {
     let site = root().join("site");
     let mut files: Vec<&str> = PAGES.iter().map(|(f, _)| *f).collect();
-    files.push(INSTALL);
+    files.extend([INSTALL, PRIVACY]);
     let mut stale = Vec::new();
     let mut broken = Vec::new();
     for file in files {

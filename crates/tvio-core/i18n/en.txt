@@ -67,6 +67,7 @@ page.lock = Lock
 page.backup = Backup
 page.tests = Screen tests
 page.about = About and diagnostics
+page.privacy = Privacy policy
 page.system = Device settings
 page.hidden = Hidden apps
 page.plugins = Plugins
@@ -164,6 +165,11 @@ home.neither = Try the first option. If the Home button still opens the old home
 home.choose = Choose home app
 home.catch = Catch the Home button
 
+# Shown before Android's accessibility settings; Google Play requires it. Keep every fact.
+catch.note = This uses Android's AccessibilityService API. While it is on, Android tells Tvio which buttons you press on the remote and which app's screen is opening. Tvio uses this only to open when you press Home or the TV's own home screen appears, and to open the apps you gave the remote's app buttons. It cannot read what is on screen. Nothing is saved or shared. If you agree, choose Tvio Home button on the next screen and turn it on.
+catch.agree = Agree and continue
+catch.decline = No thanks
+
 watch.note = Shows what you were part way through in apps that share it. It stays on this TV.
 watch.allow = Allow
 watch.missing = This TV's version of Android does not keep a list of what you were watching.
@@ -193,6 +199,9 @@ test.all_black = All black
 
 about.hud = Show performance
 about.clear_art = Reload all artwork
+
+privacy.note = Tvio has no accounts, adverts or analytics, and sends its makers nothing. Your apps, rows, settings and what you were watching stay on this TV, apart from backups you make and Android's own. Posters are fetched from the addresses that your apps and plugins give; those servers see this TV's internet address. The whole policy: tvio.mansour.co.nz/privacy.html
+privacy.close = OK
 
 pin.enter = Enter PIN
 pin.choose = Choose a PIN

@@ -31,6 +31,27 @@ fn every_move_is_spoken_and_so_is_where_a_menu_leaves_you() {
 }
 
 #[test]
+fn what_catching_home_involves_is_heard_before_the_choice() {
+    let mut l = Launcher::new(Config::default(), "en", 1280, 720);
+    l.set_accessible(true);
+    let mut now = 0.0;
+    let mut go = |keys: &[Key]| {
+        let mut said = Vec::new();
+        for k in keys {
+            now += 1.0;
+            said = press(&mut l, now, *k);
+        }
+        said.join(" ")
+    };
+    go(&[Key::Settings]);
+    let at = go(&[Key::Down, Key::Down, Key::Down]);
+    assert!(at.starts_with("Home button"), "{at}");
+    let said = go(&[Key::Ok, Key::Down, Key::Ok]);
+    assert!(said.contains("which buttons you press"), "{said}");
+    assert!(said.ends_with("Agree and continue"), "{said}");
+}
+
+#[test]
 fn a_spotlight_with_focus_stays_put_for_a_screen_reader() {
     let look = Look { spotlight: Spotlight::On, turn: Turn::Five, ..Look::default() };
     let mut cfg = Config { look, ..Config::default() };

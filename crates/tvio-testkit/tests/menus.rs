@@ -223,6 +223,10 @@ fn the_home_button_page_says_how_things_stand() {
         let on = |v: bool| if v { "On" } else { "Off" };
         let items = d.view().unwrap().panel.unwrap().items;
         assert_eq!((items[0].1.as_str(), items[1].1.as_str()), (on(is_home), on(caught)));
+        // Agreeing comes before switching it on, not before switching it off.
+        play(&mut d, "choose \"Catch the Home button\"");
+        let next = if caught { "expect asked \"open accessibility\"" } else { "expect nothing asked" };
+        play(&mut d, next);
     }
 }
 

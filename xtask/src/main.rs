@@ -41,6 +41,7 @@ On this computer
 
 Building and connecting
   apk [--release]         build the app into out/
+  bundle                  build the released app for Google Play into out/ (needs bundletool)
   plugin [name] [--release]  build the plugins into out/, or one: sample, watched-lately
   plugin test             test Watched Lately against stand-ins for each service
   plugin stand            stand-in Jellyfin and Kodi servers, to try Watched Lately on an emulator
@@ -135,6 +136,11 @@ fn run(mut args: Args) -> Res {
             let out = apk::build(flavour, &ABIS.each_ref())?;
             let size = std::fs::metadata(&out).map_err(|e| e.to_string())?.len();
             println!("{} ({:.1} MB, for every kind of processor)", out.display(), size as f64 / 1e6);
+            Ok(())
+        }
+        "bundle" => {
+            args.done()?;
+            println!("{}", apk::bundle()?.display());
             Ok(())
         }
         "plugin" => {

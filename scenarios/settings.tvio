@@ -7,9 +7,29 @@ expect item "Choose home app" "Off"
 snap home-button
 press ok
 expect asked "open homepicker"
+# Nothing is switched on before the user has read what it does and agreed.
 press down
 press ok
+expect nothing asked
+expect focus "Agree and continue"
+snap catch-home
+choose "No thanks"
+expect nothing asked
+expect panel "Home button"
+choose "Catch the Home button"
+press back
+expect nothing asked
+choose "Catch the Home button"
+choose "Agree and continue"
 expect asked "open accessibility"
+expect panel "Home button"
+press back
+
+choose "About and diagnostics"
+choose "Privacy policy"
+snap privacy
+choose "OK"
+expect panel "About and diagnostics"
 press back
 
 choose "Open at start-up"

@@ -55,7 +55,13 @@ pub fn build(p: &Plugin, flavour: Flavour) -> Res<PathBuf> {
     } else {
         None
     };
-    let app = Shell { source: root().join("plugins").join(p.name), package: p.package, label: None, assets };
+    let app = Shell {
+        source: root().join("plugins").join(p.name),
+        package: p.package,
+        label: None,
+        assets,
+        play: false,
+    };
     let work = apk::workshop(&format!("{}-plugin", p.name));
     let zip = apk::shell(&sdk, &app, &work)?;
     let plain = work.join("unsigned.apk");

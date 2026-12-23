@@ -17,8 +17,8 @@ use tvio_core::config::Config;
 use tvio_testkit::link::{FrameStats, Hello, Request, json, pack_picture, serve};
 use tvio_testkit::{Driver, Headless};
 
-const TOOLS: [&str; 10] =
-    ["adb", "cargo", "jar", "javac", "java", "keytool", "curl", "rustc", "rustup", "python"];
+const TOOLS: [&str; 11] =
+    ["adb", "cargo", "jar", "jarsigner", "javac", "java", "keytool", "curl", "rustc", "rustup", "python"];
 
 fn project() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
@@ -151,7 +151,14 @@ impl Bench {
         );
         let mut c = Command::new(env!("CARGO_BIN_EXE_xtask"));
         c.args(args).env("PATH", path.unwrap());
-        for v in ["JAVA_HOME", "ANDROID_SDK_ROOT", "ANDROID_SERIAL", "TVIO_KEYSTORE", "TVIO_KEY_ALIAS"] {
+        for v in [
+            "JAVA_HOME",
+            "ANDROID_SDK_ROOT",
+            "ANDROID_SERIAL",
+            "TVIO_KEYSTORE",
+            "TVIO_KEY_ALIAS",
+            "TVIO_BUNDLETOOL",
+        ] {
             c.env_remove(v);
         }
         c.env("TVIO_ROOT", self.root()).env("TVIO_FAKE", self.fake()).env("ANDROID_HOME", self.sdk());
@@ -396,6 +403,28 @@ fn apps_are_built_and_signed() {
     b.env.remove("FAKE_ALIGN");
     b.rule("javac --release", 1, 0, "Tvio.java:1: error");
     b.bad("apk", "Tvio.java:1: error");
+}
+
+#[test]
+fn a_bundle_is_built_for_google_play() {
+    let mut b = Bench::new();
+    b.bad("bundle", "set TVIO_BUNDLETOOL");
+    b.env.insert("TVIO_BUNDLETOOL", "bundletool.jar".into());
+    assert!(b.good("bundle").contains("Google Play will not take it"));
+    b.called("--proto-format");
+    b.called("BundleToolMain build-bundle --modules=");
+    let made = b.text("target/apk/tvio-play/AndroidManifest.xml");
+    assert!(made.contains(r#""android.software.leanback" android:required="true""#));
+
+    b.env.insert("TVIO_KEYSTORE", "real.keystore".into());
+    b.bad("bundle", "TVIO_KEY_ALIAS");
+    b.env.insert("TVIO_KEY_ALIAS", "me".into());
+    b.good("bundle");
+    b.called("jarsigner -keystore real.keystore -storepass:env TVIO_KEYSTORE_PASSWORD -signedjar");
+
+    let manifest = b.text("android/AndroidManifest.xml").replace("leanback", "lean");
+    b.file("project/android/AndroidManifest.xml", &manifest);
+    b.bad("bundle", "leanback");
 }
 
 #[test]

@@ -106,13 +106,11 @@ pub fn build(flavour: Flavour, abis: &[&Abi]) -> Res<PathBuf> {
         // A different name, so that nobody mistakes one for the other.
         label: (flavour != Flavour::Release).then_some("Tvio (dev)"),
         assets: None,
+        play: false,
     };
     let mut zip = shell(&sdk, &app, &work)?;
     for (abi, folder) in abis.iter().zip(folders) {
-        let library = read(&folder.join("libtvio.so"))?;
-        if let Some(align) = smallest_alignment(&library).filter(|a| *a < PAGE as u64) {
-            return Err(format!("the {} library is aligned to {align} bytes, not {PAGE}", abi.name));
-        }
+        let library = library(abi, &folder)?;
         zip.add(&format!("lib/{}/libtvio.so", abi.name), &library, PAGE);
     }
     let plain = work.join("unsigned.apk");
@@ -124,6 +122,82 @@ pub fn build(flavour: Flavour, abis: &[&Abi]) -> Res<PathBuf> {
     Ok(done)
 }
 
+fn library(abi: &Abi, folder: &Path) -> Res<Vec<u8>> {
+    let library = read(&folder.join("libtvio.so"))?;
+    match smallest_alignment(&library).filter(|a| *a < PAGE as u64) {
+        Some(align) => Err(format!("the {} library is aligned to {align} bytes, not {PAGE}", abi.name)),
+        None => Ok(library),
+    }
+}
+
+/// Native code stays uncompressed in what Google Play makes from the bundle, as in our APK.
+const BUNDLE_CONFIG: &str =
+    r#"{"optimizations":{"uncompressNativeLibraries":{"enabled":true,"alignment":"PAGE_ALIGNMENT_16K"}}}"#;
+
+/// Builds the released app as the bundle Google Play takes, and returns where it is.
+pub fn bundle() -> Res<PathBuf> {
+    let sdk = Sdk::find()?;
+    let tool = bundletool()?;
+    let folders = native(&sdk, &ABIS.each_ref(), Flavour::Release.profile(), &["-p", "tvio-android"])?;
+    let work = workshop("tvio-play");
+    let source = root().join("android");
+    let app = Shell { source, package: Flavour::Release.package(), label: None, assets: None, play: true };
+    let mut zip = shell(&sdk, &app, &work)?;
+    for (abi, folder) in ABIS.iter().zip(folders) {
+        zip.add(&format!("lib/{}/libtvio.so", abi.name), &library(abi, &folder)?, 4);
+    }
+    let (base, config, plain) = (work.join("base.zip"), work.join("config.json"), work.join("unsigned.aab"));
+    write(&base, zip.finish())?;
+    write(&config, BUNDLE_CONFIG)?;
+    let mut c = java("java");
+    c.arg("-cp").arg(tool).args(["com.android.tools.build.bundletool.BundleToolMain", "build-bundle"]);
+    for (flag, path) in [("modules", &base), ("config", &config), ("output", &plain)] {
+        c.arg(format!("--{flag}={}", path.display()));
+    }
+    c.read()?;
+    let done = root().join("out").join(format!("{}.aab", Flavour::Release.name()));
+    sign_bundle(&plain, &done)?;
+    Ok(done)
+}
+
+/// Google's bundletool, the one part the Android SDK leaves out.
+fn bundletool() -> Res<std::ffi::OsString> {
+    std::env::var_os("TVIO_BUNDLETOOL").filter(|t| !t.is_empty()).ok_or_else(|| {
+        "bundles need Google's bundletool: download bundletool-all from \
+         https://github.com/google/bundletool/releases and set TVIO_BUNDLETOOL to where it is"
+            .into()
+    })
+}
+
+/// Bundles are signed as Java archives are, not as APKs.
+fn sign_bundle(from: &Path, to: &Path) -> Res {
+    std::fs::create_dir_all(root().join("out")).map_err(|e| e.to_string())?;
+    let mut c = java("jarsigner");
+    let alias = match std::env::var_os("TVIO_KEYSTORE") {
+        Some(keystore) => {
+            c.arg("-keystore").arg(keystore).args(["-storepass:env", "TVIO_KEYSTORE_PASSWORD"]);
+            let alias = std::env::var("TVIO_KEY_ALIAS").ok().filter(|a| !a.is_empty());
+            alias.ok_or("signing a bundle needs the key's name in TVIO_KEY_ALIAS")?
+        }
+        None => {
+            println!("Signed with this computer's test key: Google Play will not take it.");
+            println!("To sign a real release, set TVIO_KEYSTORE, TVIO_KEYSTORE_PASSWORD and TVIO_KEY_ALIAS.");
+            c.arg("-keystore").arg(test_key()?).args(["-storepass", "android"]);
+            "tvio".into()
+        }
+    };
+    c.arg("-signedjar").arg(to).arg(from).arg(alias).read().map(drop)
+}
+
+/// The manifest as Google Play gets it: only for televisions, so phones are not offered it.
+fn for_televisions(manifest: &str) -> Res<String> {
+    let any = r#"android:name="android.software.leanback" android:required="false""#;
+    if !manifest.contains(any) {
+        return Err("AndroidManifest.xml no longer says that leanback is not required".into());
+    }
+    Ok(manifest.replace(any, &any.replace("false", "true")))
+}
+
 /// The part of an app that is not native code: a folder with `AndroidManifest.xml`, `res`
 /// and `java` in it.
 pub struct Shell<'a> {
@@ -133,6 +207,8 @@ pub struct Shell<'a> {
     pub label: Option<&'a str>,
     /// Files to pack as they are, for the app to open with its `AssetManager`.
     pub assets: Option<PathBuf>,
+    /// Laid out as a module of a bundle for Google Play, rather than as an APK.
+    pub play: bool,
 }
 
 /// Everything in an app that is not native code: the manifest, resources, assets and Java.
@@ -151,10 +227,19 @@ pub fn shell(sdk: &Sdk, app: &Shell, work: &Path) -> Res<Zip> {
     let aapt = || Command::new(tools.join("aapt2"));
     let resources = work.join("resources.zip");
     aapt().args(["compile", "--dir"]).arg(source.join("res")).arg("-o").arg(&resources).read()?;
+    let mut manifest = source.join("AndroidManifest.xml");
+    if app.play {
+        let text = String::from_utf8(read(&manifest)?).map_err(|e| e.to_string())?;
+        manifest = work.join("AndroidManifest.xml");
+        write(&manifest, for_televisions(&text)?)?;
+    }
     let mut link = aapt();
     let archive = work.join("linked.zip");
     link.args(["link", "-o"]).arg(&archive);
-    link.arg("-I").arg(&jar).arg("--manifest").arg(source.join("AndroidManifest.xml"));
+    link.arg("-I").arg(&jar).arg("--manifest").arg(&manifest);
+    if app.play {
+        link.arg("--proto-format");
+    }
     link.arg("--java").arg(work.join("java"));
     let version = env!("CARGO_PKG_VERSION");
     let numbers: Vec<u32> = version.split('.').filter_map(|n| n.parse().ok()).collect();
@@ -196,7 +281,13 @@ pub fn shell(sdk: &Sdk, app: &Shell, work: &Path) -> Res<Zip> {
     for dir in ["linked", "dex"].map(|d| work.join(d)) {
         for f in files(&dir) {
             let name = f.strip_prefix(&dir).map_err(|e| e.to_string())?;
-            zip.add(&name.to_string_lossy().replace('\\', "/"), &read(&f)?, 4);
+            let mut name = name.to_string_lossy().replace('\\', "/");
+            if app.play && name == "AndroidManifest.xml" {
+                name.insert_str(0, "manifest/");
+            } else if app.play && name.ends_with(".dex") {
+                name.insert_str(0, "dex/");
+            }
+            zip.add(&name, &read(&f)?, 4);
         }
     }
     Ok(zip)

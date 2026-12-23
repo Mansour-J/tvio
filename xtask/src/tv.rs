@@ -2,10 +2,10 @@
 
 use crate::apk::{self, Flavour};
 use crate::device::Device;
-use crate::tools::{Res, Run, Sdk, read, root, write};
+use crate::tools::{Res, Run, Sdk, pause, read, root, wait, write};
 use std::net::TcpStream;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tvio_core::config::Config;
 use tvio_core::{Key, Phase};
 use tvio_testkit::link::{Client, FrameStats, Hello, Request, SOCKET};
@@ -33,7 +33,7 @@ pub fn ready(d: &Device, wake: bool) -> Res {
         return Err("the television is asleep. Turn it on, or add --wake to do it from here".into());
     }
     d.shell("input keyevent KEYCODE_WAKEUP")?;
-    std::thread::sleep(Duration::from_secs(2));
+    pause(2000);
     Ok(())
 }
 
@@ -66,11 +66,11 @@ impl<'a> Link<'a> {
             let _ = stream.as_ref().map(|s| s.set_nodelay(true));
             match stream.and_then(Client::new) {
                 Ok((tv, hello)) if hello.on_screen => return Ok(Self { d, port, tv, hello }),
-                Ok(_) if began.elapsed() > Duration::from_secs(10) => {
+                Ok(_) if began.elapsed() > wait(10_000) => {
                     return Err("Tvio is running, but something else is on the screen".into());
                 }
-                Err(e) if began.elapsed() > Duration::from_secs(10) => return Err(e),
-                _ => std::thread::sleep(Duration::from_millis(100)),
+                Err(e) if began.elapsed() > wait(10_000) => return Err(e),
+                _ => pause(100),
             }
         }
     }
@@ -181,10 +181,10 @@ pub fn bench(d: &Device, wake: bool) -> Res<Measured> {
         menus(&mut link)?,
     ];
 
-    std::thread::sleep(Duration::from_secs(2));
+    pause(2000);
     link.ask(Request::ResetStats)?;
     let (before, began) = (d.busy(package)?, Instant::now());
-    std::thread::sleep(Duration::from_secs(10));
+    pause(10000);
     let busy = d.busy(package)? - before;
     let idle: FrameStats = link.tv.json(&Request::Stats)?;
     let idle_ms_per_minute = busy * 60.0 / began.elapsed().as_secs_f32();
@@ -201,7 +201,7 @@ pub fn bench(d: &Device, wake: bool) -> Res<Measured> {
     for _ in 0..7 {
         d.stop(package)?;
         // Long enough for the system to finish cleaning up after the last one.
-        std::thread::sleep(Duration::from_millis(1500));
+        pause(1500);
         starts.push(open(d, Flavour::Bench)?);
     }
     starts.sort();
@@ -252,12 +252,12 @@ fn hold(link: &mut Link, what: &'static str, cfg: &Config, ways: [Key; 2]) -> Re
         let key = ways[round % 2];
         link.ask(Request::Key(key, Phase::Down))?;
         let began = Instant::now();
-        while began.elapsed() < Duration::from_millis(2500) {
-            std::thread::sleep(Duration::from_millis(50));
+        while began.elapsed() < wait(2500) {
+            pause(50);
             link.ask(Request::Key(key, Phase::Repeat))?;
         }
         link.ask(Request::Key(key, Phase::Up))?;
-        std::thread::sleep(Duration::from_millis(400));
+        pause(400);
     }
     Ok(Moved { what, stats: link.tv.json(&Request::Stats)? })
 }
@@ -271,7 +271,7 @@ fn menus(link: &mut Link) -> Res<Moved> {
         for k in [Key::Menu, Key::Back] {
             link.ask(Request::Key(k, Phase::Down))?;
             link.ask(Request::Key(k, Phase::Up))?;
-            std::thread::sleep(Duration::from_millis(350));
+            pause(350);
         }
     }
     Ok(Moved { what: "opening a menu", stats: link.tv.json(&Request::Stats)? })

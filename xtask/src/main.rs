@@ -28,6 +28,7 @@ Tvio's developer commands: cargo xtask <command>
 On this computer
   doctor                  check what is installed, and how to get what is missing
   check                   formatting, lints and tests, as run for every change
+  coverage                how much of the code the tests run; fails below 95% of lines
   lint                    only Android's checks of the Java, manifest and resources
   sim [options]           Tvio in a window, with the keyboard as the remote; --help for more
   probe [WxH ...]         check this computer's graphics card against the reference pictures
@@ -118,6 +119,10 @@ fn run(mut args: Args) -> Res {
     match command.as_str() {
         "doctor" => doctor(),
         "check" => check(),
+        "coverage" => {
+            args.done()?;
+            coverage()
+        }
         "lint" => lint::run().map(|()| println!("Nothing to complain about.")),
         "sim" => cargo().args(["run", "--release", "-p", "tvio-desktop", "--"]).args(args.0).go(),
         "probe" => cargo().args(["run", "--release", "-p", "tvio-probe", "--"]).args(args.0).go(),
@@ -311,6 +316,18 @@ fn doctor() -> Res {
     }
     say("adb", Command::new(Sdk::adb()).arg("version").read().map(|v| v.lines().next().unwrap_or("").into()));
     if missing == 0 { Ok(()) } else { Err(format!("{missing} missing")) }
+}
+
+/// Runs the tests once more, counting the lines they reach. One is left out: it presses
+/// random buttons for a minute, takes many times that while being counted, and what it
+/// happens to reach is no sign that anything is checked. `check` runs it.
+fn coverage() -> Res {
+    cargo().args(["llvm-cov", "--version"]).read().map_err(|_| {
+        "measuring needs cargo-llvm-cov: rustup component add llvm-tools, then cargo install cargo-llvm-cov"
+    })?;
+    let mut c = cargo();
+    c.args(["llvm-cov", "--workspace", "--fail-under-lines", "95"]);
+    c.args(["--", "--skip", "no_sequence_of_buttons_breaks_it"]).go()
 }
 
 fn check() -> Res {

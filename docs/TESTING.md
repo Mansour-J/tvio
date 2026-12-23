@@ -36,12 +36,22 @@ cargo xtask check     # formatting, Clippy, every test, the Android build, Andro
                       # and whether docs/DEVICES.md is up to date
 cargo xtask accept    # after a deliberate change to how things look: take the current
                       # pictures as the right ones, then look at what changed in git
+cargo xtask coverage  # how much of the code the tests run; fails below 95% of lines
 cargo xtask probe     # this computer's graphics card against the reference pictures,
                       # with timings; at 1920x1080, or give sizes: probe 1280x720 3840x2160
 ```
 
 The tests in `crates/tvio-testkit/tests` run the launcher headless: no window, no GPU, and
 time is just a number that moves forward 1/60 s a frame. That makes them exact and quick.
+
+The renderer and the probe are tested on a pretend OpenGL that writes down what it is told,
+and the `xtask` commands in a copy of the project with pretend tools, `adb` and a pretend
+television among them. None of it needs a graphics card, a device or the network.
+
+`cargo xtask coverage` needs [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov). It
+counts the Rust that builds on this computer. It can't see the Rust that only builds for
+Android (most of `tvio-android`, and how `tvio-gl` and `tvio-probe` open a context there) or
+the Java: the emulator runs and `cargo xtask plugin test` are what check those.
 
 ## The simulator
 

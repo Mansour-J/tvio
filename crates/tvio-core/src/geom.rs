@@ -40,10 +40,6 @@ impl Rect {
         Self::new(self.cx() - w * 0.5, self.cy() - h * 0.5, w, h)
     }
 
-    pub fn offset(&self, dx: f32, dy: f32) -> Self {
-        Self::new(self.x + dx, self.y + dy, self.w, self.h)
-    }
-
     pub fn touches(&self, other: &Rect) -> bool {
         self.x < other.right() && other.x < self.right() && self.y < other.bottom() && other.y < self.bottom()
     }

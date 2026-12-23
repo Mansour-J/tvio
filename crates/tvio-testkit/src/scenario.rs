@@ -281,6 +281,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_failed_check_says_what_it_found() {
+        let menu = "press down x2\npress menu\n";
+        for (steps, why) in [
+            ("choose \"X\"", "no menu is open"),
+            ("expect panel \"X\"", "no menu is open"),
+            ("expect card \"Apps\" \"X\"", "no \"X\" in \"Apps\", which has [\"Cabin\""),
+            ("expect no card \"Apps\" \"Cabin\"", "\"Cabin\" should not be in \"Apps\""),
+            ("expect toast \"X\"", "expected message \"X\", found \"none\""),
+            ("expect asked \"X\"", "expected a request to \"X\", found \"nothing\""),
+            ("press down x2\npress ok\nexpect nothing asked", "did not expect \"launch cabin\""),
+            (&format!("{menu}choose \"X\""), "no \"X\" in [\"Open\""),
+            (&format!("{menu}expect item \"X\""), "no \"X\" in [\"Open\""),
+            (&format!("{menu}expect no item \"Open\""), "\"Open\" should not be offered"),
+        ] {
+            let mut d = crate::Headless::new(640, 360);
+            let e = Scenario::parse("x", steps).unwrap().run(&mut d, &mut |_, _| Ok(())).unwrap_err();
+            assert!(e.contains(why), "{steps}: {e}");
+        }
+        let e = Scenario::load_all(Path::new(env!("CARGO_MANIFEST_DIR"))).err().unwrap();
+        assert!(e.starts_with("no scenarios in"), "{e}");
+    }
+
+    #[test]
     fn mistakes_name_the_line() {
         let e = Scenario::parse("x", "press down\n\n# fine\npress sideways").unwrap_err();
         assert_eq!(e, "x:4: unknown button \"sideways\"");

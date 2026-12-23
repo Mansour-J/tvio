@@ -327,6 +327,12 @@ mod tests {
     }
 
     #[test]
+    fn inputs_without_both_fields_are_skipped() {
+        let i = Input::parse("hdmi1\tHDMI 1\nbroken\nhdmi2\tHDMI 2\textra\n");
+        assert_eq!(i, [Input { id: "hdmi1".into(), label: "HDMI 1".into() }]);
+    }
+
+    #[test]
     fn a_programme_may_say_more_about_itself() {
         let p = Program::parse(
             "1\tpkg\tT\tD\t0.5\tp\ti\ts\ttall\tart\tS02·E15\tFrost\tSeries|Science fiction||PG\t3120\t1560\n",

@@ -95,14 +95,6 @@ impl Rgb {
         let b = |i: usize| u8::from_str_radix(&s[i..i + 2], 16).ok();
         Some(Rgb(b(0)?, b(2)?, b(4)?))
     }
-
-    pub fn to_u32(self) -> u32 {
-        (self.0 as u32) << 16 | (self.1 as u32) << 8 | self.2 as u32
-    }
-
-    pub fn from_u32(v: u32) -> Rgb {
-        Rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
-    }
 }
 
 impl Serialize for Rgb {

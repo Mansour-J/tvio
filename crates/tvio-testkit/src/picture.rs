@@ -192,6 +192,39 @@ mod tests {
     }
 
     #[test]
+    fn a_wrong_picture_is_kept_for_a_person_to_look_at() {
+        let dir = std::env::temp_dir().join(format!("tvio-heat-{}", std::process::id()));
+        let mut spot = flat(100);
+        spot.rgba[..160].fill(120);
+        let e = spot.check_or_save(&flat(100), Tolerance::EXACT, &dir, "x");
+        assert!(e.unwrap_err().starts_with("40 of 256 pixels near 0,0"));
+        assert!(Picture::load(&dir.join("x-got.png")).unwrap().rgba[..3] == [120; 3]);
+        assert!(Picture::load(&dir.join("x-want.png")).unwrap() == flat(100));
+        let heat = Picture::load(&dir.join("x-difference.png")).unwrap();
+        assert_eq!((&heat.rgba[..4], &heat.rgba[396..400]), (&[160, 30, 30, 255][..], &[0, 25, 25, 255][..]));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn every_kind_of_png_can_be_read() {
+        let path = std::env::temp_dir().join(format!("tvio-kinds-{}.png", std::process::id()));
+        for (kind, data, want) in [
+            (png::ColorType::Grayscale, &[7u8][..], [7, 7, 7, 255]),
+            (png::ColorType::GrayscaleAlpha, &[7, 8], [7, 7, 7, 8]),
+            (png::ColorType::Rgba, &[1, 2, 3, 4], [1, 2, 3, 4]),
+        ] {
+            let mut e = png::Encoder::new(File::create(&path).unwrap(), 1, 1);
+            e.set_color(kind);
+            e.write_header().unwrap().write_image_data(data).unwrap();
+            assert_eq!(Picture::load(&path).unwrap().rgba, want, "{kind:?}");
+        }
+        std::fs::write(&path, "not a picture").unwrap();
+        assert!(Picture::load(&path).err().unwrap().starts_with("cannot read "));
+        std::fs::remove_file(&path).unwrap();
+        assert!(flat(1).save(&std::env::temp_dir()).unwrap_err().starts_with("cannot save "));
+    }
+
+    #[test]
     fn survives_a_round_trip_through_png() {
         let path = std::env::temp_dir().join(format!("tvio-picture-{}.png", std::process::id()));
         let p = Picture { w: 2, h: 1, rgba: vec![1, 2, 3, 255, 250, 251, 252, 255] };

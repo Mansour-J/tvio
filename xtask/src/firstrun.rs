@@ -3,12 +3,7 @@
 //! "Don't allow", "Cancel". The remote's buttons do the work, as a person's would.
 
 use crate::device::Device;
-use crate::tools::Res;
-use std::time::Duration;
-
-fn pause(ms: u64) {
-    std::thread::sleep(Duration::from_millis(ms));
-}
+use crate::tools::{Res, pause};
 
 /// Answers that turn something down, in any capitalisation.
 const REFUSALS: [&str; 15] = [

@@ -75,6 +75,10 @@ Without your own signing key, the release build is signed with the project's tes
 says so. To sign with yours, set `TVIO_KEYSTORE`, `TVIO_KEYSTORE_PASSWORD` and
 `TVIO_KEY_ALIAS`.
 
+For Google Play, `cargo xtask bundle` makes `out/tvio-0.1.0.aab`, signed with the same key and
+offered to televisions only. It needs Google's
+[bundletool](https://github.com/google/bundletool/releases): set `TVIO_BUNDLETOOL` to its file.
+
 Install it with `adb install out/tvio-0.1.0.apk`, or copy it to the television and open it
 with a file manager.
 
@@ -106,7 +110,8 @@ Things to know:
 ## Privacy
 
 Tvio keeps everything on the device. It asks for network access only to fetch posters for
-Continue watching, and fetches nothing else. Backups are files you choose to save.
+Continue watching, and fetches nothing else. Backups are files you choose to save. The whole
+policy is at [tvio.mansour.co.nz/privacy](https://tvio.mansour.co.nz/privacy.html).
 
 ## For developers
 

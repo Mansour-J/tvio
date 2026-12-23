@@ -30,11 +30,14 @@ pub enum Page {
     },
     Hidden,
     HomeButton,
+    /// What catching the Home button involves, and whether the user agrees to it.
+    CatchHome,
     StartApp,
     Lock,
     Backup,
     Tests,
     About,
+    Privacy,
     Plugins,
 }
 
@@ -97,6 +100,9 @@ pub enum Act {
     Hud,
     ClearArt,
     Open(System),
+    /// The user agrees to what `Page::CatchHome` says: Android's own switch comes next.
+    AgreeToCatch,
+    Close,
     /// Switches a plugin on or off, by package.
     Plugin(String),
     /// Opens a plugin's own screen for setting it up.
@@ -147,8 +153,10 @@ fn plain(label: impl Into<String>, value: impl Into<String>, act: Act) -> Item {
 impl Launcher {
     pub(crate) fn open(&mut self, now: Time, page: Page) {
         let (title, note, items) = self.build(&page);
+        // What is being agreed to has to be heard before the choice.
+        let why = if page == Page::CatchHome { format!(" {note}") } else { String::new() };
+        let spoken = items.first().map(|i| format!("{title}.{why} {}", i.label));
         let note = self.wrap_note(&note);
-        let spoken = items.first().map(|i| format!("{title}. {}", i.label));
         // Come back to where you were: a page chosen from a list keeps its current value lit.
         let focus = items.iter().position(|i| self.is_current(&i.act)).unwrap_or(0);
         let scroll = Spring::new(0.0, 0.24, 0.005);
@@ -396,6 +404,11 @@ impl Launcher {
                 self.dirty = true;
             }
             (Act::Open(s), _) => self.emit(Effect::Open(s)),
+            (Act::AgreeToCatch, _) => {
+                self.close_panel(now);
+                self.emit(Effect::Open(System::Accessibility));
+            }
+            (Act::Close, _) => self.close_panel(now),
             (Act::PluginSetup(package), _) => self.emit(Effect::PluginSetup(package)),
             (Act::Plugin(package), _) => {
                 if !self.cfg.plugins.remove(&package) {
@@ -630,8 +643,25 @@ impl Launcher {
                         plain(
                             t("home.catch"),
                             on(self.host.home_button_caught),
-                            Act::Open(System::Accessibility),
+                            // Switching it off again needs no explaining.
+                            if self.host.home_button_caught {
+                                Act::Open(System::Accessibility)
+                            } else {
+                                Act::Go(Page::CatchHome)
+                            },
                         ),
+                    ],
+                )
+            }
+            // Google Play asks for this before an accessibility service: what it sees and why,
+            // by itself, with a clear yes and no. Leaving with Back is a no.
+            Page::CatchHome => {
+                note = t("catch.note");
+                (
+                    t("home.catch"),
+                    vec![
+                        item(t("catch.agree"), Icon::Check, Act::AgreeToCatch),
+                        item(t("catch.decline"), Icon::Left, Act::Close),
                     ],
                 )
             }
@@ -716,8 +746,13 @@ impl Launcher {
                     vec![
                         plain(t("about.hud"), on(self.hud), Act::Hud),
                         item(t("about.clear_art"), Icon::Trash, Act::ClearArt),
+                        item(t("page.privacy"), Icon::Lock, Act::Go(Page::Privacy)),
                     ],
                 )
+            }
+            Page::Privacy => {
+                note = t("privacy.note");
+                (t("page.privacy"), vec![item(t("privacy.close"), Icon::Check, Act::Close)])
             }
         };
         (title, note, items)

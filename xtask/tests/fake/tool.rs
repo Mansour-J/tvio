@@ -58,10 +58,14 @@ fn main() {
             if let Some(dex) = after("--output") {
                 put(&dex.join("classes.dex"), b"dex");
             }
+            if let Some(bundle) = args.iter().find_map(|a| a.strip_prefix("--output=")) {
+                put(Path::new(bundle), b"bundle");
+            }
             if let Some(apk) = after("--out") {
                 put(&apk, b"signed");
             }
         }
+        "jarsigner" => put(&after("-signedjar").expect("an output"), b"signed"),
         "keytool" => put(&after("-keystore").expect("a file"), b"key"),
         "curl" => put(&after("-o").expect("a file"), b"made-up launcher"),
         "rustc" => println!("rustc 1.99.0"),

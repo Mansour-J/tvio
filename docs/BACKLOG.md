@@ -11,6 +11,8 @@ as #12.
 
 ## Now
 
+- **Google Play** — A bundle for televisions, consent before **Catch the Home button**, and a privacy policy. Still to do: the store listing, the accessibility declaration with its video, and a closed test with 12 people for 14 days. `android` `medium`
+
 ## Next
 
 - **Linen from the first frame** — Android shows the window's dark background before Tvio draws, so Linen can flash dark at start. Keep the last wall colour where the window can use it. `android` `small`

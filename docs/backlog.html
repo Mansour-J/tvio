@@ -70,7 +70,7 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 <header>
   <p class="kicker">Tvio</p>
   <h1>Backlog</h1>
-  <p class="lede">28 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
+  <p class="lede">29 items. Made from <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BACKLOG.md">docs/BACKLOG.md</a>; change that file and run <code>cargo xtask backlog</code>.</p>
 </header>
 <fieldset class="filters">
   <legend>Show</legend>
@@ -85,8 +85,14 @@ body:has(#area-docs:checked) label[for="area-docs"] { background: var(--lamp); c
 </fieldset>
 <main class="board">
   <section class="column now" aria-labelledby="col-now">
-    <h2 id="col-now">Now <span class="count">0</span></h2>
-    <p class="none">Nothing here at the moment.</p>
+    <h2 id="col-now">Now <span class="count">1</span></h2>
+    <ul>
+      <li class="item" data-area="android">
+        <h3>Google Play</h3>
+        <p>A bundle for televisions, consent before **Catch the Home button**, and a privacy policy. Still to do: the store listing, the accessibility declaration with its video, and a closed test with 12 people for 14 days.</p>
+        <p class="tags"><span class="tag area">android</span><span class="tag size medium">medium</span></p>
+      </li>
+    </ul>
   </section>
   <section class="column next" aria-labelledby="col-next">
     <h2 id="col-next">Next <span class="count">5</span></h2>

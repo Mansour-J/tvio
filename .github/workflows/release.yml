@@ -45,11 +45,19 @@ jobs:
         run: |
           cargo xtask apk --release
           cargo xtask plugin watched-lately --release
+          cargo xtask bundle
           cd out
           # Also under a name that stays the same, for tvio.mansour.co.nz/get.
           cp "tvio-$VERSION.apk" tvio.apk
           sha256sum "tvio-$VERSION.apk" tvio.apk tvio-watched-lately.apk > SHA256SUMS
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "tvio-$VERSION.apk"
+
+      # For uploading to Google Play by hand, so not part of the public release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvio-google-play
+          path: out/tvio-*.aab
+          if-no-files-found: error
 
       - name: Publish
         env:

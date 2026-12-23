@@ -37,10 +37,6 @@ impl Soft {
         &self.out
     }
 
-    pub fn textures(&self) -> usize {
-        self.textures.len()
-    }
-
     pub fn apply(&mut self, uploads: Vec<Upload>) {
         for u in uploads {
             match u {

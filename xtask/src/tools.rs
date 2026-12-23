@@ -2,6 +2,8 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
+use std::time::Duration;
 
 pub type Res<T = ()> = Result<T, String>;
 
@@ -9,8 +11,25 @@ pub type Res<T = ()> = Result<T, String>;
 pub const TARGET_SDK: u32 = 36;
 pub const MIN_SDK: u32 = 21;
 
+/// The project's folder. The tests in `xtask/tests` name another in `TVIO_ROOT`, so that
+/// nothing they do touches this one.
 pub fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask is a folder inside the project")
+    static ROOT: OnceLock<PathBuf> = OnceLock::new();
+    ROOT.get_or_init(|| match std::env::var_os("TVIO_ROOT") {
+        Some(elsewhere) => elsewhere.into(),
+        None => Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("xtask is inside the project").into(),
+    })
+}
+
+/// How long to wait for something a television does. The tests' made-up television needs no
+/// time for anything, so with `TVIO_ROOT` set it is a hundredth of that.
+pub fn wait(ms: u64) -> Duration {
+    let whole = Duration::from_millis(ms);
+    if std::env::var_os("TVIO_ROOT").is_some() { whole / 100 } else { whole }
+}
+
+pub fn pause(ms: u64) {
+    std::thread::sleep(wait(ms));
 }
 
 pub trait Run {

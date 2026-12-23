@@ -1,10 +1,10 @@
 //! Television emulators. They live inside the project, so they never mix with your own.
 
 use crate::device::Device;
-use crate::tools::{Res, Run, Sdk, root, write};
+use crate::tools::{Res, Run, Sdk, pause, root, wait, write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 const KINDS: [&str; 4] = ["google-tv", "android-tv", "google-tv-ps16k", "android-tv-ps16k"];
 
@@ -113,11 +113,11 @@ pub fn start(api: u32, windowed: bool) -> Res {
         .map_err(|e| format!("cannot start the emulator: {e}"))?;
     println!("Starting Android API {api}; its messages go to {}", log.display());
     let began = Instant::now();
-    while began.elapsed() < Duration::from_secs(300) {
+    while began.elapsed() < wait(300_000) {
         if let Ok(Some(_)) = running.try_wait() {
             return Err(format!("the emulator stopped; see {}", log.display()));
         }
-        std::thread::sleep(Duration::from_secs(1));
+        pause(1000);
         let up = Device::pick(Some(serial(api))).and_then(|d| d.property("sys.boot_completed"));
         if up.is_ok_and(|v| v == "1") {
             println!("Ready after {:.0} s: {}", began.elapsed().as_secs_f32(), serial(api));

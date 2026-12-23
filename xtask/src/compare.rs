@@ -9,7 +9,7 @@ use crate::catalogue;
 use crate::device::Device;
 use crate::firstrun;
 use crate::matrix::today;
-use crate::tools::{Res, Run, read, root, write};
+use crate::tools::{Res, Run, pause, read, root, write};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -17,11 +17,6 @@ use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::time::Duration;
-
-fn pause(ms: u64) {
-    std::thread::sleep(Duration::from_millis(ms));
-}
 
 /// Linux key codes, as sent by the hardware.
 #[derive(Clone, Copy)]

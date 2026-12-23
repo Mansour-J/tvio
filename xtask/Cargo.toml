@@ -6,6 +6,17 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+default-run = "xtask"
+
+[[bin]]
+name = "xtask"
+path = "src/main.rs"
+
+# Stands in for adb, javac and every other program the commands run, in the tests.
+[[bin]]
+name = "fake-tool"
+path = "tests/fake/tool.rs"
+test = false
 
 [dependencies]
 crc32fast = "1"

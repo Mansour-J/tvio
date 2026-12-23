@@ -231,6 +231,59 @@ mod tests {
     use crate::{Headless, Scenario};
     use std::net::{TcpListener, TcpStream};
 
+    /// A far end that has already said everything it is going to say.
+    struct Canned(std::io::Cursor<Vec<u8>>, Vec<u8>);
+
+    impl Read for Canned {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.0.read(buf)
+        }
+    }
+
+    impl Write for Canned {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.1.write(buf)
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn canned(says: &str) -> Client<Canned> {
+        let far = Canned(std::io::Cursor::new(says.into()), Vec::new());
+        Client { stream: BufReader::new(far), size: (0, 0) }
+    }
+
+    #[test]
+    fn a_far_end_that_breaks_off_or_talks_nonsense_is_reported() {
+        assert!(canned("").view().unwrap_err().starts_with("lost the connection"));
+        assert!(canned("what?\n").view().unwrap_err().starts_with("lost the connection"));
+        assert!(canned("ok 9\n{").view().unwrap_err().starts_with("lost the connection"));
+        assert!(canned("ok 2\n{}").view().unwrap_err().starts_with("odd reply to \"view\""));
+        assert_eq!(canned("err 4\nbusy").view().unwrap_err(), "busy");
+    }
+
+    #[test]
+    fn leaving_it_alone_counts_the_frames_it_drew() {
+        let stats =
+            serde_json::to_string(&FrameStats { frames: 7, missed: 0, typical_ms: 0.0, worst_ms: 0.0 })
+                .unwrap();
+        let mut c = canned(&format!("ok 0\nok {}\n{stats}", stats.len()));
+        assert_eq!(c.wait(0.0), Ok(7));
+        assert_eq!(c.stream.get_ref().1, b"stats reset\nstats\n");
+    }
+
+    #[test]
+    fn a_picture_that_ends_early_is_refused() {
+        let mut p = pack_picture(1, 1, &[1, 2, 3, 4]);
+        assert!(unpack_picture(&p).is_ok());
+        // Says it is larger than what follows.
+        p[0] = 2;
+        assert_eq!(unpack_picture(&p).err().unwrap(), "the picture was cut short");
+        assert_eq!(unpack_picture(&p[..5]).err().unwrap(), "the picture was cut short");
+    }
+
     /// A headless launcher at the far end of a real socket.
     fn far_away() -> TcpStream {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();

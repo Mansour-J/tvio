@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speed: Tvio</title>
-<meta name="description" content="How fast Tvio is: measured against Projectivy, FLauncher and TV Launcher on the same TV emulator, and how it stays quick on cheap TV boxes.">
+<meta name="description" content="How fast Tvio is compared with three other TV home screen apps, and why it stays quick on older and cheaper TVs.">
 <link rel="canonical" href="https://tvio.mansour.co.nz/speed.html">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0F0E0E">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tvio.mansour.co.nz/speed.html">
 <meta property="og:title" content="How fast Tvio is">
-<meta property="og:description" content="Measured against three other launchers on the same TV emulator.">
+<meta property="og:description" content="How Tvio compares with three other TV home screen apps.">
 <meta property="og:image" content="https://tvio.mansour.co.nz/img/social.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -57,15 +57,15 @@
     <div class="wrap">
       <p class="eyebrow">Speed</p>
       <h1>Built for the TV you already have.</h1>
-      <p class="lede">A home screen gets opened more than any other app, often on the cheapest hardware in the house. Tvio is built for that.</p>
+      <p class="lede">Many TVs are slow, and get slower with age. Tvio is small and light, so your TV has less to do.</p>
       <div class="bench" style="margin-top: 48px;" role="region" aria-labelledby="bench-title">
         <div class="bench-head">
-          <h2 id="bench-title">Measured against three other launchers</h2>
-          <p>Same TV emulator, same 40 apps, middle of three rounds. Shorter is better.</p>
+          <h2 id="bench-title">How Tvio compares</h2>
+          <p>We tested Tvio and three other home screen apps in the same way. Shorter bars are better.</p>
         </div>
         <div class="charts">
           <figure class="chart">
-            <figcaption>Opens in<span>milliseconds, from the Home button</span></figcaption>
+            <figcaption>Time to open<span>after pressing Home (1,000 ms is one second)</span></figcaption>
             <ol>
               <li class="us" title="Tvio 0.1: 441 ms"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.479"></span></span><span class="value">441 ms</span></li>
               <li title="TV Launcher 1.6.3: 462 ms"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.502"></span></span><span class="value">462 ms</span></li>
@@ -74,7 +74,7 @@
             </ol>
           </figure>
           <figure class="chart">
-            <figcaption>Processor, while moving<span>milliseconds of work each second</span></figcaption>
+            <figcaption>How hard the TV works<span>while you move around the screen</span></figcaption>
             <ol>
               <li class="us" title="Tvio 0.1: 108 ms/s"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.206"></span></span><span class="value">108</span></li>
               <li title="TV Launcher 1.6.3: 161 ms/s"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.307"></span></span><span class="value">161</span></li>
@@ -83,7 +83,7 @@
             </ol>
           </figure>
           <figure class="chart">
-            <figcaption>Memory<span>megabytes, at rest on the home screen</span></figcaption>
+            <figcaption>Memory used<span>less leaves more for your other apps</span></figcaption>
             <ol>
               <li class="us" title="Tvio 0.1: 20 MB"><span class="name">Tvio</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.233"></span></span><span class="value">20 MB</span></li>
               <li title="TV Launcher 1.6.3: 28 MB"><span class="name">TV Launcher*</span><span class="track" aria-hidden="true"><span class="bar" style="--v: 0.326"></span></span><span class="value">28 MB</span></li>
@@ -92,7 +92,7 @@
             </ol>
           </figure>
         </div>
-        <p class="note">Left alone, Tvio and TV Launcher used no processor time at all. FLauncher moved most smoothly. *TV Launcher shows at most 14 apps, so it had less to draw. Measured on an emulator on a desktop computer: this shows how the launchers compare on one machine, not how fast any of them will be on your TV. <a href="#compare-title">Every figure</a>, and <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">how to run it yourself</a>.</p>
+        <p class="note">FLauncher moved most smoothly. *TV Launcher shows at most 14 apps, so it had less to do. We tested on a TV simulated on a computer, so the times on your own TV will be different. <a href="#compare-title">See all the results</a>.</p>
       </div>
     </div>
   </div>
@@ -103,40 +103,38 @@
         <h2 id="speed-title" class="vh">How it stays quick</h2>
         <ul class="points">
           <li>
-            <h3>It draws everything itself</h3>
-            <p>A small Rust core draws every frame through OpenGL ES 2.0: one path, on every TV chip, old or new.</p>
+            <h3>It's small</h3>
+            <p>Tvio is a tiny app, so there's less for your TV to load.</p>
           </li>
           <li>
-            <h3>One texture read per pixel</h3>
-            <p>Artwork is resized once, with its rounded corners baked in, so even the weakest graphics chips have room to spare. A spotlight's big picture is made once at its own size.</p>
+            <h3>It gets pictures ready once</h3>
+            <p>Tvio prepares each picture once and then reuses it, so moving around is easy work even for a basic TV.</p>
           </li>
           <li>
-            <h3>Nothing moves, nothing runs</h3>
-            <p>When the screen is still, Tvio draws nothing and runs no timers. It wakes only when you press a button or something changes.</p>
+            <h3>It rests when you do</h3>
+            <p>When nothing is changing on the screen, Tvio stops working. It starts again when you press a button or there's something new to show.</p>
           </li>
           <li>
-            <h3>The first picture comes first</h3>
-            <p>Tvio lays out its first picture from what it saved last time, before Android has been asked anything.</p>
+            <h3>It remembers your screen</h3>
+            <p>Tvio saves how your home screen looked last time, so it can show it again straight away.</p>
           </li>
         </ul>
       </div>
       <div>
         <div class="stats">
-          <div class="stat"><b>0</b><span>frames drawn while left alone, spotlight included</span></div>
-          <div class="stat"><b>&lt;4&nbsp;ms</b><span>of processor time per frame, at most</span></div>
-          <div class="stat"><b>4.5&nbsp;MB</b><span>for all four kinds of processor</span></div>
-          <div class="stat"><b>33/33</b><span>reference pictures right on Google's Android&nbsp;16 TV emulator</span></div>
+          <div class="stat"><b>At rest</b><span>whenever nothing on the screen is changing</span></div>
+          <div class="stat"><b>1.3&nbsp;MB</b><span>to install in our test, smaller than many photos</span></div>
         </div>
-        <p class="note">Measured on Google's TV emulators in December 2026. Emulators say nothing about a real TV's speed, so <a href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">reports from real devices</a> come next. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">How it's measured</a>.</p>
+        <p class="note">Tested in December 2026 on a TV simulated on a computer. We haven't measured the speed on real TVs yet. For the technical details, see <a href="https://github.com/Mansour-J/tvio/blob/main/docs/PERFORMANCE.md">how it's measured</a>.</p>
       </div>
     </div>
     <div class="wrap compare">
-      <h3 id="compare-title">Side by side</h3>
-      <p class="lede">Tvio and three other launchers on the same Android&nbsp;16 TV emulator, each given the same 40 made-up apps and measured in turns, over three rounds. Middle values; lower is better, except for smoothness.</p>
+      <h3 id="compare-title">All the results</h3>
+      <p class="lede">For anyone who likes the numbers. Each app was tested three times with the same 40 made-up apps, and these are the middle results. Lower is better, except for smoothness.</p>
       <div class="table" role="region" aria-labelledby="compare-title" tabindex="0">
         <table>
           <thead>
-            <tr><th scope="col">Launcher</th><th scope="col">Opens in</th><th scope="col">Smoothness</th><th scope="col">Processor, moving</th><th scope="col">Processor, idle</th><th scope="col">Memory</th><th scope="col">Size</th></tr>
+            <tr><th scope="col">App</th><th scope="col">Opens in</th><th scope="col">Smoothness</th><th scope="col">Work, in use</th><th scope="col">Work, at rest</th><th scope="col">Memory</th><th scope="col">App size</th></tr>
           </thead>
           <tbody>
             <tr class="us"><th scope="row">Tvio 0.1</th><td>441 ms</td><td>90.0 %</td><td>108 ms/s</td><td>0 ms/min</td><td>20 MB</td><td>1.3 MB</td></tr>
@@ -146,17 +144,17 @@
           </tbody>
         </table>
       </div>
-      <p class="note">FLauncher moved most smoothly. Tvio opened fastest and used the least processor time and memory. *TV Launcher shows at most 14 apps, so it had less to draw. Measured in December 2026 on an emulator running on a desktop computer, not on a TV: the figures show how the launchers compare on the same machine, not how fast any of them will be on yours. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">Every figure, the method, and how to run it yourself</a>.</p>
+      <p class="note">FLauncher moved most smoothly. Tvio opened fastest and used the least memory. "Work" is how long the TV's processor was busy: in each second while in use, and in each minute at rest. *TV Launcher shows at most 14 apps, so it had less to do. Tested in December 2026 on a TV simulated on a computer, so your own TV will give different numbers. <a href="https://github.com/Mansour-J/tvio/blob/main/docs/BENCHMARK.md">How we tested (technical)</a>.</p>
     </div>
   </section>
 
   <section class="cta" aria-labelledby="cta-title">
     <div class="wrap">
-      <h2 id="cta-title">Feel the difference.</h2>
-      <p>Install it on your own TV, and if you can, send us how it runs there.</p>
+      <h2 id="cta-title">Try it on your TV.</h2>
+      <p>It takes a few minutes, and you can go back to your old home screen whenever you like.</p>
       <div class="actions">
         <a class="button primary" href="/install.html">Install Tvio</a>
-        <a class="button quiet" href="https://github.com/Mansour-J/tvio/blob/main/devices/README.md">Add your TV</a>
+        <a class="button quiet" href="/install.html#devices">Will it run on my TV?</a>
       </div>
     </div>
   </section>
@@ -166,7 +164,7 @@
   <div class="wrap foot">
     <div class="about">
       <a class="brand" href="/" aria-label="Tvio, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>Tvio</a>
-      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+      <p>A free, simple home screen for Android TV and Google TV. No sign-up, adverts or tracking.</p>
     </div>
     <nav aria-label="Site">
       <h2>Tvio</h2>

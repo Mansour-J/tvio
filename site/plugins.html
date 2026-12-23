@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugins: Tvio</title>
-<meta name="description" content="Plugins for Tvio. Watched Lately brings what you were part way through on Plex, Jellyfin, Emby, Kodi and Stremio to your TV's home screen. You can also write your own.">
+<meta name="description" content="Plugins are extra apps that add your shows to Tvio. Watched Lately shows what you haven't finished watching on Plex, Jellyfin, Emby, Kodi and Stremio.">
 <link rel="canonical" href="https://tvio.mansour.co.nz/plugins.html">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#0F0E0E">
@@ -56,12 +56,12 @@
   <div class="hero" style="padding-bottom: 40px;">
     <div class="wrap">
       <p class="eyebrow">Plugins</p>
-      <h1>Bring in your media.</h1>
-      <p class="lede">A plugin is an app that gives Tvio rows of programmes. Tvio draws them like its own rows, and nothing from a plugin shows until you switch it on.</p>
+      <h1>Add your shows to Tvio.</h1>
+      <p class="lede">A plugin is a small extra app that adds more to your home screen, such as the shows you're watching. Plugins are optional: Tvio works well without them.</p>
       <ul class="chips" aria-label="On this page">
         <li><a href="#watched-lately">Watched Lately</a></li>
         <li><a href="#sample">Sample library</a></li>
-        <li><a href="#not-here">Netflix and the rest</a></li>
+        <li><a href="#not-here">Netflix and others</a></li>
         <li><a href="#write">Write your own</a></li>
       </ul>
     </div>
@@ -72,7 +72,7 @@
       <div class="head">
         <p class="eyebrow">Available</p>
         <h2 id="available-title">Two plugins so far.</h2>
-        <p>Both are open source, in the same repository as Tvio. Install one and it appears in Settings, Plugins, switched off.</p>
+        <p>Most people will want Watched Lately. The other is for people who make plugins.</p>
       </div>
       <div class="plugin-list">
         <a class="theme-card" href="#watched-lately">
@@ -81,7 +81,7 @@
         </a>
         <a class="theme-card" href="#sample">
           <img src="/img/spotlight-off-960.webp" width="960" height="540" loading="lazy" alt="The Sample library's Up next row as one line of cards, with Low Tide Radio selected.">
-          <div><span><b>Sample library</b><br><span class="by">Made-up rows to try plugins with, and to copy from</span></span><span class="pill quiet">For developers</span></div>
+          <div><span><b>Sample library</b><br><span class="by">Made-up shows, for people making their own plugin</span></span><span class="pill quiet">For developers</span></div>
         </a>
       </div>
     </div>
@@ -92,21 +92,21 @@
       <div>
         <p class="eyebrow">Plugin</p>
         <h2 id="watched-title">Watched Lately</h2>
-        <p class="about">What you were part way through, from your media servers and apps, in one row at the top of your home screen. What comes next in each series sits in a row beside it.</p>
+        <p class="about">See the films and shows you haven't finished, together at the top of your home screen. The next episode of each series is there too.</p>
         <dl class="sets">
           <dt>Works with</dt><dd>Plex, Jellyfin, Emby, Kodi, Stremio</dd>
-          <dt>OK on a title</dt><dd>Opens it in that service's app, or plays it on Kodi</dd>
-          <dt>Shown as</dt><dd>A spotlight, or one line when Spotlight is off</dd>
-          <dt>Freshness</dt><dd>Read again each time you come home, at most once a minute</dd>
+          <dt>Press OK</dt><dd>Opens the show in its own app, or plays it on Kodi</dd>
+          <dt>Looks like</dt><dd>One large picture, or a simple row if Spotlight is off</dd>
+          <dt>Up to date</dt><dd>Checks for changes when you return to the home screen</dd>
         </dl>
         <div class="links">
           <a class="button primary small" href="#get">Get Watched Lately</a>
-          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/tree/main/plugins/watched-lately">The source</a>
+          <a class="button quiet small" href="https://github.com/Mansour-J/tvio/tree/main/plugins/watched-lately">View the code</a>
         </div>
       </div>
       <figure class="shot">
         <img class="on-tv" src="/img/watched-lately-960.webp" srcset="/img/watched-lately-960.webp 960w, /img/watched-lately-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="Tvio's home screen with the Watched Lately row as a spotlight: Harbour Lights, season 2 episode 5, 18 minutes left on Jellyfin, 62% watched, with a Resume button. Next up below has four more.">
-        <figcaption>Drawn by Tvio with made-up titles; yours come from your own servers.</figcaption>
+        <figcaption>These titles are made up. You'll see your own shows.</figcaption>
       </figure>
     </div>
   </section>
@@ -114,33 +114,33 @@
   <section id="services" aria-labelledby="services-title">
     <div class="wrap">
       <div class="head">
-        <h2 id="services-title">Connecting each one</h2>
-        <p>All on the TV, with the remote. Plex and Stremio show a code or a link to finish on your phone, and Jellyfin can too, so there's less to type.</p>
+        <h2 id="services-title">Connecting your apps</h2>
+        <p>Follow the steps on your TV. With Plex, Stremio and Jellyfin you can finish on your phone, so there's less to type with the remote.</p>
       </div>
       <div class="grid">
         <div class="card">
           <h3>Plex</h3>
-          <p>Enter a code at plex.tv/link on your phone, or scan it. Watched Lately then finds your servers and tries the one at home first, then from away, then Plex's relay.</p>
+          <p>Your TV shows a code. Scan it with your phone, or go to plex.tv/link and type it in. Watched Lately then finds your Plex library for you.</p>
         </div>
         <div class="card">
           <h3>Jellyfin</h3>
-          <p>It looks for servers on your network, or you type the address. Sign in with a Quick Connect code from your phone, or with your password, which is used once and not kept.</p>
+          <p>Watched Lately looks for Jellyfin in your home, or you can type its address. Sign in with a Quick Connect code on your phone, or with your password. Your password isn't saved.</p>
         </div>
         <div class="card">
           <h3>Emby</h3>
-          <p>Found on your network or by address, like Jellyfin. You sign in with your name and password, which go to your server once and aren't kept.</p>
+          <p>Watched Lately looks for Emby in your home, or you can type its address. Sign in with your name and password. Your password isn't saved.</p>
         </div>
         <div class="card">
           <h3>Kodi</h3>
-          <p>In Kodi, switch on remote control over HTTP and give it a name and password, then type Kodi's address. OK on a title plays it on that Kodi, wherever it is in the house.</p>
+          <p>In Kodi's settings, switch on "remote control via HTTP" and choose a name and password. Then type Kodi's address on your TV. When you pick a show, it plays on the device where Kodi is.</p>
         </div>
         <div class="card">
           <h3>Stremio</h3>
-          <p>Open a link on your phone, signed in to Stremio, or scan it. What you're part way through in your Stremio library shows on the TV, and OK opens it in Stremio.</p>
+          <p>Scan the code with your phone, or open the link, and sign in to Stremio. The shows you haven't finished then appear on your TV.</p>
         </div>
         <div class="card">
-          <h3>Several at once</h3>
-          <p>Connect as many as you have, even two Plex servers. They're read side by side and mixed by when you last watched, and one that's down doesn't hold up the others.</p>
+          <h3>Use more than one?</h3>
+          <p>Connect as many as you like. Your shows appear together, with the ones you watched last at the front.</p>
         </div>
       </div>
     </div>
@@ -153,15 +153,15 @@
           <h2 id="private-title">It stays on your TV.</h2>
         </div>
         <ul class="points tight">
-          <li><h3>Only to the services you connect</h3><p>Watched Lately talks to your servers and the services' own sign-in pages, and to nobody else. There's no account with us and nothing is counted.</p></li>
-          <li><h3>Kept out of backups</h3><p>Sign-ins are stored in Watched Lately's own space on the TV and left out of cloud backups and phone-to-TV transfers.</p></li>
-          <li><h3>Only Tvio may ask</h3><p>Other apps can't read the rows, and the cards carry a signed link, so no other app can make Watched Lately open something.</p></li>
-          <li><h3>Pictures from your servers</h3><p>Artwork is only fetched with your sign-in from the server it belongs to, and kept on the TV while it's in the row.</p></li>
+          <li><h3>Nothing is sent to us</h3><p>Watched Lately only talks to the apps you connect. You don't need an account with us, and we don't track you.</p></li>
+          <li><h3>Your sign-ins stay on your TV</h3><p>They aren't copied to online backups or to other devices.</p></li>
+          <li><h3>Other apps can't look</h3><p>Only Tvio can see the list of what you've been watching.</p></li>
+          <li><h3>Pictures come from your own library</h3><p>They're kept on your TV only while the show is on your home screen.</p></li>
         </ul>
       </div>
       <figure class="shot">
         <img class="on-tv" src="/img/watched-lately-setup-960.webp" srcset="/img/watched-lately-setup-960.webp 960w, /img/watched-lately-setup-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 640px" width="960" height="540" loading="lazy" alt="Watched Lately's set-up screen on a TV: a Jellyfin server and a Kodi connected, each with how many titles are part way through and up next, a Remove button for each, and buttons to connect Plex, Jellyfin, Emby, Kodi or Stremio.">
-        <figcaption>The set-up screen, opened from Tvio's Settings.</figcaption>
+        <figcaption>This is where you connect your apps. Open it from Tvio's Settings.</figcaption>
       </figure>
     </div>
   </section>
@@ -170,16 +170,16 @@
     <div class="wrap">
       <div class="head">
         <h2 id="not-here-title">What it can't show</h2>
-        <p>Some services keep what you watch to themselves. Watched Lately leaves them out rather than ask for your password to read their website.</p>
+        <p>Some apps don't share what you've been watching, so Watched Lately can't show it.</p>
       </div>
       <div class="grid two">
         <div class="card">
           <h3>Netflix, Disney+, Prime Video and YouTube</h3>
-          <p>They don't let other apps see your history. Some tell the TV what you're part way through, though, and those appear in Tvio's own Continue watching row with no plugin at all.</p>
+          <p>These don't work with Watched Lately. But some of them tell your TV what you haven't finished. If they do, you'll see it in Tvio's own Continue watching row, with no plugin needed.</p>
         </div>
         <div class="card">
           <h3>Infuse</h3>
-          <p>Infuse runs only on Apple devices and has no way for other apps to read what you watched. Infuse can tell a Plex, Jellyfin or Emby server it plays from what you watched, and when it does, Watched Lately shows it from there.</p>
+          <p>Infuse only runs on Apple devices, so Watched Lately can't connect to it. If you use Infuse with Plex, Jellyfin or Emby, connect that instead. Shows you've started may appear from there.</p>
         </div>
       </div>
     </div>
@@ -188,17 +188,17 @@
   <section id="get" aria-labelledby="get-title">
     <div class="wrap">
       <div class="head">
-        <h2 id="get-title">Getting Watched Lately</h2>
-        <p>Install it as you installed Tvio: in Downloader, type <code>tvio.mansour.co.nz/get/watched-lately</code>. The <a href="/install.html">install guide</a> has every step.</p>
+        <h2 id="get-title">How to get Watched Lately</h2>
+        <p>You'll need Tvio on your TV first. The <a href="/install.html">install guide</a> shows you how.</p>
       </div>
       <ol class="steps">
-        <li>Install it next to Tvio, in Downloader, from <code>tvio.mansour.co.nz/get/watched-lately</code>.</li>
+        <li>On your TV, open the <b>Downloader</b> app and type <code>tvio.mansour.co.nz/get/watched-lately</code>. Press <b>Go</b>, then <b>Install</b>.</li>
         <li>In Tvio, open <b>Settings</b>, then <b>Plugins</b>, and switch on <b>Watched Lately</b>.</li>
-        <li>Choose <b>Set up Watched Lately</b> just below it and connect a service. The row appears on your home screen.</li>
+        <li>Choose <b>Set up Watched Lately</b> just below it and connect your app. Your shows then appear on your home screen.</li>
       </ol>
       <figure class="shot" style="margin-top: 40px; max-width: 760px;">
         <img src="/img/plugins-960.webp" srcset="/img/plugins-960.webp 960w, /img/plugins-1600.webp 1600w" sizes="(max-width: 900px) calc(100vw - 48px), 760px" width="960" height="540" loading="lazy" alt="Tvio's Settings, Plugins: Sample library switched on, Watched Lately off, Set up Watched Lately below it, and the Spotlight setting.">
-        <figcaption>Settings, Plugins: each plugin's switch, and its set-up when it has one.</figcaption>
+        <figcaption>Switch plugins on and off in Settings, Plugins.</figcaption>
       </figure>
     </div>
   </section>
@@ -228,7 +228,7 @@ cargo xtask plugin stand</code></pre>
     <div class="wrap split code">
       <div>
         <div class="head" style="margin-bottom: 28px;">
-          <p class="eyebrow">Write your own</p>
+          <p class="eyebrow">For developers: write your own</p>
           <h2 id="write-title">A plugin is a content provider.</h2>
           <p>Answer two questions, which rows and what's in them, and Tvio does the drawing. Any language that builds an Android app will do.</p>
         </div>
@@ -261,7 +261,7 @@ cargo xtask plugin stand</code></pre>
   <div class="wrap foot">
     <div class="about">
       <a class="brand" href="/" aria-label="Tvio, home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#211E1C"/><g fill="#FFB454" transform="translate(32 32) scale(0.9) translate(-54.5 -54)"><path d="M41,33h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/><path d="M41,49h27a5,5 0,0 1,0,10h-27a5,5 0,0 1,0,-10z"/><path d="M41,65h9a5,5 0,0 1,0,10h-9a5,5 0,0 1,0,-10z"/></g></svg>Tvio</a>
-      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+      <p>A free, simple home screen for Android TV and Google TV. No sign-up, adverts or tracking.</p>
     </div>
     <nav aria-label="Site">
       <h2>Tvio</h2>

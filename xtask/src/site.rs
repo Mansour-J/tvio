@@ -76,7 +76,7 @@ fn footer() -> String {
   <div class="wrap foot">
     <div class="about">
       <a class="brand" href="/" aria-label="Tvio, home">{BRAND}Tvio</a>
-      <p>A fast, open-source home screen for Android TV and Google TV. No accounts, adverts or tracking.</p>
+      <p>A free, simple home screen for Android TV and Google TV. No sign-up, adverts or tracking.</p>
     </div>
     <nav aria-label="Site">
       <h2>Tvio</h2>

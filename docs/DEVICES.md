@@ -15,9 +15,9 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 
 | Device | Status | Android | Processor | Graphics | Memory |
 |---|---|---|---|---|---|
+| [Google Chromecast with Google TV (4K)](#chromecast-google-tv-4k) | Battle-tested | 10 to 14 | Amlogic S905D3, 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
 | [Google TV Streamer](#google-tv-streamer) | Battle-tested | 14 | MediaTek MT8696, 4 × Cortex-A55 (found in its firmware; Google does not name the chip) | Imagination PowerVR GE9215 | 4 GB |
 | [Amazon Fire TV Stick 4K Max (2nd gen)](#fire-tv-stick-4k-max-2nd-gen) | Expected, untested | 11 | MediaTek MT8696T, 4 × Cortex-A55 | Imagination PowerVR GE9215 | 2 GB |
-| [Google Chromecast with Google TV (4K)](#chromecast-google-tv-4k) | Expected, untested | 10 to 14 | Amlogic S905D3, 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
 | [Google Chromecast with Google TV (HD)](#chromecast-google-tv-hd) | Expected, untested | 12 | Amlogic S805X2, 4 × Cortex-A35 | Arm Mali-G31 MP2 | 1.5 GB |
 | [NVIDIA Shield TV (2015 and 2017)](#nvidia-shield-tv-2015) | Expected, untested | 5.1 to 11 | NVIDIA Tegra X1 | NVIDIA, 256 cores | 3 GB |
 | [NVIDIA Shield TV and Shield TV Pro (2019)](#nvidia-shield-tv-2019) | Expected, untested | 9 to 11 | NVIDIA Tegra X1+ | NVIDIA, 256 cores | 2 GB; 3 GB in the Pro |
@@ -57,6 +57,15 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 
 ## Details
 
+### chromecast-google-tv-4k
+
+**Google Chromecast with Google TV (4K)**: Battle-tested.
+Stick, 2020. Google TV, Android 10 at launch; Android 14 from 2025.
+
+- Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).
+
+Sources: [1](https://support.google.com/chromecast/answer/3046409), [2](https://www.cnx-software.com/2020/10/01/google-chromecast-with-google-tv-runs-android-tv-os-ships-with-a-remote-control/), [3](https://9to5google.com/2025/06/24/new-android-14-chromecast-update/)
+
 ### google-tv-streamer
 
 **Google TV Streamer**: Battle-tested.
@@ -75,15 +84,6 @@ Stick, 2023. Fire OS 8, based on Android 11.
 - Since early 2026 Fire OS blocks the installation of some sideloaded apps. Whether Tvio is one of them is not known.
 
 Sources: [1](https://www.cnx-software.com/2023/09/22/amazon-fire-tv-stick-4k-max-2023-features-a-2-ghz-mediatek-mt8696t-cpu-support-wifi-6e/), [2](https://9to5google.com/2026/01/31/amazon-fire-tv-is-now-blocking-the-installation-of-some-sideloaded-apps/)
-
-### chromecast-google-tv-4k
-
-**Google Chromecast with Google TV (4K)**: Expected, untested.
-Stick, 2020. Google TV, Android 10 at launch; Android 14 from 2025.
-
-- Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).
-
-Sources: [1](https://support.google.com/chromecast/answer/3046409), [2](https://www.cnx-software.com/2020/10/01/google-chromecast-with-google-tv-runs-android-tv-os-ships-with-a-remote-control/), [3](https://9to5google.com/2025/06/24/new-android-14-chromecast-update/)
 
 ### chromecast-google-tv-hd
 

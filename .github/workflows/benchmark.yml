@@ -32,7 +32,7 @@ jobs:
     env:
       TVIO_EMULATOR_GPU: swiftshader_indirect
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/android
         with:
           emulator: true

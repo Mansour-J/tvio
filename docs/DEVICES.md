@@ -7,7 +7,7 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 - **Verified on hardware**: `cargo xtask tv report` ran on the device itself and every picture came out right.
 - **Battle-tested**: somebody uses Tvio on it as their own television. No report has run there yet, so nothing has been measured.
 - **Verified on emulator**: the same as on hardware, on Google's Android TV emulator. That checks Tvio against that version of Android, but says nothing about a real chip's speed.
-- **Expected, untested**: going by its published specifications, nothing stands in the way. Nobody has tried it yet.
+- **Testers wanted**: going by its published specifications, nothing stands in the way, but nobody has told us yet. Have one? [Tell us how it goes](https://github.com/Mansour-J/tvio/issues/new).
 - **Fails tests**: a report found pictures that came out wrong.
 - **Not supported**: Tvio cannot run there, for the reason given.
 
@@ -17,12 +17,12 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 |---|---|---|---|---|---|
 | [Google Chromecast with Google TV (4K)](#chromecast-google-tv-4k) | Battle-tested | 10 to 14 | Amlogic S905D3, 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
 | [Google TV Streamer](#google-tv-streamer) | Battle-tested | 14 | MediaTek MT8696, 4 × Cortex-A55 (found in its firmware; Google does not name the chip) | Imagination PowerVR GE9215 | 4 GB |
-| [Amazon Fire TV Stick 4K Max (2nd gen)](#fire-tv-stick-4k-max-2nd-gen) | Expected, untested | 11 | MediaTek MT8696T, 4 × Cortex-A55 | Imagination PowerVR GE9215 | 2 GB |
-| [Google Chromecast with Google TV (HD)](#chromecast-google-tv-hd) | Expected, untested | 12 | Amlogic S805X2, 4 × Cortex-A35 | Arm Mali-G31 MP2 | 1.5 GB |
-| [NVIDIA Shield TV (2015 and 2017)](#nvidia-shield-tv-2015) | Expected, untested | 5.1 to 11 | NVIDIA Tegra X1 | NVIDIA, 256 cores | 3 GB |
-| [NVIDIA Shield TV and Shield TV Pro (2019)](#nvidia-shield-tv-2019) | Expected, untested | 9 to 11 | NVIDIA Tegra X1+ | NVIDIA, 256 cores | 2 GB; 3 GB in the Pro |
-| [Xiaomi TV Box S (2nd Gen)](#xiaomi-tv-box-s-2nd-gen) | Expected, untested | not published | 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
-| [onn. (Walmart) Google TV 4K Pro](#onn-google-tv-4k-pro) | Expected, untested | 12 to 14 | Amlogic S905X4, 4 × Cortex-A55 | Arm Mali-G31 MP2 | 3 GB |
+| [Amazon Fire TV Stick 4K Max (2nd gen)](#fire-tv-stick-4k-max-2nd-gen) | Testers wanted | 11 | MediaTek MT8696T, 4 × Cortex-A55 | Imagination PowerVR GE9215 | 2 GB |
+| [Google Chromecast with Google TV (HD)](#chromecast-google-tv-hd) | Testers wanted | 12 | Amlogic S805X2, 4 × Cortex-A35 | Arm Mali-G31 MP2 | 1.5 GB |
+| [NVIDIA Shield TV (2015 and 2017)](#nvidia-shield-tv-2015) | Testers wanted | 5.1 to 11 | NVIDIA Tegra X1 | NVIDIA, 256 cores | 3 GB |
+| [NVIDIA Shield TV and Shield TV Pro (2019)](#nvidia-shield-tv-2019) | Testers wanted | 9 to 11 | NVIDIA Tegra X1+ | NVIDIA, 256 cores | 2 GB; 3 GB in the Pro |
+| [Xiaomi TV Box S (2nd Gen)](#xiaomi-tv-box-s-2nd-gen) | Testers wanted | not published | 4 × Cortex-A55 | Arm Mali-G31 MP2 | 2 GB |
+| [onn. (Walmart) Google TV 4K Pro](#onn-google-tv-4k-pro) | Testers wanted | 12 to 14 | Amlogic S905X4, 4 × Cortex-A55 | Arm Mali-G31 MP2 | 3 GB |
 | [Amazon Fire TV Stick 4K Select](#fire-tv-stick-4k-select) | Not supported |  |  |  |  |
 
 ## Emulators
@@ -41,18 +41,18 @@ Tvio runs on Android TV and Google TV from Android 5.0 (API 21), on any processo
 | 5.0 | 21 | Untested. Today's emulator cannot start Google's Android 5 TV images, so this needs a real device |
 | 5.1 | 22 | Untested. Today's emulator cannot start Google's Android 5 TV images, so this needs a real device |
 | 6.0 | 23 | Verified on emulator: [emulator-api-23](#emulator-api-23) |
-| 7.0 | 24 | Expected, untested |
-| 7.1 | 25 | Expected, untested |
-| 8.0 | 26 | Expected, untested |
-| 8.1 | 27 | Expected, untested |
+| 7.0 | 24 | Testers wanted |
+| 7.1 | 25 | Testers wanted |
+| 8.0 | 26 | Testers wanted |
+| 8.1 | 27 | Testers wanted |
 | 9 | 28 | Verified on emulator: [emulator-api-28](#emulator-api-28) |
-| 10 | 29 | Expected, untested |
-| 11 | 30 | Expected, untested |
-| 12 | 31 | Expected, untested |
-| 12L | 32 | Expected, untested |
-| 13 | 33 | Expected, untested |
+| 10 | 29 | Testers wanted |
+| 11 | 30 | Testers wanted |
+| 12 | 31 | Testers wanted |
+| 12L | 32 | Testers wanted |
+| 13 | 33 | Testers wanted |
 | 14 | 34 | Verified on emulator: [emulator-api-34](#emulator-api-34) |
-| 15 | 35 | Expected, untested |
+| 15 | 35 | Testers wanted |
 | 16 | 36 | Verified on emulator: [emulator-api-36](#emulator-api-36) |
 
 ## Details
@@ -77,7 +77,7 @@ Sources: [1](https://store.google.com/product/google_tv_streamer_specs), [2](htt
 
 ### fire-tv-stick-4k-max-2nd-gen
 
-**Amazon Fire TV Stick 4K Max (2nd gen)**: Expected, untested.
+**Amazon Fire TV Stick 4K Max (2nd gen)**: Testers wanted.
 Stick, 2023. Fire OS 8, based on Android 11.
 
 - Fire OS has its own home screen and no Google services, so Tvio would depend on its Home button service there.
@@ -87,7 +87,7 @@ Sources: [1](https://www.cnx-software.com/2023/09/22/amazon-fire-tv-stick-4k-max
 
 ### chromecast-google-tv-hd
 
-**Google Chromecast with Google TV (HD)**: Expected, untested.
+**Google Chromecast with Google TV (HD)**: Testers wanted.
 Stick, 2022. Google TV, Android 12.
 
 - With under 2.2 GB of memory Tvio keeps at most 16 MB of artwork (10 MB under 1.2 GB), and lets go of more when Android asks.
@@ -97,7 +97,7 @@ Sources: [1](https://support.google.com/chromecast/answer/3046409), [2](https://
 
 ### nvidia-shield-tv-2015
 
-**NVIDIA Shield TV (2015 and 2017)**: Expected, untested.
+**NVIDIA Shield TV (2015 and 2017)**: Testers wanted.
 Box, 2015. Android TV, Android 5.1 at launch; Android 11 from the end of 2021.
 
 - Units never updated past Android 5.1 are in the range nobody has tested, because today's emulator cannot start Android 5.
@@ -106,14 +106,14 @@ Sources: [1](https://en.wikipedia.org/wiki/Nvidia_Shield_TV)
 
 ### nvidia-shield-tv-2019
 
-**NVIDIA Shield TV and Shield TV Pro (2019)**: Expected, untested.
+**NVIDIA Shield TV and Shield TV Pro (2019)**: Testers wanted.
 Box, 2019. Android TV, Android 9 at launch; Android 11 from the end of 2021.
 
 Sources: [1](https://www.nvidia.com/en-us/shield/specs/), [2](https://en.wikipedia.org/wiki/Nvidia_Shield_TV)
 
 ### xiaomi-tv-box-s-2nd-gen
 
-**Xiaomi TV Box S (2nd Gen)**: Expected, untested.
+**Xiaomi TV Box S (2nd Gen)**: Testers wanted.
 Box. Google TV. Xiaomi's pages do not give the Android version.
 
 - Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).
@@ -122,7 +122,7 @@ Sources: [1](https://www.mi.com/global/product/xiaomi-tv-box-s-2nd-gen/specs)
 
 ### onn-google-tv-4k-pro
 
-**onn. (Walmart) Google TV 4K Pro**: Expected, untested.
+**onn. (Walmart) Google TV 4K Pro**: Testers wanted.
 Box, 2024. Google TV, Android 12 at launch; Android 14 from 2025.
 
 - Google TV keeps its own home screen; expect to use Tvio's Home button service (Settings, Home button).

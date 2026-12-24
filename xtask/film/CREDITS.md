@@ -55,7 +55,17 @@ owners' trademarks, shown only to say which app is meant; none of them endorses 
 | LocalSend | LocalSend's authors | Apache-2.0 | [banner](https://github.com/localsend/localsend/blob/c9c3e3fc01fbf96a835838b067a30f51787344bc/app/android/app/src/main/res/drawable/banner.png), [icon](https://github.com/localsend/localsend/blob/c9c3e3fc01fbf96a835838b067a30f51787344bc/app/android/app/src/main/ic_launcher-playstore.png) |
 | Wholphin | Wholphin's authors | GPL-2.0 | [banner](https://github.com/damontecres/Wholphin/blob/993188ddde026df7a4e5338cf82d2f57d78a48fe/app/src/main/res/mipmap-xhdpi/ic_banner.png), [icon](https://github.com/damontecres/Wholphin/blob/993188ddde026df7a4e5338cf82d2f57d78a48fe/app/src/main/ic_launcher-playstore.png) |
 
-Netflix, YouTube, Plex, Disney+, Prime Video, Kodi, Spotify, Stremio, Twitch and Emby are shown by
-name only, in Tvio's own letters on a plain card. Netflix, YouTube, Plex and Stremio ask for
-permission before their logos are used; for the others, permission was not established. Don't add a
-logo for any of them without it.
+Netflix, YouTube and Plex are shown with their logos, unaltered on a plain background, only to say
+which app is meant. They are their owners' trademarks, and none of them endorses Tvio. If an owner
+objects, empty the app's file name in `xtask/src/films.rs`, which shows its name in plain letters
+instead, delete its pictures here and run `cargo xtask pictures` and `cargo xtask film`.
+
+| App | Owner | From |
+| --- | --- | --- |
+| Netflix | Netflix, Inc. | [logo](https://commons.wikimedia.org/wiki/File:Netflix_2015_logo.svg), in Netflix's current red; [icon](https://commons.wikimedia.org/wiki/File:Netflix_2015_N_logo.svg) |
+| YouTube | Google LLC | [logo](https://commons.wikimedia.org/wiki/File:YouTube_2024.svg), [icon](https://commons.wikimedia.org/wiki/File:YouTube_full-color_icon_(2024).svg) |
+| Plex | Plex, Inc. | [logo](https://www.plex.tv/press/brand/), icon from plex.tv |
+
+Disney+, Prime Video, Kodi, Spotify, Stremio, Twitch and Emby are shown by name only, in Tvio's own
+letters on a plain card. Stremio asks for permission before its logo is used; for the others,
+permission was not established.

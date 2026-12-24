@@ -1,6 +1,6 @@
 //! The apps and shows in the product page's pictures and film. The films are real ones whose
-//! pictures anyone may use. The apps are real too: open-source ones have their own artwork, and
-//! the others, whose logos need their owners' permission, only their names in plain letters.
+//! pictures anyone may use. The apps are real too: open-source ones have their own artwork,
+//! Netflix, YouTube and Plex their logos, and the others only their names in plain letters.
 //! Where each picture is from, and who has to be credited, is in `xtask/film/CREDITS.md`.
 
 use crate::tools::{Res, root};
@@ -120,11 +120,11 @@ const FAVOURITES: usize = 6;
 /// Apps in the order they are shown, with what their pictures are called. One without a
 /// picture has its name in plain letters.
 const APPS: [(&str, &str); 20] = [
-    ("Netflix", ""),
+    ("Netflix", "netflix"),
     ("Jellyfin", "jellyfin"),
-    ("YouTube", ""),
+    ("YouTube", "youtube"),
     ("VLC", "vlc"),
-    ("Plex", ""),
+    ("Plex", "plex"),
     ("NOVA Video Player", "nova"),
     ("Disney+", ""),
     ("Moonlight", "moonlight"),

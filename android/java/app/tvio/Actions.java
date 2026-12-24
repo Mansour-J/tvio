@@ -56,6 +56,9 @@ final class Actions {
                         new Intent("android.search.action.GLOBAL_SEARCH"),
                         new Intent(Intent.ACTION_WEB_SEARCH));
                 break;
+            case Native.OPEN_HOME:
+                open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME));
+                break;
             case Native.OPEN_HOME_PICKER:
                 pickHome();
                 break;

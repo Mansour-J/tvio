@@ -622,6 +622,7 @@ impl Engine {
                     match what {
                         System::Settings => Tell::OpenSettings,
                         System::Search => Tell::OpenSearch,
+                        System::Home => Tell::OpenHome,
                         System::HomePicker => Tell::OpenHomePicker,
                         System::Accessibility => Tell::OpenAccessibility,
                         System::WatchAccess => Tell::AskWatchAccess,

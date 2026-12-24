@@ -21,15 +21,16 @@ expect focus "Cabin"
 press ok
 expect asked "launch cabin"
 
-# Back returns to the top, then to the start of that row.
+# Back returns to the top, then to the start of that row, then to the TV's own home screen.
 press back
 expect row "Continue watching"
 expect focus "Harbour Nights"
 press back
 expect focus "The Lighthouse Keepers"
+expect nothing asked
 press back
 expect focus "The Lighthouse Keepers"
-expect nothing asked
+expect asked "open home"
 
 press ok
 expect asked "program The Lighthouse Keepers"

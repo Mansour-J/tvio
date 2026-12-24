@@ -6,7 +6,7 @@ moves smoothly on cheap boxes, and does nothing at all while you're not using it
 Tvio is free and open source. It has no accounts, no adverts and no analytics, and it
 doesn't recommend anything.
 
-> **Status: 0.1.1, in use on two Google TV devices.** The automated checks have run on Google's
+> **Status: 0.1.2, in use on two Google TV devices.** The automated checks have run on Google's
 > TV emulators (Android 6.0, 9, 14 and 16) and on desktop graphics cards.
 > [docs/DEVICES.md](docs/DEVICES.md) says what has been checked where. A report from your
 > device is the most useful contribution you can make: see
@@ -68,18 +68,18 @@ To build one yourself:
 
 ```sh
 cargo xtask doctor          # says what's missing and how to get it
-cargo xtask apk --release   # out/tvio-0.1.1.apk
+cargo xtask apk --release   # out/tvio-0.1.2.apk
 ```
 
 Without your own signing key, the release build is signed with the project's test key and
 says so. To sign with yours, set `TVIO_KEYSTORE`, `TVIO_KEYSTORE_PASSWORD` and
 `TVIO_KEY_ALIAS`.
 
-For Google Play, `cargo xtask bundle` makes `out/tvio-0.1.1.aab`, signed with the same key and
+For Google Play, `cargo xtask bundle` makes `out/tvio-0.1.2.aab`, signed with the same key and
 offered to televisions only. It needs Google's
 [bundletool](https://github.com/google/bundletool/releases): set `TVIO_BUNDLETOOL` to its file.
 
-Install it with `adb install out/tvio-0.1.1.apk`, or copy it to the television and open it
+Install it with `adb install out/tvio-0.1.2.apk`, or copy it to the television and open it
 with a file manager.
 
 ### Making it the home screen

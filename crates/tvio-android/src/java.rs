@@ -32,6 +32,7 @@ pub enum Tell {
     Plugins = 15,
     /// Open this plugin's own set-up screen.
     PluginSetup = 16,
+    OpenHome = 17,
 }
 
 /// Pictures Java can make. The numbers are repeated in `Native.java`.

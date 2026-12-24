@@ -28,6 +28,7 @@ final class Native {
     static final int READY = 14;
     static final int PLUGINS = 15;
     static final int PLUGIN_SETUP = 16;
+    static final int OPEN_HOME = 17;
 
     static final int BANNER = 1;
     static final int ICON = 2;

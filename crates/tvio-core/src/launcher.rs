@@ -114,6 +114,8 @@ pub enum Phase {
 pub enum System {
     Settings,
     Search,
+    /// The television's own home screen.
+    Home,
     HomePicker,
     Accessibility,
     /// Asks the user to let Tvio read what they have been watching.
@@ -1032,10 +1034,17 @@ impl Launcher {
         self.heading = heading;
     }
 
+    /// Back to the first card, and from there out of Tvio, unless Tvio is the home screen:
+    /// then there is nothing to go back to.
     fn go_back(&mut self, now: Time) {
         match (self.at, self.rows.first_mut()) {
             (At::Row(0), Some(row)) if row.focus > 0 => row.focus = 0,
-            (At::Row(0), _) => return,
+            (At::Row(0), _) | (_, None) => {
+                if !self.host.is_home && !self.host.home_button_caught {
+                    self.emit(Effect::Open(System::Home));
+                }
+                return;
+            }
             _ => return self.enter(now, 0, 0),
         }
         self.refocus(now, false);

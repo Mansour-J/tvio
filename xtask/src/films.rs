@@ -1,10 +1,13 @@
-//! The shows in the product page's film: real films whose pictures anyone may use. Where each
-//! picture is from, and who has to be credited, is in `xtask/film/CREDITS.md`.
+//! The apps and shows in the product page's pictures and film. The films are real ones whose
+//! pictures anyone may use. The apps are real too: open-source ones have their own artwork, and
+//! the others, whose logos need their owners' permission, only their names in plain letters.
+//! Where each picture is from, and who has to be credited, is in `xtask/film/CREDITS.md`.
 
 use crate::tools::{Res, root};
 use std::collections::HashMap;
 use std::process::{Command, Stdio};
-use tvio_core::model::{More, PluginRow, Program};
+use tvio_core::model::{App, AppKind, More, PluginRow, Program};
+use tvio_core::text::Fonts;
 use tvio_testkit::{Catalogue, Picture, demo};
 
 struct Film {
@@ -112,6 +115,49 @@ const FILMS: [Film; 11] = [
     film("spring", "Spring", "2019", "Fantasy", 8, "A shepherd girl and her dog wake the spring."),
 ];
 
+const FAVOURITES: usize = 6;
+
+/// Apps in the order they are shown, with what their pictures are called. One without a
+/// picture has its name in plain letters.
+const APPS: [(&str, &str); 20] = [
+    ("Netflix", ""),
+    ("Jellyfin", "jellyfin"),
+    ("YouTube", ""),
+    ("VLC", "vlc"),
+    ("Plex", ""),
+    ("NOVA Video Player", "nova"),
+    ("Disney+", ""),
+    ("Moonlight", "moonlight"),
+    ("Prime Video", ""),
+    ("Kodi", ""),
+    ("mpv", "mpv"),
+    ("Spotify", ""),
+    ("Streamyfin", "streamyfin"),
+    ("Stremio", ""),
+    ("Aerial Views", "aerialviews"),
+    ("Twitch", ""),
+    ("Just Player", "justplayer"),
+    ("Emby", ""),
+    ("LocalSend", "localsend"),
+    ("Wholphin", "wholphin"),
+];
+
+fn app(name: &str) -> App {
+    let short: String = name.to_lowercase().chars().filter(char::is_ascii_alphanumeric).collect();
+    App {
+        key: format!("demo.{short}/.Main"),
+        label: name.into(),
+        kind: AppKind::Tv,
+        stamp: 1,
+        builtin: false,
+    }
+}
+
+/// The first few, as someone would put them first.
+pub fn favourites() -> Vec<String> {
+    APPS[..FAVOURITES].iter().map(|(name, _)| app(name).key).collect()
+}
+
 /// A film as a row shows it: how much has been watched, and the service it is on, if any.
 fn title(file: &str, progress: Option<f32>, on: &str) -> Program {
     let f = FILMS.iter().find(|f| f.file == file).expect("a film of that name");
@@ -127,7 +173,7 @@ fn title(file: &str, progress: Option<f32>, on: &str) -> Program {
     }
     Program {
         id: format!("film/{file}"),
-        package: "demo.matinee".into(),
+        package: "demo.jellyfin".into(),
         title: f.title.into(),
         detail,
         progress,
@@ -154,7 +200,7 @@ fn row(plugin: &str, id: &str, name: &str, spotlight: bool, films: Vec<Program>)
 
 /// One of the pictures, unpacked by ffmpeg, which the film needs anyway.
 fn picture(name: &str, (w, h): (u32, u32)) -> Res<Picture> {
-    let file = root().join("xtask/film").join(format!("{name}.jpg"));
+    let file = root().join("xtask/film").join(name);
     let got = Command::new("ffmpeg")
         .args(["-v", "error", "-i"])
         .arg(&file)
@@ -173,11 +219,24 @@ pub fn catalogue() -> Res<Catalogue> {
     for f in &FILMS {
         for (kind, size) in [("wide", (1280, 720)), ("tall", (800, 1200))] {
             let name = format!("{}-{kind}", f.file);
-            pictures.insert(format!("film:{name}"), picture(&name, size)?);
+            pictures.insert(format!("film:{name}"), picture(&format!("{name}.jpg"), size)?);
         }
+    }
+    let mut fonts = Fonts::new();
+    for (name, file) in APPS {
+        let (wide, icon) = if file.is_empty() {
+            demo::lettered(&mut fonts, name)
+        } else {
+            let wide = picture(&format!("app-{file}-wide.png"), (640, 360))?;
+            (wide, picture(&format!("app-{file}-icon.png"), (256, 256))?)
+        };
+        let key = app(name).key;
+        pictures.insert(format!("{key}#icon"), icon);
+        pictures.insert(key, wide);
     }
     let new = |files: [&str; 4]| files.map(|f| title(f, None, "")).to_vec();
     Ok(Catalogue {
+        apps: APPS.iter().map(|(name, _)| app(name)).collect(),
         programs: vec![
             title("sintel", Some(0.62), ""),
             title("metropolis", Some(0.35), ""),

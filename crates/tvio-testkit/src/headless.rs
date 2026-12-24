@@ -9,7 +9,7 @@ use std::sync::Arc;
 use tvio_core::art::{self, Pixels};
 use tvio_core::config::Config;
 use tvio_core::frame::{Frame, Upload};
-use tvio_core::model::{PluginRow, Program};
+use tvio_core::model::{App, PluginRow, Program};
 use tvio_core::text::Fonts;
 use tvio_core::{Effect, Key, Launcher, Next, Phase, Source, View};
 use tvio_soft::Soft;
@@ -39,17 +39,24 @@ impl Canvas for Soft {
     }
 }
 
-/// The shows on offer. Made up, unless someone brings their own.
+/// The apps and shows on offer. Made up, unless someone brings their own.
 pub struct Catalogue {
+    pub apps: Vec<App>,
     pub programs: Vec<Program>,
     pub rows: Vec<PluginRow>,
-    /// Pictures by the address the titles above give; anything else is drawn.
+    /// Pictures by the address the titles above give, and by app key; an app's square icon is
+    /// under its key and `#icon`. Anything else is drawn.
     pub pictures: HashMap<String, Picture>,
 }
 
 impl Default for Catalogue {
     fn default() -> Self {
-        Self { programs: demo::programs(), rows: demo::plugin_rows(), pictures: HashMap::new() }
+        Self {
+            apps: demo::apps(),
+            programs: demo::programs(),
+            rows: demo::plugin_rows(),
+            pictures: HashMap::new(),
+        }
     }
 }
 
@@ -84,7 +91,7 @@ impl Headless {
         Self::showing(Arc::default(), canvas, w, h, cfg)
     }
 
-    /// The same, with these shows instead of the made-up ones.
+    /// The same, with these apps and shows instead of the made-up ones.
     pub fn showing(titles: Arc<Catalogue>, canvas: Box<dyn Canvas>, w: u32, h: u32, cfg: Config) -> Self {
         let mut h_ = Self {
             launcher: Launcher::new(cfg, "en", w, h),
@@ -99,6 +106,7 @@ impl Headless {
             frames: 0,
         };
         demo::fill(&mut h_.launcher, 0.0);
+        h_.launcher.set_apps(0.0, h_.titles.apps.clone());
         h_.launcher.set_programs(0.0, h_.titles.programs.clone());
         h_.settle();
         h_
@@ -172,15 +180,19 @@ impl Headless {
             let m = *self.launcher.metrics();
             match e {
                 Effect::NeedArt { tile, source, kind, .. } => {
-                    let (Source::App(s) | Source::Poster(s)) = source;
                     let m = m.for_art(kind);
-                    let art = match self.titles.pictures.get(&s) {
-                        Some(p) => {
-                            let px = Pixels::new(p.w, p.h, p.w as usize * 4, &p.rgba);
-                            art::from_picture(px.expect("a whole picture"), &m)
-                        }
-                        None => demo::art(&mut self.fonts, &s, &m),
+                    let square = matches!(source, Source::App(_)) && !kind.wide();
+                    let (Source::App(s) | Source::Poster(s)) = source;
+                    let picture = |key: &str| {
+                        let p = self.titles.pictures.get(key)?;
+                        Some(Pixels::new(p.w, p.h, p.w as usize * 4, &p.rgba).expect("a whole picture"))
                     };
+                    let art = if square {
+                        picture(&format!("{s}#icon")).map(|px| art::from_icon(px, &m))
+                    } else {
+                        picture(&s).map(|px| art::from_picture(px, &m))
+                    };
+                    let art = art.unwrap_or_else(|| demo::art(&mut self.fonts, &s, &m));
                     self.launcher.set_art(self.now, tile, Some(art));
                 }
                 // The made-up plugin answers at once, as a fast one would.

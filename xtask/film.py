@@ -17,7 +17,8 @@ FADE = 0.4
 CREDITS = [
     "Big Buck Bunny, Sintel, Tears of Steel, Cosmos Laundromat and Spring: © Blender Foundation, www.blender.org",
     "Artwork by David Revoy, Michael Williamson and Andy Goralczyk. Used under CC BY 3.0 and 4.0, creativecommons.org/licenses/by; cropped.",
-    "The apps are made up. Tvio isn't connected with any of the films shown.",
+    "App artwork belongs to each app's makers; Jellyfin's is under CC BY-SA 4.0. Every source and licence: tvio.mansour.co.nz/#film",
+    "Tvio isn't connected with, or endorsed by, any app or film shown. Names and logos are their owners' trademarks.",
 ]
 
 
@@ -69,7 +70,7 @@ def credited(picture):
     """The credit the open films' licence asks for; every picture's is in film/CREDITS.md."""
     d = ImageDraw.Draw(picture)
     for i, line in enumerate(CREDITS):
-        middle(d, 880 + 36 * i, line, 24, MUTED)
+        middle(d, 850 + 36 * i, line, 24, MUTED)
     return picture
 
 

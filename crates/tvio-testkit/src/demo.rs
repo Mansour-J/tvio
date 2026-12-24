@@ -1,6 +1,7 @@
 //! A made-up catalogue, so tests, screenshots and demos never depend on what is installed
 //! and never use anyone's trademarks. All artwork is generated.
 
+use crate::picture::Picture;
 use tvio_core::art::{self, Art, ArtKind, Pixels};
 use tvio_core::color::Rgb;
 use tvio_core::config::{Config, RowKind, Shape};
@@ -350,6 +351,21 @@ fn titled(fonts: &mut Fonts, name: &str, color: Rgb) -> Vec<u8> {
     let style = Style::new(Weight::Bold, size);
     write(&mut px, 320, fonts, name, style, (24, 116), Rgb::WHITE);
     px
+}
+
+/// A real app's name in plain letters on a plain card, for one whose logo is not ours to show:
+/// its banner and its square icon.
+pub fn lettered(fonts: &mut Fonts, name: &str) -> (Picture, Picture) {
+    let (w, h) = (640, 360);
+    let (top, bottom) = (Rgb(72, 78, 90), Rgb(48, 52, 62));
+    let mut rgba = vec![0; (w * h * 4) as usize];
+    for i in 0..(w * h) as usize {
+        put(&mut rgba, i, top.mix(bottom, i as f32 / (w * h) as f32));
+    }
+    let style = Style::new(Weight::Bold, 84.min(960 / name.chars().count().max(1)) as u16);
+    let wide = fonts.bitmap(name, style).0;
+    write(&mut rgba, w, fonts, name, style, (w.saturating_sub(wide) / 2, 208), Rgb::WHITE);
+    (Picture { w, h, rgba }, Picture { w: 144, h: 144, rgba: badge(144, bottom, name, fonts) })
 }
 
 /// A generated landscape for trying out picture backgrounds.

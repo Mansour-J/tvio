@@ -1,7 +1,9 @@
 //! The product site in `site/`: plain pages written by hand, sharing one header, menu and
 //! footer. `cargo xtask site` writes those into every page, so they can't drift apart, and
 //! `cargo xtask check` fails when a page's copy is out of date or a page links to a file or
-//! page that isn't there.
+//! page that isn't there. It also stamps each picture's and video's address with a code made
+//! from the file (`/img/lamp-960.webp?v=1a2b3c4d`): browsers keep those files for a week, and
+//! a changed file gets a new address, so nobody is shown the old one.
 
 use crate::tools::{Res, read, root, write};
 use std::path::Path;
@@ -113,6 +115,37 @@ fn replace(text: &str, start: &str, end: &str, with: &str, file: &str) -> Res<St
     Ok(format!("{}{}{}", &text[..a], with, &text[b..]))
 }
 
+/// A short code for a file's contents (32-bit FNV-1a). It only has to change when they do.
+fn code(bytes: &[u8]) -> String {
+    let hash = bytes.iter().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(*b)).wrapping_mul(0x0100_0193));
+    format!("{hash:08x}")
+}
+
+/// Puts `?v=<code>` on every address under `/img/` and `/video/`, in place of any there. One
+/// whose file isn't there is left for `missing` to report.
+fn stamp(site: &Path, text: &str) -> Res<String> {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = ["/img/", "/video/"].iter().filter_map(|p| rest.find(p)).min() {
+        out.push_str(&rest[..i]);
+        rest = &rest[i..];
+        let end = rest.find(['"', ' ', ',', '?', '#', '<', '\n']).unwrap_or(rest.len());
+        let (path, after) = rest.split_at(end);
+        out.push_str(path);
+        rest = after;
+        let file = site.join(&path[1..]);
+        if file.is_file() {
+            if rest.starts_with("?v=") {
+                rest = &rest[rest.find(['"', ' ', ',', '#']).unwrap_or(rest.len())..];
+            }
+            out.push_str("?v=");
+            out.push_str(&code(&read(&file)?));
+        }
+    }
+    out.push_str(rest);
+    Ok(out)
+}
+
 /// Every `href="/..."`, `src="/..."` and `poster="/..."` in a page names a file in `site/`.
 fn missing(site: &Path, text: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -148,6 +181,7 @@ pub fn run(check: bool) -> Res {
         let text = String::from_utf8(read(&path)?).map_err(|e| e.to_string())?.replace("\r\n", "\n");
         let new = replace(&text, "<header class=\"top\">", "</header>", &header(file), file)?;
         let new = replace(&new, "<footer>", "</footer>", &footer(), file)?;
+        let new = stamp(&site, &new)?;
         broken.extend(missing(&site, &new).into_iter().map(|p| format!("{file}: {p}")));
         if new != text {
             if check {
@@ -163,7 +197,7 @@ pub fn run(check: bool) -> Res {
     }
     if !stale.is_empty() {
         return Err(format!(
-            "the menu or footer in site/{} is out of date; run `cargo xtask site`",
+            "the menu, footer or picture addresses in site/{} are out of date; run `cargo xtask site`",
             stale.join(", site/")
         ));
     }
@@ -188,6 +222,27 @@ mod tests {
         let h = header("install.html");
         assert!(h.contains(r#"class="button primary small" href="/install.html" aria-current="page""#));
         assert!(h.contains(r#"<a href="/install.html" aria-current="page">Install</a>"#));
+    }
+
+    #[test]
+    fn a_changed_picture_gets_a_new_address() {
+        let site = std::env::temp_dir().join(format!("tvio-site-stamp-{}", std::process::id()));
+        std::fs::create_dir_all(site.join("img")).unwrap();
+        let file = site.join("img/a.webp");
+        std::fs::write(&file, "one").unwrap();
+        let page = r#"<img src="/img/a.webp" srcset="/img/a.webp 960w, /img/a.webp 1600w"><a href="/img/gone.webp">"#;
+        let one = stamp(&site, page).unwrap();
+        let v = code(b"one");
+        assert_eq!(
+            one,
+            format!(
+                r#"<img src="/img/a.webp?v={v}" srcset="/img/a.webp?v={v} 960w, /img/a.webp?v={v} 1600w"><a href="/img/gone.webp">"#
+            )
+        );
+        assert_eq!(stamp(&site, &one).unwrap(), one, "stamping twice changes nothing");
+        std::fs::write(&file, "two").unwrap();
+        assert_eq!(stamp(&site, &one).unwrap(), one.replace(&v, &code(b"two")));
+        std::fs::remove_dir_all(&site).unwrap();
     }
 
     #[test]

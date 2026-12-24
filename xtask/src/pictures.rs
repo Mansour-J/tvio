@@ -122,5 +122,6 @@ pub fn run() -> Res {
     if !status.success() {
         return Err("Python could not make the pictures; `pip install pillow` if it is missing".into());
     }
-    Ok(())
+    // The pages name each picture by its contents.
+    crate::site::run(false)
 }

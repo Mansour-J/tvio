@@ -81,7 +81,9 @@ that shows, run `cargo xtask pictures`, which needs Python with Pillow
 is made the same way by `cargo xtask film`; add `--draft` for a small,
 quick one to look at first. The films and apps in both are real, with pictures that anyone may
 show, credited in `xtask/film/CREDITS.md`; never add a picture without checking its licence.
-That file also says which apps are shown by name only. The page has no
+That file also says which apps are shown by name only. Both commands also
+update the `?v=` codes in the pages, which make browsers fetch a changed file straight away; if you
+change a file there by hand, run `cargo xtask site`. The page has no
 scripts; keep it that way, since its security policy blocks them.
 
 ## Licence

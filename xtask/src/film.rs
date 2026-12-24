@@ -225,5 +225,6 @@ pub fn run(draft: bool) -> Res {
     if !status.success() {
         return Err("Python could not make the film; `pip install pillow` if it is missing".into());
     }
-    Ok(())
+    // The pages name the video by its contents.
+    crate::site::run(false)
 }

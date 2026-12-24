@@ -2042,6 +2042,7 @@ dependencies = [
  "sha2",
  "toml",
  "tvio-core",
+ "tvio-soft",
  "tvio-testkit",
 ]
 

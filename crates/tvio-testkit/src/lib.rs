@@ -7,6 +7,6 @@ pub mod link;
 pub mod picture;
 pub mod scenario;
 
-pub use headless::Headless;
+pub use headless::{Catalogue, Headless};
 pub use picture::Picture;
 pub use scenario::{Driver, Scenario};

@@ -70,8 +70,17 @@ fn main() {
         // Keeps what it is sent, so that a test can count the pictures.
         "ffmpeg" => {
             let mut film = Vec::new();
+            let out = args.last().expect("an output");
+            if out == "-" {
+                // Asked to unpack a picture; `-s` says how large.
+                let size = &args[args.iter().position(|a| a == "-s").expect("a size") + 1];
+                let (w, h) = size.split_once('x').expect("two numbers");
+                let bytes = 4 * w.parse::<usize>().expect("wide") * h.parse::<usize>().expect("high");
+                std::io::stdout().write_all(&vec![90; bytes]).expect("a picture");
+                return;
+            }
             std::io::stdin().read_to_end(&mut film).expect("a film");
-            put(Path::new(args.last().expect("an output")), &film);
+            put(Path::new(out), &film);
         }
         "curl" => put(&after("-o").expect("a file"), b"made-up launcher"),
         "rustc" => println!("rustc 1.99.0"),

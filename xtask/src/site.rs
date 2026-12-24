@@ -113,10 +113,10 @@ fn replace(text: &str, start: &str, end: &str, with: &str, file: &str) -> Res<St
     Ok(format!("{}{}{}", &text[..a], with, &text[b..]))
 }
 
-/// Every `href="/..."` and `src="/..."` in a page names a file in `site/`.
+/// Every `href="/..."`, `src="/..."` and `poster="/..."` in a page names a file in `site/`.
 fn missing(site: &Path, text: &str) -> Vec<String> {
     let mut out = Vec::new();
-    for attr in ["href=\"/", "src=\"/", "srcset=\"/"] {
+    for attr in ["href=\"/", "src=\"/", "srcset=\"/", "poster=\"/"] {
         let mut rest = text;
         while let Some(i) = rest.find(attr) {
             rest = &rest[i + attr.len() - 1..];

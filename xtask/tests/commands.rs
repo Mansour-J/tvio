@@ -17,8 +17,20 @@ use tvio_core::config::Config;
 use tvio_testkit::link::{FrameStats, Hello, Request, json, pack_picture, serve};
 use tvio_testkit::{Driver, Headless};
 
-const TOOLS: [&str; 11] =
-    ["adb", "cargo", "jar", "jarsigner", "javac", "java", "keytool", "curl", "rustc", "rustup", "python"];
+const TOOLS: [&str; 12] = [
+    "adb",
+    "cargo",
+    "jar",
+    "jarsigner",
+    "javac",
+    "java",
+    "keytool",
+    "curl",
+    "rustc",
+    "rustup",
+    "python",
+    "ffmpeg",
+];
 
 fn project() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
@@ -466,6 +478,21 @@ fn pictures_are_drawn_and_handed_to_python() {
     b.called("pictures.py");
     b.rule("python", 1, 0, "no module named PIL");
     b.bad("pictures", "pip install pillow");
+}
+
+#[test]
+fn the_film_is_played_and_handed_to_python() {
+    let b = Bench::new();
+    assert!(b.good("film --draft").contains("filmed options"));
+    // Six pictures a second, 320 by 180, for as long as the captions say.
+    let film = std::fs::metadata(b.root().join("target/film/linen.mkv")).unwrap().len();
+    assert_eq!(film % (320 * 180 * 4), 0, "whole pictures");
+    b.called(&format!("linen|{}|Linen", film / (320 * 180 * 4)));
+    b.called("film.py");
+    b.rule("python", 1, 1, "no module named PIL");
+    b.bad("film --draft", "pip install pillow");
+    b.rule("halo.mkv", 1, 0, "disk full");
+    b.bad("film --draft", "ffmpeg");
 }
 
 #[test]

@@ -6,6 +6,7 @@ mod catalogue;
 mod compare;
 mod device;
 mod emulator;
+mod film;
 mod firstrun;
 mod lint;
 mod matrix;
@@ -38,6 +39,8 @@ On this computer
   backlog [--check]       make docs/backlog.html from docs/BACKLOG.md
   site [--check]          write the shared menu and footer into every page of site/
   pictures                draw the product page's pictures into site/img (needs Pillow)
+  film [--draft]          film the product page's video into site/ (needs Pillow and ffmpeg);
+                          --draft is a small, quick one into target/film
 
 Building and connecting
   apk [--release]         build the app into out/
@@ -166,6 +169,11 @@ fn run(mut args: Args) -> Res {
         "pictures" => {
             args.done()?;
             pictures::run()
+        }
+        "film" => {
+            let draft = args.flag("--draft");
+            args.done()?;
+            film::run(draft)
         }
         "backlog" => {
             let check = args.flag("--check");

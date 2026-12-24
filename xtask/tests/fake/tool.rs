@@ -67,6 +67,12 @@ fn main() {
         }
         "jarsigner" => put(&after("-signedjar").expect("an output"), b"signed"),
         "keytool" => put(&after("-keystore").expect("a file"), b"key"),
+        // Keeps what it is sent, so that a test can count the pictures.
+        "ffmpeg" => {
+            let mut film = Vec::new();
+            std::io::stdin().read_to_end(&mut film).expect("a film");
+            put(Path::new(args.last().expect("an output")), &film);
+        }
         "curl" => put(&after("-o").expect("a file"), b"made-up launcher"),
         "rustc" => println!("rustc 1.99.0"),
         "rustup" => println!("x86_64-linux-android"),

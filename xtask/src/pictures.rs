@@ -19,7 +19,7 @@ struct Shot {
 const BOTH: &[u32] = &[1600, 960];
 const SMALL: &[u32] = &[960];
 
-fn themed(key: &str) -> Config {
+pub fn themed(key: &str) -> Config {
     let theme = THEMES.iter().find(|t| t.key == key).expect("a theme of that name");
     plugin_on(Config { look: theme.applied(&Look::default()), ..Config::default() })
 }
@@ -29,7 +29,7 @@ fn plugin_on(mut cfg: Config) -> Config {
     cfg
 }
 
-fn look(f: impl FnOnce(&mut Look)) -> Config {
+pub fn look(f: impl FnOnce(&mut Look)) -> Config {
     let mut cfg = themed("theme.lamp");
     f(&mut cfg.look);
     cfg

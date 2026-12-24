@@ -7,6 +7,7 @@ mod compare;
 mod device;
 mod emulator;
 mod film;
+mod films;
 mod firstrun;
 mod lint;
 mod matrix;

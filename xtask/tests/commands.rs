@@ -491,6 +491,8 @@ fn the_film_is_played_and_handed_to_python() {
     b.called("film.py");
     b.rule("python", 1, 1, "no module named PIL");
     b.bad("film --draft", "pip install pillow");
+    b.rule("sintel-tall.jpg", 1, 1, "bad picture");
+    b.bad("film --draft", "sintel-tall.jpg");
     b.rule("halo.mkv", 1, 0, "disk full");
     b.bad("film --draft", "ffmpeg");
 }

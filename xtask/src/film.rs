@@ -1,15 +1,18 @@
 //! Makes the product page's film: Tvio's own reference renderer plays each scene below, one
-//! picture per refresh, with the demo catalogue. ffmpeg keeps the scenes, and `film.py` puts
+//! picture per refresh, with made-up apps and films anyone may show. ffmpeg keeps the scenes, and `film.py` puts
 //! them on a television with their captions. Run it after a visible change: `cargo xtask film`.
 
+use crate::films::catalogue;
 use crate::pictures::{look, themed};
 use crate::tools::{Res, root};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::Arc;
 use tvio_core::config::{Config, Spotlight};
 use tvio_core::{Key, Next, Phase};
-use tvio_testkit::{Driver, Headless, demo};
+use tvio_soft::Soft;
+use tvio_testkit::{Catalogue, Driver, Headless, demo};
 
 /// What happens in a scene, in order.
 enum Do {
@@ -126,8 +129,14 @@ fn scenes() -> Vec<Scene> {
 }
 
 /// Plays a scene into `film`, `fps` pictures a second. Returns how many there were.
-fn play(scene: Scene, (w, h): (u32, u32), fps: u32, film: &mut impl Write) -> Res<u32> {
-    let mut d = Headless::with(w, h, scene.cfg);
+fn play(
+    scene: Scene,
+    titles: Arc<Catalogue>,
+    (w, h): (u32, u32),
+    fps: u32,
+    film: &mut impl Write,
+) -> Res<u32> {
+    let mut d = Headless::showing(titles, Box::new(Soft::new(w, h)), w, h, scene.cfg);
     for key in scene.before {
         d.press(key, false)?;
     }
@@ -172,7 +181,7 @@ fn play(scene: Scene, (w, h): (u32, u32), fps: u32, film: &mut impl Write) -> Re
 }
 
 /// Films a scene without losing anything; the finished film is only squeezed once.
-fn record(scene: Scene, size: (u32, u32), fps: u32, raw: &Path) -> Res<String> {
+fn record(scene: Scene, titles: Arc<Catalogue>, size: (u32, u32), fps: u32, raw: &Path) -> Res<String> {
     let path = raw.join(format!("{}.mkv", scene.name));
     let mut ffmpeg = Command::new("ffmpeg")
         .args(["-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba"])
@@ -184,7 +193,7 @@ fn record(scene: Scene, size: (u32, u32), fps: u32, raw: &Path) -> Res<String> {
         .map_err(|e| format!("cannot run ffmpeg, which keeps the film: {e}"))?;
     let (name, title, detail) = (scene.name, scene.title, scene.detail);
     let mut pipe = ffmpeg.stdin.take().expect("asked for above");
-    let played = play(scene, size, fps, &mut pipe);
+    let played = play(scene, titles, size, fps, &mut pipe);
     drop(pipe);
     if !ffmpeg.wait().map_err(|e| e.to_string())?.success() {
         return Err(format!("ffmpeg could not keep the scene {name:?}"));
@@ -198,10 +207,14 @@ pub fn run(draft: bool) -> Res {
     let raw = root().join("target/film");
     std::fs::create_dir_all(&raw).map_err(|e| e.to_string())?;
     let (size, fps) = if draft { ((320, 180), 6) } else { ((1600, 900), 60) };
+    let titles = Arc::new(catalogue()?);
     // The scenes don't depend on each other, so they are played side by side.
     let list = std::thread::scope(|s| {
-        let all: Vec<_> =
-            scenes().into_iter().map(|scene| s.spawn(|| record(scene, size, fps, &raw))).collect();
+        let film = |scene| {
+            let (titles, raw) = (titles.clone(), &raw);
+            s.spawn(move || record(scene, titles, size, fps, raw))
+        };
+        let all: Vec<_> = scenes().into_iter().map(film).collect();
         all.into_iter().map(|t| t.join().expect("a scene plays")).collect::<Res<String>>()
     })?;
     let out = if draft { raw.clone() } else { root().join("site") };

@@ -14,6 +14,11 @@ raw, out, fonts, fps, listing = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.a
 SIZE, TV, AT = (1920, 1080), (1600, 900), (160, 26)
 BG, TEXT, MUTED, LAMP = "#0F0E0E", "#F5F0EA", "#ABA39B", "#FFB454"
 FADE = 0.4
+CREDITS = [
+    "Big Buck Bunny, Sintel, Tears of Steel, Cosmos Laundromat and Spring: © Blender Foundation, www.blender.org",
+    "Artwork by David Revoy, Michael Williamson and Andy Goralczyk. Used under CC BY 3.0 and 4.0, creativecommons.org/licenses/by; cropped.",
+    "The apps are made up. Tvio isn't connected with any of the films shown.",
+]
 
 
 def font(px, bold=False):
@@ -60,12 +65,20 @@ def television(title, detail):
     return picture
 
 
+def credited(picture):
+    """The credit the open films' licence asks for; every picture's is in film/CREDITS.md."""
+    d = ImageDraw.Draw(picture)
+    for i, line in enumerate(CREDITS):
+        middle(d, 880 + 36 * i, line, 24, MUTED)
+    return picture
+
+
 work = raw / "parts"
 work.mkdir(parents=True, exist_ok=True)
 parts = []  # (inputs, filter, seconds)
 stills = [
     ("first", 2.6, card("Tvio", ("Your TV's home screen, without the ads", MUTED))),
-    ("last", 3.6, card("Try it on your TV", ("Free for Android TV and Google TV", MUTED), ("tvio.mansour.co.nz", LAMP))),
+    ("last", 5.0, credited(card("Try it on your TV", ("Free for Android TV and Google TV", MUTED), ("tvio.mansour.co.nz", LAMP)))),
 ]
 
 

@@ -79,8 +79,9 @@ when they change on `main`. Its pictures of Tvio are drawn by Tvio itself: after
 that shows, run `cargo xtask pictures`, which needs Python with Pillow
 (`pip install pillow`), and commit the new files in `site/img/`. The video on the home page
 is made the same way by `cargo xtask film`, which also needs ffmpeg; add `--draft` for a
-small, quick one to look at first. The page has no scripts;
-keep it that way, since its security policy blocks them.
+small, quick one to look at first. The films in it are real ones that anyone may show, credited
+in `xtask/film/CREDITS.md`; never add a picture without checking its licence. The page has no
+scripts; keep it that way, since its security policy blocks them.
 
 ## Licence
 

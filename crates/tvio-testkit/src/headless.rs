@@ -4,8 +4,12 @@
 use crate::demo;
 use crate::picture::Picture;
 use crate::scenario::Driver;
+use std::collections::HashMap;
+use std::sync::Arc;
+use tvio_core::art::{self, Pixels};
 use tvio_core::config::Config;
 use tvio_core::frame::{Frame, Upload};
+use tvio_core::model::{PluginRow, Program};
 use tvio_core::text::Fonts;
 use tvio_core::{Effect, Key, Launcher, Next, Phase, Source, View};
 use tvio_soft::Soft;
@@ -35,10 +39,25 @@ impl Canvas for Soft {
     }
 }
 
+/// The shows on offer. Made up, unless someone brings their own.
+pub struct Catalogue {
+    pub programs: Vec<Program>,
+    pub rows: Vec<PluginRow>,
+    /// Pictures by the address the titles above give; anything else is drawn.
+    pub pictures: HashMap<String, Picture>,
+}
+
+impl Default for Catalogue {
+    fn default() -> Self {
+        Self { programs: demo::programs(), rows: demo::plugin_rows(), pictures: HashMap::new() }
+    }
+}
+
 pub struct Headless {
     pub launcher: Launcher,
     pub canvas: Box<dyn Canvas>,
     fonts: Fonts,
+    titles: Arc<Catalogue>,
     pub now: f64,
     size: (u32, u32),
     /// The last thing the launcher asked the system to do, in words.
@@ -62,10 +81,16 @@ impl Headless {
 
     /// Runs on a particular renderer, whose output must be `w` by `h` pixels.
     pub fn on(canvas: Box<dyn Canvas>, w: u32, h: u32, cfg: Config) -> Self {
+        Self::showing(Arc::default(), canvas, w, h, cfg)
+    }
+
+    /// The same, with these shows instead of the made-up ones.
+    pub fn showing(titles: Arc<Catalogue>, canvas: Box<dyn Canvas>, w: u32, h: u32, cfg: Config) -> Self {
         let mut h_ = Self {
             launcher: Launcher::new(cfg, "en", w, h),
             canvas,
             fonts: Fonts::new(),
+            titles,
             now: 0.0,
             size: (w, h),
             launched: None,
@@ -74,6 +99,7 @@ impl Headless {
             frames: 0,
         };
         demo::fill(&mut h_.launcher, 0.0);
+        h_.launcher.set_programs(0.0, h_.titles.programs.clone());
         h_.settle();
         h_
     }
@@ -148,15 +174,20 @@ impl Headless {
                 Effect::NeedArt { tile, source, kind, .. } => {
                     let (Source::App(s) | Source::Poster(s)) = source;
                     let m = m.for_art(kind);
-                    let art = demo::art(&mut self.fonts, &s, &m);
+                    let art = match self.titles.pictures.get(&s) {
+                        Some(p) => {
+                            let px = Pixels::new(p.w, p.h, p.w as usize * 4, &p.rgba);
+                            art::from_picture(px.expect("a whole picture"), &m)
+                        }
+                        None => demo::art(&mut self.fonts, &s, &m),
+                    };
                     self.launcher.set_art(self.now, tile, Some(art));
                 }
                 // The made-up plugin answers at once, as a fast one would.
                 Effect::Plugins(on) => {
-                    let rows = demo::plugin_rows()
-                        .into_iter()
-                        .filter(|r| on.iter().any(|p| r.source.starts_with(&format!("{p}/"))));
-                    self.launcher.set_plugin_rows(self.now, rows.collect());
+                    let wanted = |r: &&PluginRow| on.iter().any(|p| r.source.starts_with(&format!("{p}/")));
+                    let rows = self.titles.rows.iter().filter(wanted).cloned().collect();
+                    self.launcher.set_plugin_rows(self.now, rows);
                 }
                 Effect::NeedText { id, px, max_width, .. } => {
                     // Stands in for the system text stack: a plain bar of the right height.

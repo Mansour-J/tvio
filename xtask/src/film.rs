@@ -1,18 +1,19 @@
 //! Makes the product page's film: Tvio's own reference renderer plays each scene below, one
-//! picture per refresh, with made-up apps and films anyone may show. ffmpeg keeps the scenes, and `film.py` puts
-//! them on a television with their captions. Run it after a visible change: `cargo xtask film`.
+//! picture per refresh, with the apps and films in `films.rs`. ffmpeg keeps the scenes, and
+//! `film.py` puts them on a television with their captions. Run it after a visible change:
+//! `cargo xtask film`.
 
 use crate::films::catalogue;
-use crate::pictures::{look, themed};
+use crate::pictures::{themed, watched};
 use crate::tools::{Res, root};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::Arc;
-use tvio_core::config::{Config, Spotlight};
+use tvio_core::config::Config;
 use tvio_core::{Key, Next, Phase};
 use tvio_soft::Soft;
-use tvio_testkit::{Catalogue, Driver, Headless, demo};
+use tvio_testkit::{Catalogue, Driver, Headless};
 
 /// What happens in a scene, in order.
 enum Do {
@@ -43,10 +44,6 @@ fn paced(start: f64, gap: f64, keys: &[Key], end: f64) -> Vec<Do> {
 
 fn scenes() -> Vec<Scene> {
     use Key::*;
-    let mut watched = look(|l| l.spotlight = Spotlight::On);
-    watched.plugins.clear();
-    watched.plugins.insert(demo::WATCHED.into());
-
     let mut all = vec![
         Scene {
             name: "home",
@@ -54,14 +51,14 @@ fn scenes() -> Vec<Scene> {
             detail: "Tvio takes the place of your TV's home screen",
             cfg: themed("theme.lamp"),
             before: vec![],
-            script: paced(1.4, 0.55, &[Right, Right, Down, Right, Down, Down, Down, Right], 1.0),
+            script: paced(1.4, 0.55, &[Right, Right, Down, Right, Down, Down, Down, Down, Right], 1.0),
         },
         Scene {
             name: "watched",
             title: "Pick up where you left off",
             detail: "With the free Watched Lately plugin for Plex, Jellyfin, Emby, Kodi and Stremio",
-            cfg: watched,
-            before: vec![Down],
+            cfg: watched(),
+            before: vec![Down, Down],
             script: paced(1.6, 1.3, &[Right, Right, Right], 0.6),
         },
         Scene {
@@ -102,7 +99,7 @@ fn scenes() -> Vec<Scene> {
             title: "Hold OK to move, hide or lock an app",
             detail: "Put your favourites first, or give one a button on your remote",
             cfg: themed("theme.midnight"),
-            before: vec![Down, Down, Down, Down, Right],
+            before: vec![Down; 5],
             script: [
                 vec![Do::Wait(0.8), Do::Hold(Ok), Do::Wait(1.4)],
                 paced(0.0, 0.6, &[Down, Down, Ok, Right, Right, Right, Ok], 1.0),

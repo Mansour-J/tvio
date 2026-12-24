@@ -77,10 +77,11 @@ the board in `docs/backlog.html`; commit both. Picking something from Next is a 
 The page at https://tvio.mansour.co.nz is the plain files in `site/`, published by Netlify
 when they change on `main`. Its pictures of Tvio are drawn by Tvio itself: after a change
 that shows, run `cargo xtask pictures`, which needs Python with Pillow
-(`pip install pillow`), and commit the new files in `site/img/`. The video on the home page
-is made the same way by `cargo xtask film`, which also needs ffmpeg; add `--draft` for a
-small, quick one to look at first. The films in it are real ones that anyone may show, credited
-in `xtask/film/CREDITS.md`; never add a picture without checking its licence. The page has no
+(`pip install pillow`) and ffmpeg, and commit the new files in `site/img/`. The video on the home page
+is made the same way by `cargo xtask film`; add `--draft` for a small,
+quick one to look at first. The films and apps in both are real, with pictures that anyone may
+show, credited in `xtask/film/CREDITS.md`; never add a picture without checking its licence.
+Apps whose logos need permission are shown by name only. The page has no
 scripts; keep it that way, since its security policy blocks them.
 
 ## Licence

@@ -53,7 +53,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "tvio-$VERSION.apk"
 
       # For uploading to Google Play by hand, so not part of the public release.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tvio-google-play
           path: out/tvio-*.aab

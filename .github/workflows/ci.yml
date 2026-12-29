@@ -96,7 +96,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "APK=$apk" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tvio-apk
           path: |
@@ -112,13 +112,13 @@ jobs:
           TVIO_KEY_ALIAS: ${{ secrets.TVIO_KEY_ALIAS }}
         run: cargo xtask plugin --release
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tvio-watched-lately
           path: out/tvio-watched-lately.apk
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tvio-sample-plugin
           path: out/tvio-sample-plugin.apk
@@ -146,7 +146,7 @@ jobs:
               echo "An emulator on a shared machine, drawing without a graphics card: compare runs with each other, not with a television."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: emulator-logs
